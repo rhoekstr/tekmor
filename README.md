@@ -47,6 +47,7 @@ menu = tekmor.Menu.load("catalog.tekmor.json")      # models are not saved: pass
 | `place(context)` | Opens the menu where this person should start | No |
 | `search(text)` | The closest items, as a plain list | No |
 | `screen(context, layout)` | Results with the menus around them, for what someone typed or for what you know about them | No |
+| `open(category_id)` | What is in one category, the likeliest things first and as many as you ask for | No |
 | `seen_by(can_see)` | The same menu with only what one person may see | No |
 | `beside(item_id)` | What to show next to one item: similar ones, and others that share its author, maker or purpose | No |
 | `add(items)` | Files new items, and says whether each fit is `strong` or `weak` | No |
@@ -107,6 +108,36 @@ mine.screen("wage claims")      # and mine.search, mine.top, mine.place, mine.be
 
 Hidden items show in no result, menu or count, and a menu with nothing left in it is gone. Keep `mine` while the permissions hold, and make a new one when they change. Your app must still check access when an item is opened. [What it cannot hide](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md#showing-only-what-someone-may-see-seen_by) matters if even a hint is too much.
 
+**Put what this person likes first.** Give `likes` what your recommender says: a score for each item ID on any scale, or only the IDs, best first. It reorders results and picks which menus show. With nothing typed it decides alone:
+
+```python
+scores = {rec.item_id: rec.score for rec in engine.recommend_for_items(basket, n=500)}    # Kindling, for one
+menu.screen("milk", likes=scores)
+menu.screen(None, likes=scores)
+menu.search("milk", likes=scores)
+```
+
+**The best few of a long category.** `open` puts things in order and stops at `limit`:
+
+```python
+dairy = menu.open(heading.id, "milk", limit=5, likes=scores)
+dairy.items       # the best 5
+dairy.rest        # the others, for a line such as "25 more"
+dairy.headings    # the categories inside it, always all of them and in the same order
+```
+
+Some recommenders need to know where someone is. Then pass a function instead of scores. It gets a `Spot` and returns either form. What you know yourself, such as who it is and what is in the basket, goes in through your function, so Tekmor never sees it:
+
+```python
+def for_this_basket(spot: tekmor.Spot) -> dict[str, float]:
+    aisle = spot.path[-1].title if spot.path else None       # the categories that lead here
+    return model.score(user, basket, aisle, spot.items)      # the item IDs to put in order
+
+menu.open(heading.id, limit=5, likes=for_this_basket)
+```
+
+If your function fails, the failure is logged and the menu opens without it. Pass as many scores as you have: with only the 20 best, a search gained half as much. The IDs must be text, as in your items.
+
 **Bring your own search.** Give the menu any function that takes the words and how many results are wanted, and returns item IDs, best first. It can call Elasticsearch, a database or a web API:
 
 ```python
@@ -124,6 +155,24 @@ menu.screen("whale hunting").more     # what yours found that Tekmor's did not
 - If you have already searched, pass the IDs instead: `menu.screen(text, also=ids)`.
 
 **Things nobody asked for.** `start.related` holds up to five items that serve the same need as the context but are not what was asked for. It needs a language model at `fit`.
+
+## Other languages
+
+Nothing in the engine needs English. Three things do by default, and you can replace each: the embedder, the language model, and a `Language` with the words, limits and labels:
+
+```python
+welsh = tekmor.Language(
+    "Welsh",
+    words=tekmor.plain_words,                # or your own function from a text to its words
+    note="Write everything in Welsh.",       # the models are told this every time
+    heading_words=3,
+    by="Yn ôl {}",                           # "By Author"
+)
+menu = tekmor.fit(items, embedder=your_embedder, llm=llm, language=welsh)
+menu = tekmor.Menu.load(path, embedder=your_embedder, language=welsh)
+```
+
+Both built-in embedders were trained on English. [Every setting](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md#tekmorlanguagename-) is listed with its default.
 
 ## Language models
 

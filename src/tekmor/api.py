@@ -19,6 +19,7 @@ from tekmor.engine import Engine
 from tekmor.errors import CatalogError, SavedMenuError, TekmorError
 from tekmor.health import Health, health
 from tekmor.items import Item
+from tekmor.language import ENGLISH, Language
 from tekmor.layout import Search
 from tekmor.memory import Memory
 from tekmor.models import LanguageModel
@@ -46,11 +47,13 @@ class Menu(Readable):
         planner: LanguageModel | None = None,
         search: Search | None = None,
         visits: Iterable[Visit] = (),
+        language: Language = ENGLISH,
     ):
         self._embedder = embedder
         self._llm = llm
         self._planner = planner
         self._search = search
+        self._language = language
         self._visits = list(visits)
         self._earlier: State | None = None
         self._changing = threading.RLock()
@@ -173,7 +176,7 @@ class Menu(Readable):
             self._now, self._earlier = self._engine_for(earlier), None
 
     def save(self, path: str | Path) -> None:
-        saved.save(Path(path), self._state, self._embedder.name, self.visits)
+        saved.save(Path(path), self._state, self._embedder.name, self._language.name, self.visits)
 
     @classmethod
     def load(
@@ -184,19 +187,32 @@ class Menu(Readable):
         planner: LanguageModel | None = None,
         embedder: Embedder | None = None,
         search: Search | None = None,
+        language: Language = ENGLISH,
     ) -> Menu:
-        state, name, visits = saved.load(Path(path))
+        state, name, spoken, visits = saved.load(Path(path))
         embedder = embedder or embedder_named(name)
         if embedder.name != name:
             raise SavedMenuError(f"This menu was made with {name}, not {embedder.name}.")
-        return cls(state, embedder, llm=llm, planner=planner, search=search, visits=visits)
+        if language.name != spoken:
+            raise SavedMenuError(
+                f"This menu was made with the language {spoken}, not {language.name}. Pass that one."
+            )
+        return cls(
+            state,
+            embedder,
+            llm=llm,
+            planner=planner,
+            search=search,
+            visits=visits,
+            language=language,
+        )
 
     @property
     def _changes(self) -> Changes:
         return Changes(self._engine, self._builder())
 
     def _builder(self, workers: int = WORKERS) -> Builder:
-        return Builder(self._embedder, self._llm, self._planner, workers)
+        return Builder(self._embedder, self._llm, self._planner, workers, self._language)
 
     def _change(self, state: State) -> None:
         if state.items == self._state.items and state.top is self._state.top:
@@ -205,7 +221,15 @@ class Menu(Readable):
         self._now = self._engine_for(state, self._engine)
 
     def _engine_for(self, state: State, earlier: Engine | None = None) -> Engine:
-        return Engine(state, self._embedder, self._llm, self._search, self._memory, earlier)
+        return Engine(
+            state,
+            self._embedder,
+            self._llm,
+            self._search,
+            self._memory,
+            earlier,
+            self._language,
+        )
 
     def _accept(self, before: State, after: State) -> None:
         with self._changing:
@@ -224,6 +248,7 @@ def fit(
     effort: EffortModel | None = None,
     multiple_homes: bool = True,
     search: Search | None = None,
+    language: Language = ENGLISH,
     workers: int = WORKERS,
 ) -> Menu:
     """Build a menu. Each item needs an ``id`` and a ``text``, and may have a ``name``.
@@ -240,6 +265,9 @@ def fit(
     ``search`` is a search of the app's own. It gets the words typed and how many results are wanted,
     and returns item IDs, best first. ``screen`` adds what it finds to what Tekmor found.
 
+    ``language`` holds the words, limits and labels of a catalog that is not in English. Its embedder
+    and its model must know that language too.
+
     ``workers`` is how many questions ``llm`` and ``planner`` get at once, together.
     """
     catalog = check_items(items)
@@ -248,7 +276,7 @@ def fit(
     check_variants(catalog)
     embedder = embedder or small_embedder()
     effort = effort or EffortModel()
-    builder = Builder(embedder, llm, planner, workers)
+    builder = Builder(embedder, llm, planner, workers, language)
     entries = group(catalog)
     described = builder.describe(entries)
     top = builder.menu(entries, described, effort, multiple_homes)
@@ -260,7 +288,7 @@ def fit(
         multiple_homes=multiple_homes,
         ways=builder.ways(top, catalog, described),
     )
-    return Menu(state, embedder, llm=llm, planner=planner, search=search)
+    return Menu(state, embedder, llm=llm, planner=planner, search=search, language=language)
 
 
 def context(**layers: str | None) -> dict[str, str]:

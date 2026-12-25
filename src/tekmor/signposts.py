@@ -7,8 +7,8 @@ from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import replace
 
+from tekmor.language import ENGLISH, Language
 from tekmor.menu import Category
-from tekmor.wordsearch import terms
 
 
 class Signposts:
@@ -20,10 +20,16 @@ class Signposts:
 
     MAIN = "main"
 
-    def __init__(self, top: Category, shares: Mapping[str, float] | None = None):
+    def __init__(
+        self,
+        top: Category,
+        shares: Mapping[str, float] | None = None,
+        language: Language = ENGLISH,
+    ):
         """``shares`` says how many people look in each branch that is another way in, next to those
         who use the main menu."""
         self._shares = shares or {}
+        self._counted = language.counted
         self._above: dict[str, list[tuple[str, tuple[Category, ...]]]] = defaultdict(list)
         self._size: dict[str, int] = {}
         self._words: dict[str, list[set[str]]] = defaultdict(list)
@@ -38,7 +44,7 @@ class Signposts:
             path = (*path, replace(category, under=under))
             self._size[category.id] = len(category.distinct())
             if way != self.MAIN:
-                self._words[way].append(set(terms(category.title)))
+                self._words[way].append(set(self._counted(category.title)))
         for option in category.options:
             if isinstance(option, Category):
                 self._walk(option, way, path, start)
@@ -70,7 +76,7 @@ class Signposts:
                 headings[heading_id] = found
                 holds[heading_id].add(entry_id)
         open_in = {way: dict(followed) for way, _ in headings.values()}
-        share = {way: self._share(way, set(terms(text))) for way in open_in}
+        share = {way: self._share(way, set(self._counted(text))) for way in open_in}
 
         def worth(heading_id: str) -> tuple[float, str]:
             """Headings with more to read must hold more of what is wanted."""

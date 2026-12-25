@@ -12,8 +12,8 @@ MIN_CATEGORY_SIZE = 3
 LARGEST_MENU = 20
 ROOT = "menu:"
 """Every category ID starts with this, and no item ID may, so the two never clash."""
-OTHER = "Other"
-"""The heading for what fits under no other. Only code may use it."""
+ODD = "other"
+"""The end of the ID of a category for what fits under no heading. Only code makes one."""
 
 
 @dataclass(frozen=True)

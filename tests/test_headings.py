@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from tekmor.headings import count_words, heading_problem, name_problem, tidy
 from tekmor.items import Entry
+from tekmor.language import ENGLISH, count_words
 from tekmor.names import Shortener
 from tekmor.titles import ExampleTitler, ModelTitler
 from toys import embed, entry
@@ -13,7 +13,7 @@ from toys import embed, entry
 
 @pytest.mark.parametrize("good", ["Baking", "Pet Food", "Food & Drink", "Self-Care"])
 def test_headings_that_fit_an_app(good):
-    assert not heading_problem(good)
+    assert not ENGLISH.heading_problem(good)
 
 
 @pytest.mark.parametrize(
@@ -33,20 +33,20 @@ def test_headings_that_fit_an_app(good):
     ],
 )
 def test_headings_that_do_not(bad):
-    assert heading_problem(bad)
-    assert heading_problem(tidy(bad))
+    assert ENGLISH.heading_problem(bad)
+    assert ENGLISH.heading_problem(ENGLISH.tidy(bad))
 
 
 def test_and_becomes_a_sign_that_is_not_counted_as_a_word():
-    assert tidy(" Food  and drink. ") == "Food & drink"
+    assert ENGLISH.tidy(" Food  and drink. ") == "Food & drink"
     assert count_words("Food & drink") == 2
-    assert heading_problem(tidy("and"))
+    assert ENGLISH.heading_problem(ENGLISH.tidy("and"))
 
 
 def test_a_short_name_has_real_words_and_at_most_four():
-    assert name_problem("one two three four five")
-    assert name_problem("&")
-    assert not name_problem("one two three four")
+    assert ENGLISH.name_problem("one two three four five")
+    assert ENGLISH.name_problem("&")
+    assert not ENGLISH.name_problem("one two three four")
 
 
 def three(name):
@@ -85,7 +85,7 @@ def test_a_model_that_never_keeps_the_rules_still_gives_good_headings():
     groups = [three("red apple"), three("steel saw"), three("oak shelf"), three("wool hat")]
     titler = ModelTitler(says("Same", "Same", "far too many words", "Good"), ExampleTitler())
     titles = titler.titles(groups)
-    assert not any(map(heading_problem, titles))
+    assert not any(map(ENGLISH.heading_problem, titles))
     assert len(set(titles)) == 4
     assert titles[3] == "Good"
 
@@ -101,7 +101,7 @@ def test_a_spare_heading_never_repeats_one_the_model_wrote():
 def test_headings_without_a_model_are_brief_and_different():
     titles = ExampleTitler().titles([three("red apple") for _ in range(4)])
     assert len(set(titles)) == 4
-    assert not any(map(heading_problem, titles))
+    assert not any(map(ENGLISH.heading_problem, titles))
 
 
 @pytest.mark.parametrize(
@@ -114,7 +114,7 @@ def test_headings_without_a_model_keep_the_rules_whatever_the_text(texts):
         [Entry(f"{n}{m}", text.replace("word", f"word{m}"), text, (), "1999") for m in range(3)]
         for n, text in enumerate(texts)
     ]
-    assert not any(map(heading_problem, ExampleTitler().titles(groups)))
+    assert not any(map(ENGLISH.heading_problem, ExampleTitler().titles(groups)))
 
 
 def test_a_name_with_a_comma_beats_a_number_as_a_heading():

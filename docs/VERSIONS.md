@@ -118,6 +118,22 @@ A model judges which ways people start from, and one rule weighs every heading. 
 - The longer `place` reaches more on Census [-20, -7 with repeats], by showing twice as many lines.
 - Order matters. With all facts joined into one text, old history that pointed the wrong way brought Census down from 100% within one click to 39% for that kind.
 
+**A recommender's order helps, most of all inside a category.** 2,000 real Instacart baskets, on a menu of the 2,000 most bought products made without a language model. The recommender knows half of a basket and scores by what is bought together. The next product added is the one wanted. No setting was chosen on these people, and no model was asked. `python -m tekmor_bench.score_likes <folder> --held-out`:
+
+| `likes` | One word typed: shown | Within one click | Empty box: shown | Within one click | Opens its category: in the first 5 | The same after typing |
+| --- | --- | --- | --- | --- | --- | --- |
+| none | 52% | 88% | 0% | 51% | 26% | 80% |
+| most bought | 60% [+7, +10] | 89% [0, +1] | 6% [+5, +7] | 52% [+1, +2] | 59% [+30, +35] | 84% [+3, +5] |
+| basket | 64% [+11, +14] | 90% [+1, +2] | 9% [+8, +10] | 56% [+3, +6] | 69% [+40, +45] | 86% [+5, +7] |
+| random | 50% [-4, 0] | 87% [-2, 0] | 0% | 51% | 25% [-4, +1] | 78% [-4, -1] |
+
+- Films agree. For 1,199 MovieLens people, likes from ratings put the next film they liked on an empty screen 10.7% of the time [+8.9, +12.4], against 5.1% for the most popular ones.
+- A higher weight than 2 helps shoppers more and costs more when the recommender is wrong. On Census searches, random likes took 2 points off the first screen at 2, 6 at 3 and 12 at 4.
+- Closeness in meaning to the basket did little: +1 to +2 points after typing. So Tekmor has no recommender of its own.
+- Not tested yet: whether likes lead people to more or fewer things they did not think to ask for.
+
+**A catalog in another language** needs its settings. With 96 groceries in Japanese and Haiku, the things were grouped sensibly, but every heading of the main menu came out in English. With a `note` in `Language` all were Japanese, and in Spanish all were Spanish. Nobody has judged those two menus, and the embedder was a stand-in that only compares letters.
+
 **The sentence about lookalikes** says what sets an item apart from the five closest to it. Without it, search finds the right item in the top 20 less often by 1.4 points [0.0, 3.2] on Groceries, 0.0 on Census, 0.7 [0.0, 1.3] on Books and 0.5 [-0.2, +1.2] on the Store. It only goes out of date when those five change. Share of old items with two or more new ones:
 
 | The catalog grows by | 2% | 10% | 25% | 50% | a whole new area |

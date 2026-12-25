@@ -10,8 +10,9 @@ import numpy as np
 from tekmor.effort import EffortModel, MenuSizer
 from tekmor.filing import NOWHERE, Filer
 from tekmor.items import Entry
+from tekmor.language import ENGLISH
 from tekmor.mend import Mender
-from tekmor.menu import MIN_CATEGORY_SIZE, OTHER, ROOT, Category, Option, rule_breaks
+from tekmor.menu import MIN_CATEGORY_SIZE, ODD, ROOT, Category, Option, rule_breaks
 from tekmor.split import Groups, absorb_small, nearest_with_room, room_for, split
 from tekmor.titles import Titler
 from tekmor.vectors import Embed, Vectors
@@ -49,7 +50,9 @@ class Fitter:
         mender: Mender | None = None,
         effort: EffortModel | None = None,
         multiple_homes: bool = False,
+        other: str = ENGLISH.other,
     ):
+        self._other = other
         self._embed = embed
         self._titler = titler
         self._filer = filer
@@ -88,11 +91,11 @@ class Fitter:
                 branches = tuple(pool.map(branch, numbers))
         else:
             branches = tuple(branch(n) for n in numbers)
-        # Whatever fits under no heading is shown by its own name, or in "Other" when there is more.
+        # Whatever fits under no heading is shown by its own name, or under "Other" when there is more.
         if len(odd) < MIN_CATEGORY_SIZE:
             return (*branches, *odd)
-        key = _key(place, OTHER.lower())
-        return (*branches, Category(key, OTHER, self._options(key, odd, (*above, OTHER))))
+        key, title = _key(place, ODD), self._other
+        return (*branches, Category(key, title, self._options(key, odd, (*above, title))))
 
     def _divide(
         self, entries: list[Entry], ways: int, above: tuple[str, ...]

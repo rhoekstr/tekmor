@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from tekmor.items import Entry
+from tekmor.language import ENGLISH, Language
 from tekmor.menu import Category
 from tekmor.place import Placer
 from tekmor.reader import Reader, Reading
@@ -51,22 +52,35 @@ class Recommender:
     WAITING = 8
     """Readers at work at once. Past that, a caller with limited time goes by closeness alone."""
 
-    def __init__(self, top: Category, placer: Placer, reader: Reader | None = None):
+    def __init__(
+        self,
+        top: Category,
+        placer: Placer,
+        reader: Reader | None = None,
+        language: Language = ENGLISH,
+    ):
+        self._language = language
         self._placer = placer
         self._reader = reader
         self._paths = _paths(top)
         self._free = threading.Semaphore(self.WAITING)
 
-    def place(self, context: Context, *, seconds: float | None = 0) -> Start:
+    def place(
+        self,
+        context: Context,
+        *,
+        seconds: float | None = 0,
+        likes: Mapping[str, float] | None = None,
+    ) -> Start:
         layers = layers_of(context)
-        chances, reading = self._estimate(layers, seconds)
+        chances, reading = self._estimate(layers, seconds, likes)
         menu = self._placer.screen(chances)
         reason = reading.reason if reading else ""
         return Start(
             menu=menu,
             paths={option.id: self._paths.get(option.id, ()) for option in menu.options},
             confidence=self._confidence(chances),
-            reason=reason or f"Closest in meaning to: {layers[0][1]}" if layers else "",
+            reason=reason or self._language.closest.format(layers[0][1]) if layers else "",
             source="llm" if reading else "embeddings",
         )
 
@@ -75,19 +89,22 @@ class Recommender:
         return self._estimate(layers_of(context), seconds)[0]
 
     def _estimate(
-        self, layers: Sequence[tuple[str, str]], seconds: float | None
+        self,
+        layers: Sequence[tuple[str, str]],
+        seconds: float | None,
+        likes: Mapping[str, float] | None = None,
     ) -> tuple[Chances, Reading | None]:
-        chances = self._placer.chances(*(words for _, words in layers))
+        chances = self._placer.chances(*(words for _, words in layers), likes=likes)
         reading = self._read(layers, seconds)
         if reading:
-            chances = self.TRUST * self.guessed(reading) + (1 - self.TRUST) * chances
+            chances = self.TRUST * self.guessed(reading, likes) + (1 - self.TRUST) * chances
         return chances, reading
 
-    def guessed(self, reading: Reading) -> Chances:
+    def guessed(self, reading: Reading, likes: Mapping[str, float] | None = None) -> Chances:
         """Chances from the reader's guesses. Half of each stays in the branches it named."""
         total = np.zeros(self._placer.size, dtype=np.float64)
         for guess in reading.guesses:
-            anywhere = self._placer.chances(guess.words)
+            anywhere = self._placer.chances(guess.words, likes=likes)
             inside = anywhere * self._placer.within(guess.branches)
             share = inside.sum()
             chances = 0.5 * anywhere + 0.5 * inside / share if share > 0 else anywhere

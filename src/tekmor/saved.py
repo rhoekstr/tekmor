@@ -47,11 +47,12 @@ class State:
     """Entries that stand in a category because many people looked for them there."""
 
 
-def save(path: Path, state: State, embedder: str, visits: tuple[Visit, ...]) -> None:
+def save(path: Path, state: State, embedder: str, language: str, visits: tuple[Visit, ...]) -> None:
     """Write the file whole or not at all, so that a crash cannot leave half a menu."""
     body = {
         "format": FORMAT,
         "embedder": embedder,
+        "language": language,
         "effort": asdict(state.effort),
         "generation": state.generation,
         "multiple_homes": state.multiple_homes,
@@ -76,7 +77,8 @@ def save(path: Path, state: State, embedder: str, visits: tuple[Visit, ...]) -> 
         raise
 
 
-def load(path: Path) -> tuple[State, str, tuple[Visit, ...]]:
+def load(path: Path) -> tuple[State, str, str, tuple[Visit, ...]]:
+    """The menu, the names of its embedder and its language, and the visits."""
     try:
         body = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, RecursionError) as error:
@@ -107,7 +109,7 @@ def load(path: Path) -> tuple[State, str, tuple[Visit, ...]]:
             learned=dict(body["learned"]),
         )
         visits = _read_visits(body["visits"])
-        embedder = str(body["embedder"])
+        embedder, language = str(body["embedder"]), str(body["language"])
     except (KeyError, TypeError, ValueError, AttributeError, RecursionError) as error:
         raise SavedMenuError(f"{path} is damaged: {error!r}") from error
     if not _sound(state):
@@ -121,7 +123,7 @@ def load(path: Path) -> tuple[State, str, tuple[Visit, ...]]:
         raise SavedMenuError(f"{path} is damaged: its menu and its items do not match.")
     if len(ids) != len(set(ids)):
         raise SavedMenuError(f"{path} is damaged: two of its categories share an ID.")
-    return state, embedder, visits
+    return state, embedder, language, visits
 
 
 def _readable(value: Any, indent: str = "") -> str:

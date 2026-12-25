@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, TypeVar
 
 from tekmor.errors import GarbledReplyError, UnusableReplyError
+from tekmor.language import Language
+from tekmor.models import LanguageModel
 from tekmor.words import whole
 
 # Asks a language model: system prompt, user prompt, JSON shape. Returns the reply's text.
@@ -43,6 +45,15 @@ def ask(complete: Complete, system: str, prompt: str, shape: Mapping[str, Any]) 
         raise GarbledReplyError(f"The model replied with the wrong JSON: {reply[:80]!r}")
     assert isinstance(value, dict)
     return value
+
+
+def told(model: LanguageModel, language: Language) -> Complete:
+    """Asks the model, and tells it what this language needs each time."""
+
+    def complete(system: str, prompt: str, shape: dict[str, Any]) -> str:
+        return model.complete(language.told(system), prompt, shape)
+
+    return complete
 
 
 def numbered(

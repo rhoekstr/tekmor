@@ -7,6 +7,7 @@ from collections.abc import Collection, Mapping, Sequence
 import numpy as np
 
 from tekmor.items import Entry
+from tekmor.language import ENGLISH, Language
 from tekmor.menu import Category
 from tekmor.vectors import Embed
 
@@ -24,7 +25,14 @@ class Discoverer:
     LEAST = 0.35
     """Needs less close than this to what was typed have nothing to do with it."""
 
-    def __init__(self, entries: Sequence[Entry], nearby: Mapping[str, Sequence[str]], embed: Embed):
+    def __init__(
+        self,
+        entries: Sequence[Entry],
+        nearby: Mapping[str, Sequence[str]],
+        embed: Embed,
+        language: Language = ENGLISH,
+    ):
+        self._language = language
         pairs = [(row, need) for row, e in enumerate(entries) for need in nearby.get(e.id, ())]
         self._entries = entries
         self._embed = embed
@@ -61,17 +69,22 @@ class Discoverer:
         row = self._place[entry_id]
         close = self._vectors @ self._vectors[row]
         order = [int(i) for i in np.argsort(-close, kind="stable") if int(i) != row]
-        groups = [("Similar", order)]
+        groups = [(self._language.similar, order)]
         for title, values in ways.items():
             mine = values.get(entry_id)
             if not mine:
                 continue
-            groups.append((f"Same {title}", [i for i in order if self._value(values, i) == mine]))
+            groups.append(
+                (
+                    self._language.same_way.format(title),
+                    [i for i in order if self._value(values, i) == mine],
+                )
+            )
             alike = [
                 next(i for i in order if self._value(values, i) == near)
                 for near in self._most_similar(values, mine, limit)
             ]
-            groups.append((f"Similar {title}", alike))
+            groups.append((self._language.similar_way.format(title), alike))
         return tuple(
             Category(f"beside:{title}", title, tuple(self._entries[i] for i in rows[:limit]))
             for title, rows in groups

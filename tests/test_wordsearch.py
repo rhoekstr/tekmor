@@ -6,7 +6,7 @@ import pytest
 import tekmor
 from tekmor.menu import Category
 from tekmor.stem import stem
-from tekmor.wordsearch import WordIndex, terms
+from tekmor.wordsearch import WordIndex, english_words
 from toys import embedder
 
 
@@ -20,7 +20,7 @@ def test_stems(word, root):
 
 
 def test_words_are_cut_to_stems_and_common_ones_left_out():
-    assert terms("The renter's homes, and U.S. rent") == ["renter", "home", "u.s", "rent"]
+    assert english_words("The renter's homes, and U.S. rent") == ["renter", "home", "u.s", "rent"]
 
 
 def test_word_search_follows_the_formula():

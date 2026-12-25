@@ -15,8 +15,8 @@ from dataclasses import dataclass, replace
 from urllib.parse import unquote
 
 from tekmor.described import Described
-from tekmor.headings import VAGUE, name_problem
 from tekmor.items import Entry, Item
+from tekmor.language import ENGLISH, Language
 from tekmor.menu import LARGEST_MENU, MIN_CATEGORY_SIZE, Category, Option
 from tekmor.vectors import Embed
 
@@ -28,8 +28,6 @@ STRETCH = "/from:"
 """Comes before the name that a stretch of the alphabet starts from, in the ID of that stretch."""
 KEPT_ASIDE = frozenset({"hint", "category"})
 """Fields that already have a job of their own."""
-NOTHING = VAGUE | {"none", "n/a", "na", "unknown", "unspecified", "not applicable", "any", "all"}
-"""What a model writes when it has nothing to say. Not worth a heading."""
 
 
 @dataclass(frozen=True)
@@ -69,7 +67,12 @@ def sources_of(items: Sequence[Item], described: Described | None) -> list[str]:
     return [*(f"{FIELD}{name}" for name in sorted(fields)), *(f"{LEVEL}{n}" for n in levels)]
 
 
-def raw(source: str, items: Sequence[Item], described: Described | None) -> dict[str, str]:
+def raw(
+    source: str,
+    items: Sequence[Item],
+    described: Described | None,
+    language: Language = ENGLISH,
+) -> dict[str, str]:
     """The value of every entry that has one. What the owner recorded is taken as it is. What a model
     wrote must be short enough for a heading."""
     found: dict[str, str] = {}
@@ -81,19 +84,23 @@ def raw(source: str, items: Sequence[Item], described: Described | None) -> dict
         level = int(source.removeprefix(LEVEL))
         for key, about in described.by_id.items():
             value = about.levels[level]
-            if value.casefold() not in NOTHING and not name_problem(value):
+            if not language.says_nothing(value) and not language.name_problem(value):
                 found[key] = value[0].upper() + value[1:]
     return found
 
 
 def headings_of(
-    way: Way, items: Sequence[Item], described: Described | None, embed: Embed
+    way: Way,
+    items: Sequence[Item],
+    described: Described | None,
+    embed: Embed,
+    language: Language = ENGLISH,
 ) -> dict[str, str]:
     """The heading of every entry. A rare value goes under the heading closest to it in meaning.
 
     Names are never close to each other in meaning, so those stay as they are.
     """
-    values = raw(way.source, items, described)
+    values = raw(way.source, items, described, language)
     if way.by_name or not way.headings:
         return values
     rare = sorted(set(values.values()) - set(way.headings))
@@ -104,13 +111,18 @@ def headings_of(
     return values
 
 
-def branch(way: Way, values: Mapping[str, str], main: Category) -> Category | None:
+def branch(
+    way: Way, values: Mapping[str, str], main: Category, language: Language = ENGLISH
+) -> Category | None:
     """A branch such as "By Author", or nothing when none was planned or nothing is left in it.
 
     It has the categories that were planned when the menu was made, so new things never add any. A
     name that is no heading stands in the alphabet as the things themselves.
     """
-    return _Branch(way, frozenset(way.menus)).built(values, main) if way.menus else None
+    if not way.menus:
+        return None
+    made = _Branch(way, frozenset(way.menus)).built(values, main)
+    return replace(made, title=language.by.format(way.title)) if made else None
 
 
 def planned(way: Way, values: Mapping[str, str], main: Category) -> Way:
@@ -148,7 +160,7 @@ class _Branch:
         headings = sum(isinstance(option, Category) for _, option in lines)
         if not lines or not self._has(way.id, headings >= MIN_CATEGORY_SIZE):
             return None
-        return Category(way.id, f"By {way.title}", self._alphabet(way.id, lines), step=True)
+        return Category(way.id, way.title, self._alphabet(way.id, lines), step=True)
 
     def _has(self, key: str, wanted: bool) -> bool:
         """Whether there is such a category: as planned, or as wanted when nothing is planned yet."""

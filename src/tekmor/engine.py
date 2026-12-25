@@ -8,10 +8,12 @@ from functools import cached_property
 
 import numpy as np
 
+from tekmor.asking import told
 from tekmor.discover import Discoverer
 from tekmor.embedders import Embedder
 from tekmor.errors import CatalogError
 from tekmor.items import Entry, group_variants
+from tekmor.language import ENGLISH, Language
 from tekmor.layout import Arranger, Search
 from tekmor.lookalikes import Neighborhood
 from tekmor.memory import Memory
@@ -45,9 +47,11 @@ class Engine:
         search: Search | None = None,
         memory: Memory | None = None,
         earlier: Engine | None = None,
+        language: Language = ENGLISH,
     ):
         self.state = state
         self._embedder = embedder
+        self._language = language
         self._embed = checked(embedder.vectors)
         self._llm = llm
         self._search = search
@@ -70,15 +74,41 @@ class Engine:
         """For each other way people look, by its title, the heading of every entry that has one."""
         state = self.state
         return {
-            way.title: headings_of(way, state.items, state.described, self._embed)
+            way.title: headings_of(way, state.items, state.described, self._embed, self._language)
             for way in state.ways
         }
 
     @cached_property
     def top(self) -> Category:
         top = self.state.top
-        branches = [branch(way, self.ways[way.title], top) for way in self.state.ways]
+        branches = [
+            branch(way, self.ways[way.title], top, self._language) for way in self.state.ways
+        ]
         return replace(top, options=(*top.options, *(found for found in branches if found)))
+
+    @cached_property
+    def item_ids(self) -> tuple[str, ...]:
+        """Every item in the menu."""
+        return tuple(key for entry in self.state.top.distinct() for key in entry.item_ids)
+
+    def trail(self, category_id: str) -> tuple[Category, ...]:
+        """The categories to go through to get to this one, which is the last. None for the top."""
+        if category_id not in self._trails:
+            raise CatalogError(f"There is no category {category_id!r}.")
+        return self._trails[category_id]
+
+    @cached_property
+    def _trails(self) -> dict[str, tuple[Category, ...]]:
+        found: dict[str, tuple[Category, ...]] = {self.top.id: ()}
+
+        def walk(category: Category, above: tuple[Category, ...]) -> None:
+            for option in category.options:
+                if isinstance(option, Category):
+                    found[option.id] = (*above, option)
+                    walk(option, found[option.id])
+
+        walk(self.top, ())
+        return found
 
     @cached_property
     def _shares(self) -> dict[str, float]:
@@ -117,7 +147,7 @@ class Engine:
 
     @cached_property
     def discoverer(self) -> Discoverer:
-        return Discoverer(self.state.top.distinct(), self._nearby, self._embed)
+        return Discoverer(self.state.top.distinct(), self._nearby, self._embed, self._language)
 
     @cached_property
     def placer(self) -> Placer:
@@ -127,16 +157,17 @@ class Engine:
             effort=self.state.effort,
             nearby=self._searchable,
             memory=self._memory,
+            language=self._language,
         )
 
     @cached_property
     def arranger(self) -> Arranger:
-        return Arranger(self.top, self.placer, self._search, self._shares)
+        return Arranger(self.top, self.placer, self._search, self._shares, self._language)
 
     @cached_property
     def recommender(self) -> Recommender:
-        reader = Reader(self._llm.complete, self.top) if self._llm else None
-        return Recommender(self.top, self.placer, reader)
+        reader = Reader(told(self._llm, self._language), self.top) if self._llm else None
+        return Recommender(self.top, self.placer, reader, self._language)
 
     @cached_property
     def _shelves(self) -> list[_Shelf]:

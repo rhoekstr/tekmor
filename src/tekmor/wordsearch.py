@@ -1,16 +1,16 @@
 """Search by words, with the ranking formula that Elasticsearch uses unless told otherwise.
 
 That is BM25: rare words count more, repeated words count less each time, and long texts get no
-advantage. The words are prepared as Elasticsearch's "english" analyzer does: lower case, without
-common words, and cut to their stems.
+advantage. How a text is split into words is up to the language. English words are prepared as
+Elasticsearch's "english" analyzer does: lower case, without common words, and cut to their stems.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Sequence
-from functools import lru_cache
+from collections.abc import Callable, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -59,23 +59,31 @@ COMMON = frozenset(
 Scores = NDArray[np.float64]
 
 
-def terms(text: str) -> list[str]:
+def english_words(text: str) -> list[str]:
     found = re.findall(r"[^\W_]+(?:['\u2019.][^\W_]+)*", text.lower())
     plain = (word[:-2] if word.endswith(("'s", "\u2019s")) else word for word in found)
     return [stem(word) for word in plain if word not in COMMON]
 
 
-@lru_cache(maxsize=50_000)
-def counted(text: str) -> Counter[str]:
-    """How often each term is used. Kept for the next time, so never change what this returns."""
-    return Counter(terms(text))
+def plain_words(text: str) -> list[str]:
+    """Every word in lower case and nothing more, for any language that puts spaces between words."""
+    kept = (c if c.isalnum() or unicodedata.category(c)[0] == "M" else " " for c in text.lower())
+    return "".join(kept).split()
 
 
 class WordIndex:
     """Scores every text against a search. Zero means that no word is shared."""
 
-    def __init__(self, texts: Sequence[str], *, repeats: float = 1.2, length: float = 0.75):
-        """``repeats`` and ``length`` are BM25's k1 and b, at Elasticsearch's own settings."""
+    def __init__(
+        self,
+        texts: Sequence[str],
+        counted: Callable[[str], Counter[str]] = lambda text: Counter(english_words(text)),
+        *,
+        repeats: float = 1.2,
+        length: float = 0.75,
+    ):
+        """``counted`` says how often each word is used in a text. ``repeats`` and ``length`` are BM25's k1 and b, at Elasticsearch's own settings."""
+        self._counted = counted
         self._counts = [counted(text) for text in texts]
         sizes = np.array([count.total() for count in self._counts], dtype=np.float64)
         average = float(sizes.mean()) if len(sizes) and sizes.sum() else 1.0
@@ -88,7 +96,7 @@ class WordIndex:
 
     def scores(self, text: str) -> Scores:
         total = np.zeros(len(self._counts), dtype=np.float64)
-        for term in terms(text):
+        for term in self._counted(text).elements():
             if term in self._rows:
                 rows, weights = self._weigh(term)
                 total[rows] += weights

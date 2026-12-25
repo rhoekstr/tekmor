@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 
-from tekmor.asking import Turns
+from tekmor.asking import Turns, told
 from tekmor.describe import Describer
 from tekmor.described import Described
 from tekmor.effort import EffortModel, MenuSizer
@@ -14,6 +14,7 @@ from tekmor.errors import ModelError
 from tekmor.filing import ModelFiler
 from tekmor.fit import Fitter
 from tekmor.items import Entry, Item
+from tekmor.language import ENGLISH, Language
 from tekmor.lookalikes import Neighborhood
 from tekmor.mend import Mender
 from tekmor.menu import Category
@@ -44,14 +45,18 @@ class Builder:
         llm: LanguageModel | None,
         planner: LanguageModel | None = None,
         workers: int = WORKERS,
+        language: Language = ENGLISH,
     ):
+        self._language = language
         self._embed = checked(embedder.vectors)
         self._write = self._plan = self._describer = None
         if llm is not None:
             turns = Turns(workers)
-            self._write = turns.taken(llm.complete)
-            self._plan = turns.taken((planner or llm).complete)
-            self._describer = Describer(self._write, plan=self._plan, embed=self._embed)
+            self._write = turns.taken(told(llm, language))
+            self._plan = turns.taken(told(planner or llm, language))
+            self._describer = Describer(
+                self._write, plan=self._plan, embed=self._embed, language=language
+            )
 
     @property
     def has_model(self) -> bool:
@@ -111,22 +116,24 @@ class Builder:
     ) -> Category:
         """The categories. Without a model every entry gets one home, because closeness is no sign
         that people would look in a second place."""
-        plain = ExampleTitler()
+        language = self._language
+        plain = ExampleTitler(language)
         if described is not None:
             entries = described.enrich(entries)
         if self._write is None or self._plan is None or described is None:
-            return Fitter(self._embed, plain, effort=effort).fit(entries)
+            return Fitter(self._embed, plain, effort=effort, other=language.other).fit(entries)
         levels = {entry.id: described.about(entry.id).levels for entry in entries}
-        filer = ModelFiler(self._write, plan=self._plan)
+        filer = ModelFiler(self._write, plan=self._plan, language=language)
         tree = TreeFiler(described, filer, self._embed, MenuSizer(effort))
         checker = ModelChecker(self._plan)
         fitter = Fitter(
             self._embed,
-            ModelTitler(self._plan, plain, embed=self._embed, levels=levels),
+            ModelTitler(self._plan, plain, embed=self._embed, levels=levels, language=language),
             filer=tree,
-            mender=Mender(self._plan, tree, checker),
+            mender=Mender(self._plan, tree, checker, language),
             effort=effort,
             multiple_homes=multiple_homes,
+            other=language.other,
         )
         return Settler(self._plan, checker, self._embed).settle(fitter.fit(entries))
 
@@ -140,14 +147,15 @@ class Builder:
         show_searches: bool = False,
     ) -> tuple[Way, ...]:
         """The other ways people look, judged by the model and corrected by what ``visits`` show."""
-        found = WayFinder(self._plan).find(
+        found = WayFinder(self._plan, self._language).find(
             top,
             items,
             described,
             known,
-            evidence_of(visits, top, items, described) if visits else None,
+            evidence_of(visits, top, items, described, self._language) if visits else None,
             searches_of(visits, top) if show_searches else (),
         )
         return tuple(
-            planned(way, headings_of(way, items, described, self._embed), top) for way in found
+            planned(way, headings_of(way, items, described, self._embed, self._language), top)
+            for way in found
         )

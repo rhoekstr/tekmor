@@ -57,6 +57,20 @@ When nothing in the catalog shares a word with what was typed, the results are d
 
 `start.related` adds things that serve the same need but were not asked for (`discover.py`). `beside(item)` gives what to show next to one item: similar ones, and others that share its author, maker or purpose.
 
+## Putting what someone likes first: `likes` and `open`
+
+Finding and liking are two questions. Tekmor answers the first, and a recommender of your own can answer the second (`likes.py`). `screen`, `search`, `place` and `open` all take `likes`: a score for each item, a list of IDs, or a function that gives either.
+
+- **Only the order of the scores counts.** Each item gets the share of the menu that scores lower, from 0 to 1. So any recommender fits, whatever its scale. Items without a score come last, and so do those scored minus infinity.
+- **It is one more reason beside meaning, words and visits,** with a weight of 2. That decides between things that fit about equally well, such as twenty kinds of milk. It does not bring up bread for someone who typed "milk".
+- **With nothing typed it decides alone.** The results are what the person likes most, and the headings are the ones that save the most effort if they want something like it.
+- **`open(category_id, context, limit, likes)`** puts the things in one category in order, by what was typed and by likes. Those past the limit are in `rest`, so nothing is lost. Without either, they keep the order of the menu.
+- **Headings inside a category never move or drop out,** because people learn where they stand.
+- **A function gets a `Spot`:** what was typed, the categories that lead here, and the IDs to put in order. It holds nothing about the person. For a view made with `seen_by`, it names only what that person may see.
+- **A function that fails is left out,** and the failure is logged. Scores passed directly that cannot be right are an error.
+
+Likes are never saved and teach the menu nothing. Text that is close in meaning is no substitute for a recommender: it finds more of what is in the basket already.
+
 ## Showing only what someone may see: `seen_by`
 
 `menu.seen_by(can_see)` gives the same menu without the items a person may not see (`visible.py`, `view.py`). Everything is worked out as if those items were not in the catalog, and nothing is filtered afterwards. So they show in no result, heading, count or suggestion, and do not affect the order of the others.
@@ -99,9 +113,26 @@ All of this is counted on the device. `draft.diff().learned` lists the new homes
 | `multiple_homes` | on | Lets the model give items a second home. Saved with the menu: only a new `fit` changes it. Visits can add second homes either way |
 | `effort` | `EffortModel()` | What opening, reading and stepping back cost. Decides how big menus get |
 | `search` | none | Your own search, shown beside ours |
+| `language` | English | The words, limits and labels of the catalog's language. Saved with the menu by name, so pass it again to `load` |
 | `workers` | 16 | Questions the models get at once, together. Use 1 or 2 for a model on your own computer. 32 makes a large build about twice as fast, if your account allows that many |
 
 `EffortModel(open_cost=18, read_cost=1, back_in_opens=2)` is saved with the menu.
+
+### `tekmor.Language(name, ...)`
+
+Everything that depends on a language is here (`language.py`), and in the embedder and the model you pass.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `words` | `english_words` | Splits text into the words that a search compares. English ones lose their endings, and common ones are left out. `plain_words` only splits at spaces and signs. A language without spaces needs a function of your own |
+| `note` | none | Added to everything the models are told. Without it, a model may write English headings for a catalog in another language |
+| `heading_words`, `heading_letters` | 2, 24 | The most a heading may have. The models are told when it is not the default |
+| `name_words`, `name_letters` | 4, 36 | The same for short names |
+| `joining` | "and" | Words written as "&" |
+| `vague`, `nothing`, `small` | English lists | Words that no heading may use, that mean there is no value, and that say nothing in a name |
+| `by`, `similar`, `same_way`, `similar_way`, `other`, `group`, `everything`, `closest` | "By {}", "Similar", "Same {}", "Similar {}", "Other", "Group {}", "Everything, by category", "Closest in meaning to: {}" | The few labels that Tekmor writes itself |
+
+What the models are told is written in English, whatever the language.
 
 ### Each item
 
@@ -121,9 +152,12 @@ All of this is counted on the device. `draft.diff().learned` lists the new homes
 
 | Call | Setting | Default | What it does |
 | --- | --- | --- | --- |
-| `Menu.load(path)` | `llm`, `planner`, `embedder`, `search` | none | Models and searches are not saved, so pass them again. The built-in embedders come back by themselves |
+| `Menu.load(path)` | `llm`, `planner`, `embedder`, `search`, `language` | none | Models and searches are not saved, so pass them again. The built-in embedders come back by themselves |
 | `place(context)` | `seconds` | 0 | How long to wait for the model. 0 does not ask it, `None` waits as long as it takes |
 | `screen(context)` | `also` | none | IDs you already found, instead of calling your search |
+| `screen`, `search`, `place`, `open` | `likes` | none | A recommender's scores, IDs in order, or a function that gives them for one `Spot` |
+| `open(category_id)` | `context` | none | What was typed before it was opened |
+| `open(category_id)` | `limit` | none | How many things to show first. The others are in `rest` |
 | `seen_by(can_see)` | `can_see` | required | The IDs of the items someone may see, or a function that takes one ID and answers `True` or `False` |
 | `search(text)` | `limit` | 20 | Number of results |
 | `beside(item_id)` | `limit` | 5 | Items in each group |
@@ -150,8 +184,6 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | --- | --- | --- |
 | **Hard rules** | | |
 | Fewest things in a category | `menu.py` `MIN_CATEGORY_SIZE` | 3 |
-| Words and letters in a heading | `headings.py` `HEADING_WORDS`, `HEADING_LETTERS` | 2, 24 |
-| Words and letters in a short name | `headings.py` `NAME_WORDS`, `NAME_LETTERS` | 4, 36 |
 | Most categories in one menu | `menu.py` `LARGEST_MENU` | 20 |
 | How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/4 |
 | **Homes that visits earn** | | |
@@ -164,7 +196,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | Visits its answer is worth | `wayfinder.py` `CAUTION` | 50 |
 | Share assumed for a field without a model | `wayfinder.py` `UNASKED` | 1/4 |
 | **Search and screens** | | |
-| Weight of meaning, words, and visits | `place.py` `MEANING`, `WORDS`, `VISITS` | 15, 3, 8 |
+| Weight of meaning, words, visits, and likes | `place.py` `MEANING`, `WORDS`, `VISITS`, `LIKES` | 15, 3, 8, 2 |
 | Lines on a start screen | `place.py` `SHORTEST`, `LONGEST` | 5, 20 |
 | How often someone is taken to pick a wrong heading, when a start screen is laid out | `place.py` `MISS_RATE` | 1/2 |
 | How far to distrust meaning when no word matches, and how sure visits must be to count as a match | `place.py` `DOUBT`, `SURE` | 0.8, 0.5 |
@@ -201,8 +233,8 @@ Everything is in `src/tekmor`, one job to a file.
 | What an app calls | `api.py` and `view.py`, with `changes.py` for adding, updating and removing, `retrain.py`, `draft.py` and `health.py` |
 | Building a menu | `build.py` puts the steps above together. `fit.py` divides the entries, one menu at a time |
 | Other ways to look | `wayfinder.py` finds them, `ways.py` builds their branches, `evidence.py` counts what visits say |
-| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py`. `visible.py` makes one person's part of it |
+| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py`. `likes.py` reads what a recommender says. `visible.py` makes one person's part of it |
 | Talking to models | `models.py` and `embedders.py`. `asking.py` and `shapes.py` ask the questions and check the replies |
-| What everything is made of | `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
+| What everything is made of | `language.py`, `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
 | Input from outside | `catalog.py` checks items, `words.py` what people type and models write, `vectors.py` what an embedder returns |
 | Files on disk | `saved.py` checks a whole menu when it is loaded |

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from tekmor.items import Entry
+from tekmor.language import ENGLISH, Language
 from tekmor.menu import Category, Option
 from tekmor.place import Placer
 from tekmor.signposts import Signposts
@@ -58,6 +59,25 @@ class Screen:
         return (*self.results, *self.more, *self.menus)
 
 
+@dataclass(frozen=True)
+class Opened:
+    """One category as it opens: the best few things, the headings below it, and all the others."""
+
+    category: Category
+    items: tuple[Entry, ...]
+    """What to show first, best first."""
+    headings: tuple[Category, ...]
+    """The categories inside this one, always all of them and in their own order, because people
+    learn where a heading stands."""
+    rest: tuple[Entry, ...]
+    """The things past the limit, for a line such as "25 more"."""
+
+    @property
+    def options(self) -> tuple[Option, ...]:
+        """What to show, as one list."""
+        return (*self.items, *self.headings)
+
+
 class Arranger:
     """Fills a layout. Works with Tekmor's search alone, or with an app's own search beside it."""
 
@@ -80,29 +100,36 @@ class Arranger:
         placer: Placer,
         search: Search | None = None,
         shares: Mapping[str, float] | None = None,
+        language: Language = ENGLISH,
     ):
         self._placer = placer
         self._search = search
-        self._signposts = Signposts(top, shares)
+        self._signposts = Signposts(top, shares, language)
         self._entry_of = top.by_item()
 
     def arrange(
-        self, texts: Sequence[str], layout: Layout, also: Iterable[str] | None = None
+        self,
+        texts: Sequence[str],
+        layout: Layout,
+        also: Iterable[str] | None = None,
+        likes: Mapping[str, float] | None = None,
     ) -> Screen:
         """The screen for what was typed, or for facts about someone, the most important first.
 
-        That first text alone goes to the app's own search, and can name a heading.
+        That first text alone goes to the app's own search, and can name a heading. ``likes`` are a
+        recommender's scores for this person.
         """
-        chances = self._placer.chances(*texts)
-        if not texts or not self._placer.size:
+        chances = self._placer.chances(*texts, likes=likes)
+        liked = self._placer.likes_any(likes or {})
+        if not (texts or liked) or not self._placer.size:
             return self._opening(chances, layout)
-        text = texts[0]
+        text = texts[0] if texts else ""
         likely = self._placer.closest(chances, self.BEYOND)
         chance = dict(zip([e.id for e in likely], -np.sort(-chances)[: self.BEYOND], strict=True))
-        knows = any(self._placer.knows(each) for each in texts)
+        knows = liked or any(self._placer.knows(each) for each in texts)
         results = self._results(likely, chance, layout, knows)
         more = self._others(text, layout, also, results)
-        if knows or more:
+        if text and (knows or more):
             weights = {key: float(value) for key, value in chance.items()}
             best = max(weights.values())
             shown = {entry.id: weights[entry.id] for entry in results}
@@ -110,7 +137,8 @@ class Arranger:
             shown = {key: self.SEEN * value for key, value in shown.items()}
             menus = self._signposts.around(weights, layout.menus, layout.above, shown, text)
         else:
-            # Nothing really matches, so what surrounds the least bad matches is no guide either.
+            # Nothing really matches, so what surrounds the least bad matches is no guide either. And
+            # with nothing typed, someone may be after anything, not only more of what they like.
             menus = self._placer.branches(chances, layout.menus)
         return Screen(results, more, menus, matched=knows or bool(more))
 
@@ -140,7 +168,7 @@ class Arranger:
 
         IDs that are not in the menu are skipped, because another index may be ahead or behind.
         """
-        if layout.more == 0 or (also is None and self._search is None):
+        if layout.more == 0 or (also is None and not (self._search and text)):
             return ()
         count = self.EXTRA if layout.more is None else layout.more
         ids = also if also is not None else self._ask(text, len(shown) + count)

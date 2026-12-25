@@ -152,7 +152,12 @@ def full_house(*others):
     return shelf(
         0,
         "Top",
-        shelf(1, "Kitchen", shelf(11, "Kitchen", *things(pan=4)), shelf(12, "Other", *others)),
+        shelf(
+            1,
+            "Kitchen",
+            shelf(11, "Kitchen", *things(pan=4)),
+            shelf("menu:1.other", "Other", *others),
+        ),
         shelf(
             2,
             "Garden",
@@ -228,7 +233,7 @@ def test_what_is_left_under_other_keeps_its_own_menus():
         "Top",
         shelf("a", "Pots", *(entry(f"pot {n}") for n in range(4))),
         shelf("b", "Pans", *(entry(f"pan {n}") for n in range(4))),
-        shelf("o", "Other", *inside),
+        shelf("menu:other", "Other", *inside),
     )
 
     class Agrees:

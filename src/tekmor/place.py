@@ -11,6 +11,8 @@ from numpy.typing import NDArray
 from tekmor.branches import depth
 from tekmor.effort import EffortModel, MenuSizer
 from tekmor.items import Entry
+from tekmor.language import ENGLISH, Language
+from tekmor.likes import strengths
 from tekmor.memory import Memory
 from tekmor.menu import Category, Option
 from tekmor.vectors import Embed
@@ -23,8 +25,9 @@ class Placer:
     ``nearby`` holds more words for each entry, and ``memory`` knows what others opened.
     """
 
-    MEANING, WORDS, VISITS = 15.0, 3.0, 8.0
-    """What each counts for: closeness in meaning, words in common, and what others opened."""
+    MEANING, WORDS, VISITS, LIKES = 15.0, 3.0, 8.0, 2.0
+    """What each counts for: closeness in meaning, words in common, what others opened, and what a
+    recommender says this person likes."""
 
     DOUBT = 0.8
     """How far to distrust closeness in meaning when what was typed shares no word with anything.
@@ -53,15 +56,18 @@ class Placer:
         effort: EffortModel | None = None,
         nearby: Mapping[str, Sequence[str]] | None = None,
         memory: Memory | None = None,
+        language: Language = ENGLISH,
     ):
         self._top = top
         self._embed = embed
+        self._language = language
         self._memory = memory or Memory(embed)
         self._entries = top.distinct()
         self._vectors = embed([entry.embedded for entry in self._entries])
         more = nearby or {}
         self._words = WordIndex(
-            [f"{e.embedded}. {'; '.join(more.get(e.id, ()))}" for e in self._entries]
+            [f"{e.embedded}. {'; '.join(more.get(e.id, ()))}" for e in self._entries],
+            language.counted,
         )
         row = {entry.id: n for n, entry in enumerate(self._entries)}
         self._row_of_item = {key: row[entry.id] for key, entry in top.by_item().items()}
@@ -83,13 +89,38 @@ class Placer:
             ]
         )
 
-    def chances(self, *texts: str) -> NDArray[np.float64]:
+    def chances(self, *texts: str, likes: Mapping[str, float] | None = None) -> NDArray[np.float64]:
         """How likely each entry is to be the one wanted. The first text counts most.
 
-        All are equally likely when there is no text to go by.
+        ``likes`` are a recommender's scores. With no text they decide alone, and with neither, all
+        are equally likely.
         """
-        if not texts or not self.size:
-            return np.full(self.size, 1 / max(self.size, 1))
+        if not self.size:
+            return np.zeros(0)
+        liked = self.LIKES * strengths(likes or {}, self._row_of_item, self.size)
+        anyway = _shared_out(liked)
+        if not texts:
+            return anyway
+        pull, sure = self._pull(texts)
+        chances = _shared_out(pull + liked)
+        # When it could be anything, the main headings are worth more than the least bad matches.
+        return chances if sure else (1 - self.DOUBT) * chances + self.DOUBT * anyway
+
+    def ordered(
+        self, entries: Sequence[Entry], texts: Sequence[str], likes: Mapping[str, float]
+    ) -> tuple[Entry, ...]:
+        """These entries, the likeliest first. They stay as they are when nothing tells them apart.
+
+        Only how they compare with each other counts, so a recommender may score these alone.
+        """
+        place = {key: n for n, entry in enumerate(entries) for key in (entry.id, *entry.item_ids)}
+        pull = self.LIKES * strengths(likes, place, len(entries))
+        if texts:
+            pull += self._pull(texts)[0][[self._row_of_item[entry.id] for entry in entries]]
+        return tuple(entries[int(n)] for n in np.argsort(-pull, kind="stable"))
+
+    def _pull(self, texts: Sequence[str]) -> tuple[NDArray[np.float64], bool]:
+        """How strongly these texts point to each entry, and whether they really match any."""
         weights = [self.FADE**place for place in range(len(texts))]
         shares = np.asarray(weights, dtype=np.float64) / sum(weights)
         closeness = (self._vectors @ self._embed(list(texts)).T).astype(np.float64) @ shares
@@ -105,12 +136,11 @@ class Placer:
             np.zeros(self.size),
         )
         pull = self.MEANING * closeness + self.WORDS * shared + self.VISITS * learned
-        odds = np.exp(pull - pull.max())
-        chances = odds / odds.sum()
-        if not shared.any() and learned.max() < self.SURE:
-            # It could be anything, so the main headings are worth more than the least bad matches.
-            chances = (1 - self.DOUBT) * chances + self.DOUBT / self.size
-        return np.asarray(chances, dtype=np.float64)
+        return pull, bool(shared.any() or learned.max() >= self.SURE)
+
+    def likes_any(self, likes: Mapping[str, float]) -> bool:
+        """Whether a recommender had something to say about anything here."""
+        return bool(strengths(likes, self._row_of_item, self.size).any())
 
     def knows(self, text: str) -> bool:
         """Whether anything here shares a word with this text, or others found something with it."""
@@ -122,9 +152,11 @@ class Placer:
         """For each entry, how often people who typed something like this opened it."""
         return self._memory.shares(self._embed([text])[0], self._row_of_item, self.size)
 
-    def search(self, text: str, limit: int) -> tuple[Entry, ...]:
+    def search(
+        self, text: str, limit: int, likes: Mapping[str, float] | None = None
+    ) -> tuple[Entry, ...]:
         """The likeliest entries as a flat list, best first."""
-        return self.closest(self.chances(text), limit)
+        return self.closest(self.chances(text, likes=likes), limit)
 
     @property
     def size(self) -> int:
@@ -160,7 +192,7 @@ class Placer:
         return tuple(picked)
 
     def _everything(self) -> Category:
-        return Category(self._top.id, "Everything, by category", self._top.options)
+        return Category(self._top.id, self._language.everything, self._top.options)
 
     def screen(self, chances: NDArray[np.float64]) -> Category:
         """The start screen that saves the most effort when entries are wanted this often.
@@ -209,6 +241,12 @@ class _Inside:
     def sums(self, values: NDArray[np.float64]) -> NDArray[np.float64]:
         """For each branch, the total of its entries' values."""
         return np.bincount(self._branch, values[self._rows], len(self.sizes))
+
+
+def _shared_out(pull: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Chances that add up to one. An entry pulled one further is 2.7 times as likely."""
+    odds = np.exp(pull - pull.max())
+    return np.asarray(odds / odds.sum(), dtype=np.float64)
 
 
 def _full_scale(scores: Scores) -> Scores:

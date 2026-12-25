@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 
+from tekmor.language import ENGLISH, Language
 from tekmor.visits import Visit
-from tekmor.wordsearch import counted
 
 
 class Evidence:
@@ -24,9 +24,11 @@ class Evidence:
         values: Mapping[str, Mapping[str, str]],
         branches: Mapping[str, str],
         entry_of: Mapping[str, str],
+        language: Language = ENGLISH,
     ):
         """``kinds`` says for each entry what it is called and what kind of thing it is. ``values``
         holds for each way the value of every entry, and ``branches`` the ID of its branch."""
+        counted = language.counted
         self._branches = branches
         self._total = 0
         self._looked: dict[str, float] = defaultdict(float)

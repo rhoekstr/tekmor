@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 from tekmor.branches import homes
 from tekmor.engine import Engine
 from tekmor.items import Entry
-from tekmor.layout import Layout, Screen
+from tekmor.layout import Layout, Opened, Screen
+from tekmor.likes import Likes, Spot, liked_at
 from tekmor.menu import Category
 from tekmor.recommend import Context, Start, layers_of
 from tekmor.visible import CanSee, VisibleEngine, checked_sight
@@ -34,15 +35,19 @@ class Readable:
         """
         return self._engine.top
 
-    def place(self, context: Context, *, seconds: float | None = 0) -> Start:
+    def place(
+        self, context: Context, *, seconds: float | None = 0, likes: Likes | None = None
+    ) -> Start:
         """Where to open the menu for this person: likely items first, then the best branches.
 
         No model is asked, so opening a menu costs nothing. An app that wants the model's guess as
-        well can give it ``seconds`` to answer. After that, closeness decides.
+        well can give it ``seconds`` to answer. After that, closeness decides. ``likes`` works as in
+        ``screen``.
         """
         engine = self._engine
-        start = engine.recommender.place(context, seconds=seconds)
         layers = layers_of(context)
+        liked = liked_at(likes, Spot(tuple(words for _, words in layers), (), engine.item_ids))
+        start = engine.recommender.place(context, seconds=seconds, likes=liked)
         if not layers or not engine.placer.knows(layers[0][1]):
             return start
         shown = {option.id for option in start.menu.options}
@@ -54,6 +59,7 @@ class Readable:
         layout: Layout | None = None,
         *,
         also: Iterable[str] | None = None,
+        likes: Likes | None = None,
     ) -> Screen:
         """Search results with the menus around them, each part as long as ``layout`` says.
 
@@ -64,9 +70,47 @@ class Readable:
         The app's own ``search``, when the menu was given one, fills a second part with what
         Tekmor's search did not show. An app that has already searched can pass those IDs as
         ``also`` instead, best first. Never asks the model.
+
+        ``likes`` is what a recommender says about this person or the basket in front of them: a
+        score for each item ID on any scale, or only the IDs, best first. It can also be a function
+        that is given a ``Spot`` and returns those. It moves results and headings up, and with an
+        empty context it decides alone.
         """
-        texts = [words for _, words in layers_of(context)]
-        return self._engine.arranger.arrange(texts, layout or Layout(), also)
+        engine, texts = self._engine, tuple(words for _, words in layers_of(context))
+        liked = liked_at(likes, Spot(texts, (), engine.item_ids))
+        return engine.arranger.arrange(texts, layout or Layout(), also, liked)
+
+    def open(
+        self,
+        category_id: str,
+        context: Context = None,
+        *,
+        limit: int | None = None,
+        likes: Likes | None = None,
+    ) -> Opened:
+        """What is in one category, the likeliest things first and at most ``limit`` of them.
+
+        ``context`` is what someone typed before they opened it, if anything. ``likes`` works as in
+        ``screen``, and a function is told which categories lead here. With neither, things stay in
+        the order of the menu. Those past the limit are in ``rest``, and headings always all show.
+        """
+        engine, texts = self._engine, tuple(words for _, words in layers_of(context))
+        count = None if limit is None else _checked_limit(limit)
+        path = engine.trail(category_id)
+        category = path[-1] if path else engine.top
+        entries = [option for option in category.options if isinstance(option, Entry)]
+        headings = tuple(option for option in category.options if isinstance(option, Category))
+        if entries:
+            ids = tuple(key for entry in entries for key in entry.item_ids)
+            entries = list(
+                engine.placer.ordered(entries, texts, liked_at(likes, Spot(texts, path, ids)))
+            )
+        return Opened(
+            category,
+            tuple(entries[:count]),
+            headings,
+            () if count is None else tuple(entries[count:]),
+        )
 
     def beside(self, item_id: str, limit: int = 5) -> tuple[Category, ...]:
         """What to show next to one item: similar ones, and its fellows in every way people look."""
@@ -74,10 +118,19 @@ class Readable:
         entry_id = engine.entry_id(item_id)
         return engine.discoverer.beside(entry_id, engine.ways, limit) if limit else ()
 
-    def search(self, text: str | None, limit: int = 20) -> tuple[Entry, ...]:
-        """The entries closest to these words, in meaning and in wording. Never asks the model."""
-        words, limit = typed(text), _checked_limit(limit)
-        return self._engine.placer.search(words, limit) if words.strip() else ()
+    def search(
+        self, text: str | None, limit: int = 20, *, likes: Likes | None = None
+    ) -> tuple[Entry, ...]:
+        """The entries closest to these words, in meaning and in wording. Never asks the model.
+
+        ``likes`` works as in ``screen``.
+        """
+        engine, words, limit = self._engine, typed(text), _checked_limit(limit)
+        if not words.strip():
+            return ()
+        return engine.placer.search(
+            words, limit, liked_at(likes, Spot((words,), (), engine.item_ids))
+        )
 
     def path(self, item_id: str) -> tuple[str, ...]:
         """The titles above an item."""

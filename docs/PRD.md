@@ -26,7 +26,7 @@ The name is Greek: a *tekmor* is a fixed sign or goal that you steer by.
 5. **People discover things.** Someone who types "poverty" should also come across the income inequality index, because their search only holds the words they already know. A menu that finds what was asked for and nothing else has done half the job.
 6. It fits in a real app. Headings are one or two words. Names are four at most.
 
-**Not in scope for version 1:** a finished menu component for apps, hosting, accounts, automatic retraining, languages other than English, learning a separate menu for each person, deciding who may see what (the app says so, and Tekmor shows only that).
+**Not in scope for version 1:** a finished menu component for apps, hosting, accounts, automatic retraining, support for any one language besides English (the engine takes the words, limits and labels of any), learning a separate menu for each person, a recommender (an app plugs in its own, and Tekmor orders by it), deciding who may see what (the app says so, and Tekmor shows only that).
 
 ## 2. Words used here
 
@@ -103,6 +103,8 @@ In a catalog of thousands, a person should see a few lines and not a list.
 **A search screen** has 3 to 5 results and 1 to 3 menus, because people do not scroll (Robert, December 25, 2026).
 
 **Before anyone types,** the same screen can be filled with a word or two about them, such as their agency or where they are in the app. What they type then replaces it (Robert, December 25, 2026).
+
+**What someone likes comes first.** A recommender is about order: of search results, of the menus around them, and of the things in a category. An app plugs in its own. A long category can show its best few with the rest behind a line, and the recommender may be told which categories lead there (Robert, December 25, 2026). Headings inside a category keep their place **(default)**.
 
 **A start screen,** from `place`, is longer and mixes items with branches. The app describes the person and the moment, in layers of plain text, most important first:
 

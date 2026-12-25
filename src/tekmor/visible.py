@@ -82,7 +82,14 @@ class VisibleEngine(Engine):
         if len(seen) == len(whole.state.items):
             return whole
         state = visible_state(whole.state, seen)
-        return cls(state, whole._embedder, whole._llm, whole._search, whole._memory)
+        return cls(
+            state,
+            whole._embedder,
+            whole._llm,
+            whole._search,
+            whole._memory,
+            language=whole._language,
+        )
 
     @cached_property
     def top(self) -> Category:
