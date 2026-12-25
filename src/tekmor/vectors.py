@@ -25,6 +25,8 @@ def checked(embed: Embed) -> Embed:
     """
 
     def embed_checked(texts: Sequence[str]) -> Vectors:
+        if not len(texts):
+            return np.empty((0, 0), dtype=np.float32)
         vectors = np.asarray(embed(texts), dtype=np.float32)
         if vectors.ndim != 2 or len(vectors) != len(texts):
             raise TekmorError(

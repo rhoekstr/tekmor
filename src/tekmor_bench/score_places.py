@@ -89,6 +89,7 @@ class Starts:
             "search, model": Category("s", "S", guessed),
             "plain model": self._plain.place(context),
             "tekmor, alone": self._menu.place(layers).menu,
+            "screen": Category("s", "S", self._menu.screen(layers).options),
             OURS: self._engine.place(layers, seconds=None).menu,
         }
 

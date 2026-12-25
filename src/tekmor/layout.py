@@ -12,6 +12,7 @@ from tekmor.items import Entry
 from tekmor.menu import Category, Option
 from tekmor.place import Placer
 from tekmor.signposts import Signposts
+from tekmor.wordsearch import Scores
 
 Search = Callable[[str, int], Iterable[str]]
 """An app's own search: the words typed and how many results are wanted, to item IDs, best first."""
@@ -47,6 +48,9 @@ class Screen:
     results: tuple[Entry, ...]
     more: tuple[Entry, ...]
     menus: tuple[Category, ...]
+    matched: bool = True
+    """Whether anything here fits. If not, the results are only the least bad guesses, which an app
+    may want to leave out when nobody typed anything."""
 
     @property
     def options(self) -> tuple[Option, ...]:
@@ -82,13 +86,20 @@ class Arranger:
         self._signposts = Signposts(top, shares)
         self._entry_of = top.by_item()
 
-    def arrange(self, text: str, layout: Layout, also: Iterable[str] | None = None) -> Screen:
-        if not text.strip():
-            return Screen((), (), self._placer.branches("", layout.menus))
-        chances = self._placer.chances(text)
+    def arrange(
+        self, texts: Sequence[str], layout: Layout, also: Iterable[str] | None = None
+    ) -> Screen:
+        """The screen for what was typed, or for facts about someone, the most important first.
+
+        That first text alone goes to the app's own search, and can name a heading.
+        """
+        chances = self._placer.chances(*texts)
+        if not texts or not self._placer.size:
+            return self._opening(chances, layout)
+        text = texts[0]
         likely = self._placer.closest(chances, self.BEYOND)
         chance = dict(zip([e.id for e in likely], -np.sort(-chances)[: self.BEYOND], strict=True))
-        knows = self._placer.knows(text)
+        knows = any(self._placer.knows(each) for each in texts)
         results = self._results(likely, chance, layout, knows)
         more = self._others(text, layout, also, results)
         if knows or more:
@@ -100,8 +111,15 @@ class Arranger:
             menus = self._signposts.around(weights, layout.menus, layout.above, shown, text)
         else:
             # Nothing really matches, so what surrounds the least bad matches is no guide either.
-            menus = self._placer.branches(text, layout.menus)
-        return Screen(results, more, menus)
+            menus = self._placer.branches(chances, layout.menus)
+        return Screen(results, more, menus, matched=knows or bool(more))
+
+    def _opening(self, chances: Scores, layout: Layout) -> Screen:
+        """The screen when nothing is known: the main headings, or the first things in a list that
+        is too short to have any."""
+        menus = self._placer.branches(chances, layout.menus)
+        first = () if menus else self._placer.closest(chances, layout.results)
+        return Screen(first, (), menus, matched=False)
 
     def _results(
         self, likely: Sequence[Entry], chance: Mapping[str, float], layout: Layout, knows: bool

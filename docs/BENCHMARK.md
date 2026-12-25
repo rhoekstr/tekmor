@@ -67,7 +67,7 @@ When the plain LLM is added, both get the same limits (menu size, three or more 
 
 ## 4. What a starting place is compared with
 
-Everyone starts from **the same Tekmor menu** and gets 20 lines, so only the choice of lines differs: search alone, a plain LLM that sees the outline and the context, Tekmor, and Tekmor with an LLM reading the context. Tekmor against the plain LLM matters most.
+Everyone starts from **the same Tekmor menu** and gets 20 lines, so only the choice of lines differs: search alone, a plain LLM that sees the outline and the context, Tekmor, and Tekmor with an LLM reading the context. The short `screen`, filled with the same context, is scored beside them. Tekmor against the plain LLM matters most.
 
 **Contexts.** 300 each for Groceries, Movies, Census and Store, in equal parts:
 

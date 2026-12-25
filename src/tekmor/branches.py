@@ -81,6 +81,18 @@ def refill(
     return rebuild(top)
 
 
+def tidied(category: Category) -> Category:
+    """The same category without headings that lead to one thing only. That thing takes their place."""
+    options: dict[str, Option] = {}
+    for option in category.options:
+        if isinstance(option, Category):
+            option = tidied(option)
+            if len(option.options) == 1:
+                option = option.options[0]
+        options.setdefault(option.id, option)
+    return replace(category, options=tuple(options.values()))
+
+
 def keep_ids(old: Category, new: Category, generation: int) -> Category:
     """Give a new category the ID of the old one it continues, so that saved links still work.
 

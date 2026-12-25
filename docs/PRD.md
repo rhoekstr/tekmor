@@ -26,7 +26,7 @@ The name is Greek: a *tekmor* is a fixed sign or goal that you steer by.
 5. **People discover things.** Someone who types "poverty" should also come across the income inequality index, because their search only holds the words they already know. A menu that finds what was asked for and nothing else has done half the job.
 6. It fits in a real app. Headings are one or two words. Names are four at most.
 
-**Not in scope for version 1:** a finished menu component for apps, hosting, accounts, automatic retraining, languages other than English, learning a separate menu for each person, permissions (the app filters what a person may see).
+**Not in scope for version 1:** a finished menu component for apps, hosting, accounts, automatic retraining, languages other than English, learning a separate menu for each person, deciding who may see what (the app says so, and Tekmor shows only that).
 
 ## 2. Words used here
 
@@ -46,6 +46,8 @@ The README lists every call. These rules hold for all of them:
 - **Only `fit` and an accepted `retrain` create or change categories.** `add` never does. `remove` only drops ones left empty **(default)**.
 - **Only `fit`, `add`, `update` and `retrain` use an LLM,** and all work without one. `place` asks one only when given `seconds`.
 - **Apps bring their own search if they want one.** `fit` and `Menu.load` take any function, and `screen` shows what it finds beside ours. Tekmor buys into no search engine (Robert, December 25, 2026).
+
+- **Nobody is offered what they may not see.** The app says which items a person may see, and `seen_by` gives the menu as if there were no others: no hidden results, and no menus that turn out to be empty (Robert, December 25, 2026).
 
 **Items.** `id` and `text` are required. `name`, `fields` (type, owner, year) and `variant_of` are optional. A `category` field settles bare names that could be two things, and is ignored for clear ones. An official name is never rewritten. When it is longer than four words, the menu shows a short name written by the LLM, and the official one is kept beside it for the app to show on the item itself.
 
@@ -100,7 +102,9 @@ In a catalog of thousands, a person should see a few lines and not a list.
 
 **A search screen** has 3 to 5 results and 1 to 3 menus, because people do not scroll (Robert, December 25, 2026).
 
-**A start screen** is for someone who may not have typed anything. The app describes the person and the moment, in layers of plain text, most important first:
+**Before anyone types,** the same screen can be filled with a word or two about them, such as their agency or where they are in the app. What they type then replaces it (Robert, December 25, 2026).
+
+**A start screen,** from `place`, is longer and mixes items with branches. The app describes the person and the moment, in layers of plain text, most important first:
 
 ```python
 context = tekmor.context(
@@ -191,6 +195,7 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 | Hard rules | 0 violations across every benchmark run |
 | Same input, same cached replies | Same menu, byte for byte |
 | `place` without an LLM, 5,000 items | Under 20 ms on the Mac mini |
+| `seen_by` with a first screen, 5,000 items | Under 100 ms, once for each person |
 | `add` one item | Under 20 ms, embedding included |
 | Largest catalog for version 1 | 10,000 items |
 | Offline | Everything runs with the network off when no hosted model is set |

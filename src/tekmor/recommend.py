@@ -21,7 +21,7 @@ from tekmor.words import typed
 log = logging.getLogger(__name__)
 
 Chances = NDArray[np.float64]
-Context = str | Mapping[str, str | None]
+Context = str | Mapping[str, str | None] | None
 """Plain text, or named layers with the most important first. Empty layers are left out."""
 
 
@@ -48,8 +48,6 @@ class Recommender:
 
     TRUST = 0.5
     """How much the reader's guesses count, against plain closeness in meaning."""
-    FADE = 0.4
-    """How much each layer of the context counts, next to the one before it."""
     WAITING = 8
     """Readers at work at once. Past that, a caller with limited time goes by closeness alone."""
 
@@ -79,17 +77,11 @@ class Recommender:
     def _estimate(
         self, layers: Sequence[tuple[str, str]], seconds: float | None
     ) -> tuple[Chances, Reading | None]:
-        chances = self.closeness(layers)
+        chances = self._placer.chances(*(words for _, words in layers))
         reading = self._read(layers, seconds)
         if reading:
             chances = self.TRUST * self.guessed(reading) + (1 - self.TRUST) * chances
         return chances, reading
-
-    def closeness(self, layers: Sequence[tuple[str, str]]) -> Chances:
-        """Chances from meaning alone, with earlier layers counting more."""
-        return self._placer.blend(
-            [words for _, words in layers], [self.FADE**n for n in range(len(layers))]
-        )
 
     def guessed(self, reading: Reading) -> Chances:
         """Chances from the reader's guesses. Half of each stays in the branches it named."""

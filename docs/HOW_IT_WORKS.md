@@ -47,15 +47,29 @@ The headings and the stretches of the alphabet are fixed when the menu is made. 
 
 ## Opening it: `search`, `screen` and `place`
 
-**One ranking serves all three** (`place.py`). An item's chance comes from closeness in meaning, shared words (`wordsearch.py`), and what others opened after typing something similar (`memory.py`).
+**One ranking serves all three** (`place.py`). An item's chance comes from closeness in meaning, shared words (`wordsearch.py`), and what others opened after typing something similar (`memory.py`). When there are several facts to go by, each counts for less than the one before it.
 
 - **`search`** gives the best items as a list.
-- **`screen`** (`layout.py`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight.
+- **`screen`** (`layout.py`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight. Before anyone types, it takes what the app knows about them instead, such as their agency or the page they are on, so the screen is never blank. `screen.matched` says whether anything fits.
 - **`place`** opens a start screen for someone who may not have typed anything. It takes a description of the person and the moment, and mixes items and branches until another line would not save effort: at most 20 lines, the last being the whole menu. Only `place(context, seconds=…)` asks the model, to read contexts that take some thought (`reader.py`, `recommend.py`).
 
 When nothing in the catalog shares a word with what was typed, the results are doubtful, so the main branches get more weight.
 
 `start.related` adds things that serve the same need but were not asked for (`discover.py`). `beside(item)` gives what to show next to one item: similar ones, and others that share its author, maker or purpose.
+
+## Showing only what someone may see: `seen_by`
+
+`menu.seen_by(can_see)` gives the same menu without the items a person may not see (`visible.py`, `view.py`). Everything is worked out as if those items were not in the catalog, and nothing is filtered afterwards. So they show in no result, heading, count or suggestion, and do not affect the order of the others.
+
+- A heading with nothing left under it is gone. One with a single thing left becomes that thing.
+- The IDs of categories stay the same, so links work for everyone who can see something there.
+- A group of variants that is named after a hidden item takes the name of the first one left.
+- It fails closed. If the check fails, or answers anything but `True` or `False`, there is an error and nothing shows.
+- A view follows the menu when that changes. When permissions change, make a new one.
+
+**What it cannot hide.** Headings and descriptions were written with the whole catalog in view. A heading may hint at what else was under it, and `entry.text` holds the sentence that sets an item apart from its lookalikes, which can mention a hidden one. Show people `entry.label` or your own text. If even a hint is too much, `fit` a separate menu for what is secret. The app must also still check permission when an item is opened.
+
+Making a view took 5 to 22 milliseconds on catalogs of 300 to 754 items, and about 75 on 5,000. After that, screens are as fast as ever. With an embedder of your own, wrap it in `RememberingEmbedder`, or every view embeds its items again.
 
 ## Learning from use: `record`
 
@@ -93,7 +107,7 @@ All of this is counted on the device. `draft.diff().learned` lists the new homes
 
 `id` and `text` are required. `name`, `fields` and `variant_of` are optional. `fields["category"]` settles a name that could mean two things, and `fields["hint"]` is shown after the name. Every other field may become a way to look.
 
-### `menu.screen(text, tekmor.Layout(...))`
+### `menu.screen(context, tekmor.Layout(...))`
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -109,7 +123,8 @@ All of this is counted on the device. `draft.diff().learned` lists the new homes
 | --- | --- | --- | --- |
 | `Menu.load(path)` | `llm`, `planner`, `embedder`, `search` | none | Models and searches are not saved, so pass them again. The built-in embedders come back by themselves |
 | `place(context)` | `seconds` | 0 | How long to wait for the model. 0 does not ask it, `None` waits as long as it takes |
-| `screen(text)` | `also` | none | IDs you already found, instead of calling your search |
+| `screen(context)` | `also` | none | IDs you already found, instead of calling your search |
+| `seen_by(can_see)` | `can_see` | required | The IDs of the items someone may see, or a function that takes one ID and answers `True` or `False` |
 | `search(text)` | `limit` | 20 | Number of results |
 | `beside(item_id)` | `limit` | 5 | Items in each group |
 | `retrain()` | `refresh_lookalikes` | off | Writes again what sets an item apart, for items whose lookalikes changed |
@@ -154,7 +169,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | How often someone is taken to pick a wrong heading, when a start screen is laid out | `place.py` `MISS_RATE` | 1/2 |
 | How far to distrust meaning when no word matches, and how sure visits must be to count as a match | `place.py` `DOUBT`, `SURE` | 0.8, 0.5 |
 | Weight of the model's guess, when an app waits for it | `recommend.py` `TRUST` | 1/2 |
-| What each further layer of a context counts for | `recommend.py` `FADE` | 0.4 of the one before |
+| What each further layer of a context counts for | `place.py` `FADE` | 0.4 of the one before |
 | Questions that may wait on the model at once | `recommend.py` `WAITING` | 8 |
 | When the fourth and fifth results show | `layout.py` `CLOSE` | a tenth of the first one's chance |
 | Items that choose the headings | `layout.py` `BEYOND` | 50 |
@@ -183,10 +198,10 @@ Everything is in `src/tekmor`, one job to a file.
 
 | Job | Files |
 | --- | --- |
-| What an app calls | `api.py`, with `changes.py` for adding, updating and removing, `retrain.py`, `draft.py` and `health.py` |
+| What an app calls | `api.py` and `view.py`, with `changes.py` for adding, updating and removing, `retrain.py`, `draft.py` and `health.py` |
 | Building a menu | `build.py` puts the steps above together. `fit.py` divides the entries, one menu at a time |
 | Other ways to look | `wayfinder.py` finds them, `ways.py` builds their branches, `evidence.py` counts what visits say |
-| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py` |
+| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py`. `visible.py` makes one person's part of it |
 | Talking to models | `models.py` and `embedders.py`. `asking.py` and `shapes.py` ask the questions and check the replies |
 | What everything is made of | `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
 | Input from outside | `catalog.py` checks items, `words.py` what people type and models write, `vectors.py` what an embedder returns |

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from tekmor import saved
-from tekmor.branches import homes
 from tekmor.build import WORKERS, Builder
 from tekmor.catalog import check_items, check_variants, group
 from tekmor.changes import Changes, Filed
@@ -19,20 +18,20 @@ from tekmor.embedders import Embedder, embedder_named, small_embedder
 from tekmor.engine import Engine
 from tekmor.errors import CatalogError, SavedMenuError, TekmorError
 from tekmor.health import Health, health
-from tekmor.items import Entry, Item
-from tekmor.layout import Layout, Screen, Search
+from tekmor.items import Item
+from tekmor.layout import Search
 from tekmor.memory import Memory
-from tekmor.menu import Category
 from tekmor.models import LanguageModel
-from tekmor.recommend import Context, Start, layers_of
+from tekmor.recommend import layers_of
 from tekmor.retrain import retrained
 from tekmor.saved import State
 from tekmor.vectors import checked
+from tekmor.view import Readable, View
+from tekmor.visible import CanSee
 from tekmor.visits import Visit
-from tekmor.words import typed
 
 
-class Menu:
+class Menu(Readable):
     """A layered menu. Only ``fit`` and an accepted ``retrain`` create or change its categories.
 
     It can be read and changed from several threads. Readers never wait for a change.
@@ -58,20 +57,16 @@ class Menu:
         """Held while the menu changes, so that two changes at once are both kept."""
         self._recording = threading.Lock()
         self._memory = Memory(checked(embedder.vectors), self._visits)
-        self._engine = self._engine_for(state)
+        self._now = self._engine_for(state)
+
+    @property
+    def _engine(self) -> Engine:
+        return self._now
 
     @property
     def _state(self) -> State:
         """Kept in the engine, so that a reader in another thread never sees one without the other."""
         return self._engine.state
-
-    @property
-    def top(self) -> Category:
-        """The whole menu. An option is a ``Category`` to open, or an ``Entry`` to pick.
-
-        Branches for the other ways people look, such as "By Author", come last.
-        """
-        return self._engine.top
 
     @property
     def items(self) -> tuple[Item, ...]:
@@ -81,50 +76,19 @@ class Menu:
     def visits(self) -> tuple[Visit, ...]:
         return tuple(self._visits)
 
-    def place(self, context: Context, *, seconds: float | None = 0) -> Start:
-        """Where to open the menu for this person: likely items first, then the best branches.
+    def seen_by(self, can_see: CanSee) -> View:
+        """The menu as one person may see it, with everything in it that only reads: ``screen``,
+        ``search``, ``top`` and the rest.
 
-        No model is asked, so opening a menu costs nothing. An app that wants the model's guess as
-        well can give it ``seconds`` to answer. After that, closeness decides.
+        ``can_see`` is the IDs of the items they may see, or a function that says so for one ID.
+        What they may not see is in no result, heading or count, and a heading with nothing left
+        under it is gone. Something that is added later stays hidden from a list of IDs. A function
+        is asked again whenever the menu changes.
+
+        Making one takes 5 to 75 milliseconds, by the size of the catalog. So keep it for as long as
+        the permissions hold, and make a new one when they change.
         """
-        engine = self._engine
-        start = engine.recommender.place(context, seconds=seconds)
-        layers = layers_of(context)
-        if not layers or not engine.placer.knows(layers[0][1]):
-            return start
-        shown = {option.id for option in start.menu.options}
-        return replace(start, related=engine.discoverer.related(layers[0][1], shown))
-
-    def screen(
-        self,
-        text: str | None,
-        layout: Layout | None = None,
-        *,
-        also: Iterable[str] | None = None,
-    ) -> Screen:
-        """Search results with the menus around them, each part as long as ``layout`` says.
-
-        The app's own ``search``, when the menu was given one, fills a second part with what
-        Tekmor's search did not show. An app that has already searched can pass those IDs as
-        ``also`` instead, best first. Never asks the model.
-        """
-        return self._engine.arranger.arrange(typed(text), layout or Layout(), also)
-
-    def beside(self, item_id: str, limit: int = 5) -> tuple[Category, ...]:
-        """What to show next to one item: similar ones, and its fellows in every way people look."""
-        engine, limit = self._engine, _checked_limit(limit)
-        entry_id = engine.entry_id(item_id)
-        return engine.discoverer.beside(entry_id, engine.ways, limit) if limit else ()
-
-    def search(self, text: str | None, limit: int = 20) -> tuple[Entry, ...]:
-        """The entries closest to these words, in meaning and in wording. Never asks the model."""
-        words, limit = typed(text), _checked_limit(limit)
-        return self._engine.placer.search(words, limit) if words.strip() else ()
-
-    def path(self, item_id: str) -> tuple[str, ...]:
-        """The titles above an item."""
-        engine = self._engine
-        return homes(engine.state.top)[engine.entry_id(item_id)][1]
+        return View(self, can_see)
 
     def add(self, items: Iterable[Item | Mapping[str, Any]]) -> list[Filed]:
         """File new items into the categories that suit them best. Categories never change."""
@@ -206,7 +170,7 @@ class Menu:
                 raise TekmorError("There is no earlier version to go back to.")
             # The count goes on, so that the IDs of the menu that is dropped are never given again.
             earlier = replace(self._earlier, generation=self._state.generation)
-            self._engine, self._earlier = self._engine_for(earlier), None
+            self._now, self._earlier = self._engine_for(earlier), None
 
     def save(self, path: str | Path) -> None:
         saved.save(Path(path), self._state, self._embedder.name, self.visits)
@@ -238,7 +202,7 @@ class Menu:
         if state.items == self._state.items and state.top is self._state.top:
             return
         self._earlier = None
-        self._engine = self._engine_for(state, self._engine)
+        self._now = self._engine_for(state, self._engine)
 
     def _engine_for(self, state: State, earlier: Engine | None = None) -> Engine:
         return Engine(state, self._embedder, self._llm, self._search, self._memory, earlier)
@@ -297,12 +261,6 @@ def fit(
         ways=builder.ways(top, catalog, described),
     )
     return Menu(state, embedder, llm=llm, planner=planner, search=search)
-
-
-def _checked_limit(limit: int) -> int:
-    if limit < 0:
-        raise ValueError("A limit must be zero or more.")
-    return limit
 
 
 def context(**layers: str | None) -> dict[str, str]:

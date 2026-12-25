@@ -126,6 +126,9 @@ class _Branch:
     def __init__(self, way: Way, plan: Set[str] | None):
         self._way = way
         self._plan = plan
+        inner = (own.removeprefix(f"{way.id}/").partition("/") for own in plan or ())
+        self._split = {f"{way.id}/{heading}" for heading, _, more in inner if more}
+        """The headings that have headings of their own."""
 
     def built(self, values: Mapping[str, str], main: Category) -> Category | None:
         way = self._way
@@ -153,6 +156,9 @@ class _Branch:
 
     def _inside(self, main: Category, key: str, group: Sequence[Entry]) -> tuple[Option, ...]:
         """What stands under one heading. A long list is split up the way the main menu does it."""
+        whole = len(group) <= LARGEST_MENU if self._plan is None else key not in self._split
+        if whole:
+            return tuple(group)
         keep = {entry.id for entry in group}
 
         def prune(category: Category) -> tuple[Option, ...]:

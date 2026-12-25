@@ -36,6 +36,9 @@ class Placer:
     MISS_RATE = 0.5
     """How often a person picks the wrong option of a start screen."""
 
+    FADE = 0.4
+    """How much each fact about a person counts, next to the one before it."""
+
     SHORTEST, LONGEST = 5, 20
     """Lines on a start screen, with the last one, which opens the whole menu."""
 
@@ -80,14 +83,14 @@ class Placer:
             ]
         )
 
-    def chances(self, context: str) -> NDArray[np.float64]:
-        """How likely each entry is to be the one wanted."""
-        return self.blend([context], [1.0])
+    def chances(self, *texts: str) -> NDArray[np.float64]:
+        """How likely each entry is to be the one wanted. The first text counts most.
 
-    def blend(self, texts: Sequence[str], weights: Sequence[float]) -> NDArray[np.float64]:
-        """Chances from several texts, some of which count more than others."""
-        if not texts:
-            return np.full(self.size, 1 / self.size)
+        All are equally likely when there is no text to go by.
+        """
+        if not texts or not self.size:
+            return np.full(self.size, 1 / max(self.size, 1))
+        weights = [self.FADE**place for place in range(len(texts))]
         shares = np.asarray(weights, dtype=np.float64) / sum(weights)
         closeness = (self._vectors @ self._embed(list(texts)).T).astype(np.float64) @ shares
         shared = sum(
@@ -111,16 +114,13 @@ class Placer:
 
     def knows(self, text: str) -> bool:
         """Whether anything here shares a word with this text, or others found something with it."""
-        return bool(self._words.scores(text).any() or self._opened(text).max() >= self.SURE)
+        return bool(
+            self._words.scores(text).any() or self._opened(text).max(initial=0.0) >= self.SURE
+        )
 
     def _opened(self, text: str) -> NDArray[np.float64]:
         """For each entry, how often people who typed something like this opened it."""
         return self._memory.shares(self._embed([text])[0], self._row_of_item, self.size)
-
-    def branches(self, text: str, count: int) -> tuple[Category, ...]:
-        """The branches that save the most effort for these words, or for no words at all."""
-        chances = self.chances(text) if text else self.blend([], [])
-        return self._worthwhile(chances, count)
 
     def search(self, text: str, limit: int) -> tuple[Entry, ...]:
         """The likeliest entries as a flat list, best first."""
@@ -143,9 +143,10 @@ class Placer:
         best = np.argsort(-chances, kind="stable")[:limit]
         return tuple(self._entries[int(i)] for i in best)
 
-    def _worthwhile(self, unmet: NDArray[np.float64], count: int) -> tuple[Category, ...]:
-        """The branches most likely to hold what is still wanted, each after those before it."""
-        unmet = unmet.copy()
+    def branches(self, chances: NDArray[np.float64], count: int) -> tuple[Category, ...]:
+        """The branches that save the most effort when entries are wanted this often, each chosen
+        for what those before it do not hold."""
+        unmet = chances.copy()
         worth = self._worth.copy()
         picked: list[Category] = []
         while len(picked) < min(count, len(worth)):
@@ -167,6 +168,8 @@ class Placer:
         It is short when a few lines are likely to be enough, and longer when much is possible. Its
         last option is always the whole menu.
         """
+        if not self.size:
+            return Category("start", "Start", (self._everything(),))
         unmet = chances.copy()
         items: list[Entry] = []
         branches: list[Option] = []

@@ -47,6 +47,7 @@ class Engine:
         earlier: Engine | None = None,
     ):
         self.state = state
+        self._embedder = embedder
         self._embed = checked(embedder.vectors)
         self._llm = llm
         self._search = search

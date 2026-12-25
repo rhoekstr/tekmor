@@ -106,6 +106,18 @@ A model judges which ways people start from, and one rule weighs every heading. 
 - `search`, `screen`, `beside` and `place` never ask one. A screen for the 4,687 Store items takes about 2 milliseconds.
 - `place(context, seconds=…)` does. It puts the right thing on the first screen more often: 66% to 74% on Census [+2, +16], 71% to 79% on Groceries [+2, +14], 53% to 63% on the Store [+4, +18]. Within one click there is no clear gain.
 
+**A search box filled with what the app knows** does about as well as `place` at the same length. Right item shown, and within one click, on 90 tuning contexts for each catalog. Nobody walked, and no model was asked:
+
+| | Groceries, one home | Groceries, repeats | Census, one home | Census, repeats |
+| --- | --- | --- | --- | --- |
+| `screen`, 7 to 8 lines | 63% / 87% | 63% / 89% | 52% / 83% | 52% / 86% |
+| `place`, its first 8 lines | 70% / 81% | 70% / 83% | 52% / 80% | 54% / 82% |
+| `place`, all 12 to 17 lines | 71% / 93% | 71% / 94% | 55% / 100% | 56% / 100% |
+
+- At the same length, one click away differs by +4 to +6 points, which could be luck. Groceries shows the item itself less often [-13, -3].
+- The longer `place` reaches more on Census [-20, -7 with repeats], by showing twice as many lines.
+- Order matters. With all facts joined into one text, old history that pointed the wrong way brought Census down from 100% within one click to 39% for that kind.
+
 **The sentence about lookalikes** says what sets an item apart from the five closest to it. Without it, search finds the right item in the top 20 less often by 1.4 points [0.0, 3.2] on Groceries, 0.0 on Census, 0.7 [0.0, 1.3] on Books and 0.5 [-0.2, +1.2] on the Store. It only goes out of date when those five change. Share of old items with two or more new ones:
 
 | The catalog grows by | 2% | 10% | 25% | 50% | a whole new area |

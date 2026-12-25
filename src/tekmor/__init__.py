@@ -26,6 +26,7 @@ from tekmor.models import (
     ServerModel,
 )
 from tekmor.recommend import Start
+from tekmor.view import View
 from tekmor.visits import Visit
 
 __version__ = "0.1.0"
@@ -57,6 +58,7 @@ __all__ = [
     "Start",
     "TekmorError",
     "TooLongError",
+    "View",
     "Visit",
     "context",
     "fit",

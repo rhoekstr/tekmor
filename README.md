@@ -2,21 +2,25 @@
 
 Tekmor takes a list of things with descriptions and builds a layered menu that people can find things in. Tell it who is looking and what they are doing, and it opens the menu at the best place for them: the likeliest items first, then the branches most likely to hold the rest.
 
-**Status:** early. The package works, and is not on PyPI yet. In tests with simulated people, its start screens found far more than the catalogs' own menus did, and brought people to more things they had not thought to ask for. For finding one known thing, a plain search box that uses Tekmor's descriptions is about as good on most catalogs. `docs/HOW_IT_WORKS.md` explains the method and lists every setting. `docs/VERSIONS.md` has the scores.
+**Status:** early. The package works, and details may still change. In tests with simulated people, its start screens found far more than the catalogs' own menus did, and brought people to more things they had not thought to ask for. For finding one known thing, a plain search box that uses Tekmor's descriptions is about as good on most catalogs. [How it works](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md) explains the method and lists every setting. [The scores](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) are there too.
 
 ## Install
 
-From a copy of this repository, with Python 3.11 or later:
+With Python 3.11 or later. Tekmor is not on PyPI yet, so install it from GitHub:
 
 ```bash
-pip install '.[embed]'            # a small embedding model that runs on your machine
-pip install '.[embed,claude]'     # and Claude, for better titles and filing
-pip install '.[sentence,claude]'  # a larger model that searches a little better, 149 MB instead of 59
+pip install 'tekmor[embed] @ git+https://github.com/rhoekstr/tekmor'
 ```
 
-For the larger one, also pass `embedder=tekmor.sentence_embedder()` to `fit`.
+The words in brackets choose what comes with it:
 
-Tekmor itself needs only NumPy. With your own embedder and language model, `pip install .` is enough.
+| Extras | What you get |
+| --- | --- |
+| `[embed]` | A small embedding model that runs on your machine |
+| `[embed,claude]` | And Claude, for better titles and filing |
+| `[sentence,claude]` | A larger model that searches a little better, 149 MB instead of 59. Also pass `embedder=tekmor.sentence_embedder()` to `fit` |
+
+Tekmor itself needs only NumPy. With your own embedder and language model, leave the brackets out.
 
 ## Use
 
@@ -42,7 +46,8 @@ menu = tekmor.Menu.load("catalog.tekmor.json")      # models are not saved: pass
 | `fit(items)` | Builds a menu | Creates them |
 | `place(context)` | Opens the menu where this person should start | No |
 | `search(text)` | The closest items, as a plain list | No |
-| `screen(text, layout)` | Search results with the menus around them, each part as long as you say | No |
+| `screen(context, layout)` | Results with the menus around them, for what someone typed or for what you know about them | No |
+| `seen_by(can_see)` | The same menu with only what one person may see | No |
 | `beside(item_id)` | What to show next to one item: similar ones, and others that share its author, maker or purpose | No |
 | `add(items)` | Files new items, and says whether each fit is `strong` or `weak` | No |
 | `update(items)` | Takes in new versions of items. Only what changed is described again | No |
@@ -83,6 +88,24 @@ screen.menus      # headings with more of what fits: a book's topic, and its aut
 ```
 
 `above=2` also offers the headings one level further up, for deep menus.
+
+**Before anyone types.** Fill the empty search box with what you know, and replace it with their words when they start:
+
+```python
+screen = menu.screen({"page": "grant report", "agency": "Department of Labor"})    # most important first
+screen = menu.screen("wage claims")                                                # they typed
+```
+
+A word or two is enough. When `screen.matched` is false nothing fits, so show `screen.menus` and leave the results out.
+
+**Only what someone may see.** Pass the IDs of the items this person has access to, or a function that answers for one ID:
+
+```python
+mine = menu.seen_by(ids_this_person_may_open)
+mine.screen("wage claims")      # and mine.search, mine.top, mine.place, mine.beside, mine.path
+```
+
+Hidden items show in no result, menu or count, and a menu with nothing left in it is gone. Keep `mine` while the permissions hold, and make a new one when they change. Your app must still check access when an item is opened. [What it cannot hide](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md#showing-only-what-someone-may-see-seen_by) matters if even a hint is too much.
 
 **Bring your own search.** Give the menu any function that takes the words and how many results are wanted, and returns item IDs, best first. It can call Elasticsearch, a database or a web API:
 
@@ -141,10 +164,11 @@ python -m tekmor_bench.score groceries               # sends simulated people, p
 
 | Document | What is in it |
 | --- | --- |
-| `docs/HOW_IT_WORKS.md` | The method, and every setting |
-| `docs/PRD.md` | What it must do, and what was decided |
-| `docs/BENCHMARK.md` | How it is scored |
-| `docs/VERSIONS.md` | The scores, and what was tried and dropped |
+| [HOW_IT_WORKS](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md) | The method, and every setting |
+| [PRD](https://github.com/rhoekstr/tekmor/blob/main/docs/PRD.md) | What it must do, and what was decided |
+| [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) | How it is scored |
+| [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) | The scores, and what was tried and dropped |
+| [RELEASING](https://github.com/rhoekstr/tekmor/blob/main/docs/RELEASING.md) | How a new version gets to PyPI |
 
 The benchmark downloads its public catalogs into `data/`, about 50 MB.
 
