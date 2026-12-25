@@ -64,30 +64,27 @@ class Discoverer:
         people look.
 
         For a book that is similar books, others by its author, and one book each by similar authors.
-        ``ways`` holds, for each way, the heading of every entry that has one.
+        The second goes by the name of that author, and the third by the heading of the way, such as
+        "Authors". ``ways`` holds, for each heading, the value of every entry that has one.
         """
         row = self._place[entry_id]
         close = self._vectors @ self._vectors[row]
         order = [int(i) for i in np.argsort(-close, kind="stable") if int(i) != row]
-        groups = [(self._language.similar, order)]
+        groups = [("beside:similar", self._language.similar, order)]
         for title, values in ways.items():
             mine = values.get(entry_id)
             if not mine:
                 continue
-            groups.append(
-                (
-                    self._language.same_way.format(title),
-                    [i for i in order if self._value(values, i) == mine],
-                )
-            )
+            same = [i for i in order if self._value(values, i) == mine]
+            groups.append((f"beside:same:{title}", mine, same))
             alike = [
                 next(i for i in order if self._value(values, i) == near)
                 for near in self._most_similar(values, mine, limit)
             ]
-            groups.append((self._language.similar_way.format(title), alike))
+            groups.append((f"beside:near:{title}", title, alike))
         return tuple(
-            Category(f"beside:{title}", title, tuple(self._entries[i] for i in rows[:limit]))
-            for title, rows in groups
+            Category(key, title, tuple(self._entries[i] for i in rows[:limit]))
+            for key, title, rows in groups
             if rows
         )
 

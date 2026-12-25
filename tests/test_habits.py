@@ -124,7 +124,7 @@ def test_a_busy_menu_is_not_made_longer_for_a_thing_few_want(menu):
 
 def standing(library, wanted):
     """Its homes in the main menu, without the branches for other ways of looking."""
-    main = [option for option in library.top.options if not option.title.startswith("By ")]
+    main = [option for option in library.top.options if not option.id.startswith("menu:by-")]
     return [e for option in main for e in option.entries() if e.id == wanted]
 
 

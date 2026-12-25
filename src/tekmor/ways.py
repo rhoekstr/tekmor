@@ -35,6 +35,7 @@ class Way:
     """One way people look, and the headings it had when the menu was made."""
 
     title: str
+    """The heading of its branch, written by a model, or the owner's name for the field."""
     source: str
     """The owner's field or the level of the descriptions that its values come from."""
     share: float
@@ -111,18 +112,13 @@ def headings_of(
     return values
 
 
-def branch(
-    way: Way, values: Mapping[str, str], main: Category, language: Language = ENGLISH
-) -> Category | None:
-    """A branch such as "By Author", or nothing when none was planned or nothing is left in it.
+def branch(way: Way, values: Mapping[str, str], main: Category) -> Category | None:
+    """The branch of one way, such as "Authors", or nothing when none was planned or nothing is left in it.
 
     It has the categories that were planned when the menu was made, so new things never add any. A
     name that is no heading stands in the alphabet as the things themselves.
     """
-    if not way.menus:
-        return None
-    made = _Branch(way, frozenset(way.menus)).built(values, main)
-    return replace(made, title=language.by.format(way.title)) if made else None
+    return _Branch(way, frozenset(way.menus)).built(values, main) if way.menus else None
 
 
 def planned(way: Way, values: Mapping[str, str], main: Category) -> Way:

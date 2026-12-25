@@ -91,8 +91,17 @@ A model judges which ways people start from, and one rule weighs every heading. 
 | Catalog | What the model chose | Share of people it expects |
 | --- | --- | --- |
 | Books | Author | 33% |
-| Groceries | Purpose | 35% |
-| Census | Group, such as "Age Group" or "Income Level" | 25% |
+| Groceries | Uses | 40% |
+| Census | Who, such as "Age Group" or "Income Level" | 20% |
+
+**The model writes the whole heading.** The code once put "By" in front of it, which was no business of the engine (Robert's idea). "By Purpose" is now "Uses", and "By Scope" is "Where & When". The branches hold the same things. Found, old headings against new, with one home and with repeats:
+
+| | Better thing found | Known item, typed once | Known item, browsing |
+| --- | --- | --- | --- |
+| Groceries, 78 and 87 people | 0.0, 0.0 | 0.0, 0.0 | 0.0, 0.0 |
+| Census, 227 and 180 | +0.4 [-2.2, +3.1], 0.0 [-1.8, +1.8] | +1.7 [-0.6, +4.4], +0.6 [-1.1, +2.2] | 0.0 [-2.8, +2.8], 0.0 [-2.8, +2.8] |
+
+Effort did not change clearly either. A first wording of the question gave "Figure Type" and "Group Type", so the model is now asked for everyday words. The Store and Books menus still have the old headings until they are built again.
 
 - **For people who think by topic it makes no difference,** with the same trees and the same people. Groceries: discovery 0.0 points [-3.8, +3.8], browsing 0.0 [-1.3, +1.3]. Census: discovery -0.9 [-3.5, +1.3], first search -0.5 [-1.4, 0.0], browsing -0.7 [-3.7, +2.7].
 - **For people who look another way it does.** Typing the name of an author with three or more books brings up that author's heading 95% of the time, against never without it. All of an author's other books are one click away, against 34% without it and 77% in Gutenberg's own menu.
@@ -130,7 +139,23 @@ A model judges which ways people start from, and one rule weighs every heading. 
 - Films agree. For 1,199 MovieLens people, likes from ratings put the next film they liked on an empty screen 10.7% of the time [+8.9, +12.4], against 5.1% for the most popular ones.
 - A higher weight than 2 helps shoppers more and costs more when the recommender is wrong. On Census searches, random likes took 2 points off the first screen at 2, 6 at 3 and 12 at 4.
 - Closeness in meaning to the basket did little: +1 to +2 points after typing. So Tekmor has no recommender of its own.
-- Not tested yet: whether likes lead people to more or fewer things they did not think to ask for.
+
+**Likes and discovery.** Of the same 2,000 people, 1,559 went on to buy something for the first time that the word they typed does not name. The share of those things they come across:
+
+| `likes` | One word typed: within one click | Empty box: shown | Within one click | Opens its category: in the first 5 |
+| --- | --- | --- | --- | --- |
+| none | 5% | 0% | 49% | 27% |
+| most bought | 5% [0, 0] | 3% [+2, +4] | 50% [0, +1] | 53% [+24, +29] |
+| basket | 5% [-1, 0] | 3% [+3, +4] | 52% [+1, +4] | 59% [+30, +35] |
+| bought before | 5% [-1, 0] | 0% | 49% | 51% [+22, +26] |
+| basket, new things only | 5% [-1, 0] | 5% [+4, +5] | 52% [+2, +5] | 62% [+33, +37] |
+| random | 5% [-1, 0] | 0% | 49% | 25% [-3, +1] |
+
+- **After typing, likes change nothing here.** The screen stays with what was typed.
+- **In an opened category they help people find new things too,** nearly as much as familiar ones. Without likes this menu is in order of the alphabet, so part of the gain is only popularity.
+- **A recommender that knows only what someone bought before narrows them.** It is best for the next purchase (82% in the first 5) and worst of the real ones for new things: 8.4 points below the basket [-10.0, -6.8]. On an empty box it shows nothing new.
+- **On the 305 discovery cases** for Groceries and Census, with Haiku walking, likes that ask for more of the same changed what was found by 0.0 [-3.8, +3.8] and 0.0 [-3.8, +3.8] on Groceries, one home and repeats, and by -2.2 [-6.2, +1.8] and -1.3 [-4.8, +2.2] on Census. Random likes: -5.1 [-10.3, -1.3], 0.0 [-3.8, +3.8], -1.3 [-5.7, +2.6] and -1.3 [-5.7, +3.1]. A loss of a few points on Census cannot be ruled out.
+- These shoppers used a shop that had recommendations of its own, and buying something new is not proof that it was a good find.
 
 **A catalog in another language** needs its settings. With 96 groceries in Japanese and Haiku, the things were grouped sensibly, but every heading of the main menu came out in English. With a `note` in `Language` all were Japanese, and in Spanish all were Spanish. Nobody has judged those two menus, and the embedder was a stand-in that only compares letters.
 

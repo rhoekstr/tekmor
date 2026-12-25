@@ -81,9 +81,7 @@ class Engine:
     @cached_property
     def top(self) -> Category:
         top = self.state.top
-        branches = [
-            branch(way, self.ways[way.title], top, self._language) for way in self.state.ways
-        ]
+        branches = [branch(way, self.ways[way.title], top) for way in self.state.ways]
         return replace(top, options=(*top.options, *(found for found in branches if found)))
 
     @cached_property

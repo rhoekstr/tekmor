@@ -42,7 +42,7 @@ class State:
     generation: int = 1
     multiple_homes: bool = False
     ways: tuple[Way, ...] = ()
-    """The other ways people look, each with a branch of its own, such as "By Author"."""
+    """The other ways people look, each with a branch of its own, such as "Authors"."""
     learned: Mapping[str, str] = field(default_factory=dict)
     """Entries that stand in a category because many people looked for them there."""
 

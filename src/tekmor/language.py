@@ -58,11 +58,8 @@ class Language:
     )
     """Words in names that say nothing about a thing. Used for headings made without a model."""
 
-    by: str = "By {}"
-    """The heading of another way to look. The braces stand for its title, such as "Author"."""
     similar: str = "Similar"
-    same_way: str = "Same {}"
-    similar_way: str = "Similar {}"
+    """The heading of things that are close in meaning to the one that is open."""
     other: str = "Other"
     group: str = "Group {}"
     """A heading when there is nothing better, with its number."""
@@ -72,7 +69,7 @@ class Language:
     def __post_init__(self) -> None:
         if min(self.heading_words, self.heading_letters, self.name_words, self.name_letters) < 1:
             raise ValueError("Headings and names need room for at least one word and one letter.")
-        for label in ("by", "same_way", "similar_way", "group", "closest"):
+        for label in ("group", "closest"):
             if getattr(self, label).count("{}") != 1:
                 raise ValueError(
                     f"The label {label!r} needs one pair of braces for what goes in it."

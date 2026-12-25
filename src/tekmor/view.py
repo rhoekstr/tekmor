@@ -31,7 +31,7 @@ class Readable:
     def top(self) -> Category:
         """The whole menu. An option is a ``Category`` to open, or an ``Entry`` to pick.
 
-        Branches for the other ways people look, such as "By Author", come last.
+        Branches for the other ways people look, such as "Authors", come last.
         """
         return self._engine.top
 

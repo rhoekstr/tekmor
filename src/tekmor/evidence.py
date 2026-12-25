@@ -14,7 +14,7 @@ class Evidence:
 
     Someone who types "austen" and opens "Emma" looked by author: the word is in the author's name,
     and not in what the book is called or in the kind of book it is. Someone who opens a heading
-    below "By Author" did so too.
+    below "Authors" did so too.
     """
 
     def __init__(

@@ -139,7 +139,7 @@ def test_two_ways_with_one_title_each_get_a_branch():
     top = shelved(items)
     ways = tuple(planned(way, headings_of(way, items, None, letters), top) for way in ways)
     library = tekmor.Menu(State(tuple(items), top, ways=ways), embedder())
-    assert {o.title for o in library.top.options} >= {"By Brand", "By Maker"}
+    assert {o.title for o in library.top.options} >= {"Brand", "Maker"}
 
 
 def test_no_way_vanishes_when_its_own_name_is_the_title_of_another():
@@ -164,6 +164,36 @@ def test_a_title_that_breaks_the_heading_rules_is_not_used():
 def test_a_field_name_reads_like_a_heading():
     items = marked(("maker's_mark", 4))
     assert WayFinder(None).find(shelved(items), items, None)[0].title == "Maker's Mark"
+
+
+def test_the_model_s_heading_stands_in_the_menu_as_it_wrote_it():
+    items = marked(("maker", 4))
+    top = shelved(items)
+    (way,) = WayFinder(titled("Who Made It", "Labels")).find(top, items, None)
+    assert way.title == "Maker", "three words are too many"
+    (way,) = WayFinder(titled("Labels")).find(top, items, None)
+    values = headings_of(way, items, None, letters)
+    assert branch(planned(way, values, top), values, top).title == "Labels"
+
+
+def test_a_way_never_repeats_a_heading_of_the_main_menu():
+    items = marked(("maker", 4))
+    ways = WayFinder(titled("shelf 0")).find(shelved(items), items, None)
+    assert [way.title for way in ways] == ["Maker"]
+
+
+def test_a_level_without_a_short_heading_gets_no_branch():
+    about = described()
+    levels = [Level(k, "?", (), closed=False) for k in ("a", "b", "place or time scope", "for")]
+    about = Described(tuple(levels), about.by_id)
+    ways = find(Judge(maker=30, place=20), about=about)
+    assert [way.title for way in ways] == ["Maker", "Place"]
+
+    class Wordy(Judge):
+        def __call__(self, system, prompt, shape):
+            return super().__call__(system, prompt, shape).replace('"Place"', '"Place Or Time"')
+
+    assert [way.title for way in find(Wordy(maker=30, place=20), about=about)] == ["Maker"]
 
 
 # The branch of a way
@@ -219,12 +249,12 @@ def library():
 
 def test_browsing_by_a_field_reaches_everything_that_has_one(library):
     branch = library.top.options[-1]
-    assert branch.title == "By Author"
+    assert branch.title == "Author"
     assert {e.id for e in branch.entries()} == {f"b{n}" for n in range(1, 150)}
     assert all(len(c.options) >= 3 for c in branch.categories())
     assert any(c.step for c in branch.options)
     # It is an index. The menu itself still has one home for everything.
-    assert library.path("b5")[0] != "By Author"
+    assert library.path("b5")[0] != "Author"
 
 
 def test_the_index_follows_new_items_and_comes_back_from_a_file(tmp_path):
@@ -238,7 +268,7 @@ def test_the_index_follows_new_items_and_comes_back_from_a_file(tmp_path):
 
 def test_branches_shown_on_their_own_say_what_is_above_them(library):
     labels = {branch.label for branch in _shown_alone(library.top)}
-    assert "By Author › Writer07, Ann" in labels
+    assert "Author › Writer07, Ann" in labels
     assert not any("–" in label for label in labels), "a stretch of the alphabet says nothing"
 
 
@@ -351,7 +381,7 @@ def test_every_way_is_weighed_by_the_same_rule():
     entries = {k: entry(k) for k in "abcdefgh"}
     topic = Category("t", "Topic", tuple(entries[k] for k in "abcdef"))
     other = Category("u", "Other", tuple(entries[k] for k in "fgh"))
-    author = Category("by", "By Author", (Category("by:x", "X", tuple(entries[k] for k in "agh")),))
+    author = Category("by", "Author", (Category("by:x", "X", tuple(entries[k] for k in "agh")),))
     top = Category("top", "Top", (topic, other, author))
     often = Signposts(top, {"by": 0.9}).around({"a": 1.0}, 2, 1, {"a": 0.1})
     assert [c.id for c in often] == ["by:x", "t"]
@@ -363,4 +393,4 @@ def test_a_makers_name_finds_what_they_made():
     library = tekmor.fit(goods(), embedder=embedder())
     screen = library.screen("Boyd")
     assert {int(e.id[1:]) % 4 for e in screen.results} == {1}
-    assert screen.menus[0].label == "By Maker › Boyd"
+    assert screen.menus[0].label == "Maker › Boyd"

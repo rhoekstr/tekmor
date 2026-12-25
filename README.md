@@ -78,7 +78,7 @@ When people browse, `chosen` holds the IDs of the categories they opened, in ord
 
 **Two places for one thing.** With a language model, an item also sits in a second category when many people would look there first. `fit(items, multiple_homes=False)` starts everything with one home. Visits can add a second either way.
 
-**More than one way to look.** One person wants a book about whales, another wants whatever Jane Austen wrote. Besides the main menu by kind of thing, `fit` adds a branch for each other way people would really start, such as "By Author" or "By Purpose". Nobody has to name them. The model picks them from the items' own `fields` and its descriptions, and visits correct it at the next `retrain()`, counted on your machine. `retrain(show_searches=True)` also lets the model read up to 40 of the searches people typed, which helps with catalogs it knows little about. Searches can be personal, so that is off unless you ask.
+**More than one way to look.** One person wants a book about whales, another wants whatever Jane Austen wrote. Besides the main menu by kind of thing, `fit` adds a branch for each other way people would really start, such as "Authors" or "Uses". Nobody has to name them. The model picks them from the items' own `fields` and its descriptions, and writes their headings. Without a model, a branch goes by the name of its field. Visits correct the choice at the next `retrain()`, counted on your machine. `retrain(show_searches=True)` also lets the model read up to 40 of the searches people typed, which helps with catalogs it knows little about. Searches can be personal, so that is off unless you ask.
 
 **Results and menus together.** `screen` gives you parts to lay out your own way:
 
@@ -136,6 +136,8 @@ def for_this_basket(spot: tekmor.Spot) -> dict[str, float]:
 menu.open(heading.id, limit=5, likes=for_this_basket)
 ```
 
+**The recommender is yours to get right.** A good one puts what people want nearer. A bad one makes the menu worse than having none: in our tests, random scores cost a few points. One that only repeats what someone bought before finds the next purchase best, and new things less often. Compare yours with no `likes` before you ship it.
+
 If your function fails, the failure is logged and the menu opens without it. Pass as many scores as you have: with only the 20 best, a search gained half as much. The IDs must be text, as in your items.
 
 **Bring your own search.** Give the menu any function that takes the words and how many results are wanted, and returns item IDs, best first. It can call Elasticsearch, a database or a web API:
@@ -166,7 +168,7 @@ welsh = tekmor.Language(
     words=tekmor.plain_words,                # or your own function from a text to its words
     note="Write everything in Welsh.",       # the models are told this every time
     heading_words=3,
-    by="Yn ôl {}",                           # "By Author"
+    similar="Tebyg",                         # what is close to the item that is open
 )
 menu = tekmor.fit(items, embedder=your_embedder, llm=llm, language=welsh)
 menu = tekmor.Menu.load(path, embedder=your_embedder, language=welsh)

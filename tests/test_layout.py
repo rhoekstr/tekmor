@@ -30,7 +30,7 @@ def test_a_book_opens_a_menu_for_its_topic_and_one_for_its_author(library):
     assert screen.results[0].id == "b7"
     topic, author = screen.menus
     assert "b7" in {e.id for e in topic.entries()}
-    assert author.label == f"By Author › {WRITERS[7 % 4]}"
+    assert author.label == f"Author › {WRITERS[7 % 4]}"
 
 
 def test_another_search_fills_its_own_part_without_repeats_or_strangers(library):

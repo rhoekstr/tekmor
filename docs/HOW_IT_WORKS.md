@@ -34,12 +34,13 @@ Everything is measured in lines read. Opening a menu costs 18, reading an option
 
 ### Other ways to look
 
-The main menu follows the kind of thing. Some people start elsewhere: from who made it, or what it is for. Each such way gets a branch, such as "By Author" or "By Purpose".
+The main menu follows the kind of thing. Some people start elsewhere: from who made it, or what it is for. Each such way gets a branch, such as "Authors" or "Uses".
 
 1. Candidates are your own `fields` and the levels of the descriptions.
 2. Code drops the ones that do not narrow things down. At least half of the items need a value, no heading may hold more than half of them, and there must be three headings of three.
 3. The model is asked three times how many of 100 people would start each way. A way needs 10. Without a model, each field that is left counts as 25.
-4. At a retrain, visits correct that number (`evidence.py`). The model's answer counts as much as 50 visits.
+4. The model also writes the heading of the branch. Code refuses one that breaks the rules for headings or repeats one of the main menu, and then uses the name of the field or level. Without a model it is always that name. Tekmor adds no words of its own.
+5. At a retrain, visits correct that number (`evidence.py`). The model's answer counts as much as 50 visits.
 
 Headings in these branches are values, not titles. Your own, such as an author's name, stand as they are. Those a model wrote have at most four words, and one that says nothing, such as "none", gets no heading.
 
@@ -55,7 +56,7 @@ The headings and the stretches of the alphabet are fixed when the menu is made. 
 
 When nothing in the catalog shares a word with what was typed, the results are doubtful, so the main branches get more weight.
 
-`start.related` adds things that serve the same need but were not asked for (`discover.py`). `beside(item)` gives what to show next to one item: similar ones, and others that share its author, maker or purpose.
+`start.related` adds things that serve the same need but were not asked for (`discover.py`). `beside(item)` gives what to show next to one item: similar ones, others that share its author, maker or purpose, under that author's name, and one each by similar authors, under the heading of that way.
 
 ## Putting what someone likes first: `likes` and `open`
 
@@ -68,6 +69,10 @@ Finding and liking are two questions. Tekmor answers the first, and a recommende
 - **Headings inside a category never move or drop out,** because people learn where they stand.
 - **A function gets a `Spot`:** what was typed, the categories that lead here, and the IDs to put in order. It holds nothing about the person. For a view made with `seen_by`, it names only what that person may see.
 - **A function that fails is left out,** and the failure is logged. Scores passed directly that cannot be right are an error.
+
+**A bad recommender makes a menu worse than none.** Tekmor cannot tell a good one from a bad one, so whoever plugs one in has to check. The weight of 2 only limits the damage after someone typed.
+
+**What a recommender knows decides whether it narrows people.** One that knows what goes together helps them find new things as well as familiar ones. One that only knows what they bought before is better for the next purchase, and worse for new things. For discovery, score familiar things lower.
 
 Likes are never saved and teach the menu nothing. Text that is close in meaning is no substitute for a recommender: it finds more of what is in the basket already.
 
@@ -130,7 +135,7 @@ Everything that depends on a language is here (`language.py`), and in the embedd
 | `name_words`, `name_letters` | 4, 36 | The same for short names |
 | `joining` | "and" | Words written as "&" |
 | `vague`, `nothing`, `small` | English lists | Words that no heading may use, that mean there is no value, and that say nothing in a name |
-| `by`, `similar`, `same_way`, `similar_way`, `other`, `group`, `everything`, `closest` | "By {}", "Similar", "Same {}", "Similar {}", "Other", "Group {}", "Everything, by category", "Closest in meaning to: {}" | The few labels that Tekmor writes itself |
+| `similar`, `other`, `group`, `everything`, `closest` | "Similar", "Other", "Group {}", "Everything, by category", "Closest in meaning to: {}" | The few labels that Tekmor writes itself |
 
 What the models are told is written in English, whatever the language.
 

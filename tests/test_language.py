@@ -15,10 +15,7 @@ WELSH = tekmor.Language(
     heading_words=3,
     joining=frozenset({"a"}),
     vague=frozenset({"arall"}),
-    by="Yn ôl {}",
     similar="Tebyg",
-    same_way="Yr un {}",
-    similar_way="{} tebyg",
     everything="Popeth",
 )
 
@@ -63,8 +60,7 @@ def test_rules_and_labels_are_those_of_the_language():
     assert WELSH.heading_problem("bwyd arall") == "is vague"
     assert ENGLISH.heading_problem("one two three")
     menu = tekmor.fit(goods(), embedder=embedder(), language=WELSH)
-    assert "Yn ôl Maker" in [option.label for option in menu.top.options]
-    assert [c.title for c in menu.beside("i1")] == ["Tebyg", "Yr un Maker", "Maker tebyg"]
+    assert menu.beside("i1")[0].title == "Tebyg"
     assert menu.place("thing").menu.options[-1].label == "Popeth"
 
 
@@ -84,10 +80,12 @@ def test_a_saved_menu_remembers_its_language(tmp_path):
     with pytest.raises(tekmor.SavedMenuError, match="Welsh"):
         tekmor.Menu.load(path, embedder=embedder())
     menu = tekmor.Menu.load(path, embedder=embedder(), language=WELSH)
-    assert "Yn ôl Maker" in [option.label for option in menu.top.options]
+    assert menu.beside("i1")[0].title == "Tebyg"
 
 
-@pytest.mark.parametrize("wrong", [{"heading_words": 0}, {"by": "By"}, {"group": "{} of {}"}])
+@pytest.mark.parametrize(
+    "wrong", [{"heading_words": 0}, {"closest": "Closest"}, {"group": "{} of {}"}]
+)
 def test_a_language_that_cannot_work_is_refused(wrong):
     with pytest.raises(ValueError, match="need"):
         tekmor.Language("Odd", **wrong)
