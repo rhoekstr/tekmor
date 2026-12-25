@@ -136,6 +136,8 @@ A goal that is not found scores the effort of 15 moves. Only an open cost of 18 
 - *Wording luck:* the share of goals that work with some of the wordings and fail with others.
 - *Rewording:* the simulated person types, reads, and may say none of these are right. This holds for search and for the screen with menus, which can be typed at again too. Then they must think of other words, up to three more times. Reading is charged as usual. Thinking of new words is counted on its own, because no one knows what it costs. The report gives the price, in lines read, at which the menu becomes less work.
 
+**A recommender's order.** `score_likes` needs no judge. It uses real Instacart baskets: half of one is known, the next product is what the person looks for, and what they went on to buy for the first time is what they could come across.
+
 **Discovery.** `score_discovery` has two tests:
 
 - *Pairs:* 627 cases of what someone typed, what they really care about, and which items would serve them better. Haiku wrote 567, checked by a second pass that was not told which item was meant. Claude Opus wrote 60 harder ones for Census from the list of table names alone. Search gets 8 lines, and the screens with menus 7 on average.
