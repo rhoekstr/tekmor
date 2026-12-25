@@ -1,0 +1,193 @@
+# How Tekmor works, and where to set it
+
+The first half follows an item from your list to a screen. The second half lists every setting. `docs/PRD.md` says why things are this way, and `docs/VERSIONS.md` has the scores behind them.
+
+## In short
+
+- **A language model organizes the catalog once,** at `fit`. It is asked again only for new or changed items, and at a `retrain`.
+- **Searching never asks a model.** A small embedding model and word matching run on your machine and take a few milliseconds.
+- **Use improves it.** What people open moves up in search at once. Where people look changes the menu, but only at a `retrain` that you accept.
+
+```
+items ─► describe ─► build the menu ─► other ways to look ─► saved menu ─► search, screen, place
+            LLM            LLM                 LLM                │               no LLM
+                                                                  ▲
+                                              visits ─► retrain ──┘
+```
+
+## Building the menu: `fit`
+
+1. **Describe** (`describe.py`). The model first decides which levels suit this catalog, from the broad area down to what the thing is. Then it describes every item on each level, says what sets it apart from its five closest lookalikes (`lookalikes.py`), and writes searches by people who would be glad to find it. Names that do not say what a thing is are settled first (`unclear.py`), and names that are too long get a short one (`names.py`).
+2. **Choose what to split by** (`tree.py`). Like a decision tree, each menu is split by the level that costs people the least effort. How many headings it gets also comes from that sum, not from a setting (`effort.py`).
+3. **File** (`filing.py`). Things described alike stay together. The model plans categories only when a level has more values than fit in one menu.
+4. **Write headings** (`titles.py`), with all the neighbors in view. Items are then filed again from the headings alone. If more than 5% land elsewhere, the headings are written again and tested once more.
+5. **Repair** (`misfits.py`, `mend.py`). Each heading is checked against what is under it. That and the test in step 4 show what is out of place. A repair is kept only when it leaves less of that.
+6. **Second homes** (`filing.py`). The model gives an item a second place when it thinks at least one person in four would look there first.
+7. **Leftovers** (`settle.py`) are offered the closest categories anywhere in the menu. What still fits nowhere stands under its own name, or in "Other" when there are three or more.
+8. **Other ways to look** (`wayfinder.py`, `ways.py`). See below.
+
+Steps 2 to 6 repeat for each branch, from the top down. **Without a model,** items are grouped by meaning, headings are made from words the items share, and every item starts with one home.
+
+### Effort
+
+Everything is measured in lines read. Opening a menu costs 18, reading an option costs 1, and stepping back costs two openings. That makes menus of about 12 cheapest, and it is why a list of up to about 48 things may stay flat.
+
+### Other ways to look
+
+The main menu follows the kind of thing. Some people start elsewhere: from who made it, or what it is for. Each such way gets a branch, such as "By Author" or "By Purpose".
+
+1. Candidates are your own `fields` and the levels of the descriptions.
+2. Code drops the ones that do not narrow things down. At least half of the items need a value, no heading may hold more than half of them, and there must be three headings of three.
+3. The model is asked three times how many of 100 people would start each way. A way needs 10. Without a model, each field that is left counts as 25.
+4. At a retrain, visits correct that number (`evidence.py`). The model's answer counts as much as 50 visits.
+
+Headings in these branches are values, not titles. Your own, such as an author's name, stand as they are. Those a model wrote have at most four words, and one that says nothing, such as "none", gets no heading.
+
+The headings and the stretches of the alphabet are fixed when the menu is made. New items go under the ones that are there. An author with no heading stands in the alphabet as the books themselves until a retrain.
+
+## Opening it: `search`, `screen` and `place`
+
+**One ranking serves all three** (`place.py`). An item's chance comes from closeness in meaning, shared words (`wordsearch.py`), and what others opened after typing something similar (`memory.py`).
+
+- **`search`** gives the best items as a list.
+- **`screen`** (`layout.py`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight.
+- **`place`** opens a start screen for someone who may not have typed anything. It takes a description of the person and the moment, and mixes items and branches until another line would not save effort: at most 20 lines, the last being the whole menu. Only `place(context, seconds=…)` asks the model, to read contexts that take some thought (`reader.py`, `recommend.py`).
+
+When nothing in the catalog shares a word with what was typed, the results are doubtful, so the main branches get more weight.
+
+`start.related` adds things that serve the same need but were not asked for (`discover.py`). `beside(item)` gives what to show next to one item: similar ones, and others that share its author, maker or purpose.
+
+## Learning from use: `record`
+
+| What people do | What changes | When |
+| --- | --- | --- |
+| Type something and open an item | That item moves up for words like those | At once |
+| Look for an item in another category first | The item gets a home there too. If it already had two, it gives up the one where fewer people look | At a retrain |
+| Look by author, purpose or the like | That way gets a branch, or its headings count for more or less | At a retrain |
+
+A new home takes all of this (`habits.py`):
+
+- At least 20 people browsed to the item.
+- At least a tenth of them looked first in the same other category, and luck cannot explain it. That is 5 of 20 people, or 10 of 50.
+- It saves more reading than one more line costs everyone who opens that category.
+
+All of this is counted on the device. `draft.diff().learned` lists the new homes before you accept.
+
+## Settings you can pass
+
+### `tekmor.fit(items, ...)`
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `llm` | none | Describes and files the items, and reads contexts for `place` |
+| `planner` | same as `llm` | A more thoughtful model for the few calls that plan levels and categories, write and check headings, place what is left over, and judge the ways people look. Without `llm` it is never asked |
+| `embedder` | `small_embedder()` | Turns text into vectors. Used by every search too |
+| `multiple_homes` | on | Lets the model give items a second home. Saved with the menu: only a new `fit` changes it. Visits can add second homes either way |
+| `effort` | `EffortModel()` | What opening, reading and stepping back cost. Decides how big menus get |
+| `search` | none | Your own search, shown beside ours |
+| `workers` | 16 | Questions the models get at once, together. Use 1 or 2 for a model on your own computer. 32 makes a large build about twice as fast, if your account allows that many |
+
+`EffortModel(open_cost=18, read_cost=1, back_in_opens=2)` is saved with the menu.
+
+### Each item
+
+`id` and `text` are required. `name`, `fields` and `variant_of` are optional. `fields["category"]` settles a name that could mean two things, and `fields["hint"]` is shown after the name. Every other field may become a way to look.
+
+### `menu.screen(text, tekmor.Layout(...))`
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `results` | 5 | The most results from Tekmor |
+| `fewest` | 3 | Results that always show |
+| `menus` | 3 | Headings |
+| `above` | 1 | How far up to look for headings. 2 also offers the one above, for deep menus |
+| `more` | 2 with a search of your own | Lines for what yours found and ours did not |
+
+### Other calls
+
+| Call | Setting | Default | What it does |
+| --- | --- | --- | --- |
+| `Menu.load(path)` | `llm`, `planner`, `embedder`, `search` | none | Models and searches are not saved, so pass them again. The built-in embedders come back by themselves |
+| `place(context)` | `seconds` | 0 | How long to wait for the model. 0 does not ask it, `None` waits as long as it takes |
+| `screen(text)` | `also` | none | IDs you already found, instead of calling your search |
+| `search(text)` | `limit` | 20 | Number of results |
+| `beside(item_id)` | `limit` | 5 | Items in each group |
+| `retrain()` | `refresh_lookalikes` | off | Writes again what sets an item apart, for items whose lookalikes changed |
+| `retrain()` | `workers` | 16 | As in `fit` |
+| `retrain()` | `show_searches` | off | Lets the model read up to 40 searches people typed. They can be personal |
+
+### Models
+
+| Model | Settings and defaults |
+| --- | --- |
+| `ClaudeModel` | `model="claude-haiku-5-5"`, `effort="low"`, `max_tokens=12_000`, `client` |
+| `ServerModel` | `url`, `model`, `key`, `seconds=120` for each try, `tries=3`, `max_tokens=12_000` |
+| `CachedModel` | the model to wrap, and a file that keeps every reply |
+| `small_embedder()` | none |
+| `sentence_embedder()` | `cache` for the model's folder, `file` to keep vectors on disk |
+| `RememberingEmbedder` | `name`, `encode`, `remember=100_000` vectors in memory, `file` |
+
+## Settings in the code
+
+These were chosen by testing and cannot be passed in. Each has a name in the file shown, as a constant or as a default of its class, with a note on why. After changing one, score it again.
+
+| What it decides | Where | Now |
+| --- | --- | --- |
+| **Hard rules** | | |
+| Fewest things in a category | `menu.py` `MIN_CATEGORY_SIZE` | 3 |
+| Words and letters in a heading | `headings.py` `HEADING_WORDS`, `HEADING_LETTERS` | 2, 24 |
+| Words and letters in a short name | `headings.py` `NAME_WORDS`, `NAME_LETTERS` | 4, 36 |
+| Most categories in one menu | `menu.py` `LARGEST_MENU` | 20 |
+| How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/4 |
+| **Homes that visits earn** | | |
+| People who must have browsed to it | `habits.py` `MANY` | 20 |
+| Share who looked there first | `habits.py` `SHARE` | 1/10 |
+| How sure to be that it is not luck | `habits.py` `CERTAINTY` | 1.96, which is 95% |
+| **Ways to look** | | |
+| Share of people a way needs | `wayfinder.py` `LEAST` | 1/10 |
+| Times the model is asked | `wayfinder.py` `ASKED` | 3 |
+| Visits its answer is worth | `wayfinder.py` `CAUTION` | 50 |
+| Share assumed for a field without a model | `wayfinder.py` `UNASKED` | 1/4 |
+| **Search and screens** | | |
+| Weight of meaning, words, and visits | `place.py` `MEANING`, `WORDS`, `VISITS` | 15, 3, 8 |
+| Lines on a start screen | `place.py` `SHORTEST`, `LONGEST` | 5, 20 |
+| How often someone is taken to pick a wrong heading, when a start screen is laid out | `place.py` `MISS_RATE` | 1/2 |
+| How far to distrust meaning when no word matches, and how sure visits must be to count as a match | `place.py` `DOUBT`, `SURE` | 0.8, 0.5 |
+| Weight of the model's guess, when an app waits for it | `recommend.py` `TRUST` | 1/2 |
+| What each further layer of a context counts for | `recommend.py` `FADE` | 0.4 of the one before |
+| Questions that may wait on the model at once | `recommend.py` `WAITING` | 8 |
+| When the fourth and fifth results show | `layout.py` `CLOSE` | a tenth of the first one's chance |
+| Items that choose the headings | `layout.py` `BEYOND` | 50 |
+| What a result still counts for in choosing headings | `layout.py` `SEEN` | 1/10 |
+| **Memory of visits** | | |
+| Visits kept in mind | `memory.py` `KEEP` | 20,000 |
+| How alike two searches must be | `memory.py` `ALIKE` | 0.3 |
+| Doubt always added, in visits | `memory.py` `CAUTION` | 2 |
+| **Suggestions** | | |
+| Least closeness, and when two are near copies | `discover.py` `LEAST`, `ALIKE` | 0.35, 0.85 |
+| **Quality checks while building** | | |
+| Items that may stray before headings are rewritten | `fit.py` `STRAYS_ALLOWED` | 5% |
+| Tries at a valid heading | `titles.py` `TRIES` | 3 |
+| Extra headings a full menu may get | `mend.py` `SPARE` | 2 |
+| **Health** | | |
+| Weak fits before a retrain is suggested | `health.py` `WEAK_SHARE` | 5% |
+| New lookalikes, out of five, before an item counts as moved | `lookalikes.py` `MOVED` | 2 |
+
+What the models are told is in the capitalized strings of the modules above, such as `ModelFiler.PLAN`. Changing one asks the model again for everything that uses it, because replies are kept by the exact text of the question.
+
+The benchmark has its own: `tekmor_bench/ready.py` picks its models, `score.py` the screens it compares, and `spend.py` holds the spending cap of $50 for the whole project.
+
+## Where things are
+
+Everything is in `src/tekmor`, one job to a file.
+
+| Job | Files |
+| --- | --- |
+| What an app calls | `api.py`, with `changes.py` for adding, updating and removing, `retrain.py`, `draft.py` and `health.py` |
+| Building a menu | `build.py` puts the steps above together. `fit.py` divides the entries, one menu at a time |
+| Other ways to look | `wayfinder.py` finds them, `ways.py` builds their branches, `evidence.py` counts what visits say |
+| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py` |
+| Talking to models | `models.py` and `embedders.py`. `asking.py` and `shapes.py` ask the questions and check the replies |
+| What everything is made of | `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
+| Input from outside | `catalog.py` checks items, `words.py` what people type and models write, `vectors.py` what an embedder returns |
+| Files on disk | `saved.py` checks a whole menu when it is loaded |

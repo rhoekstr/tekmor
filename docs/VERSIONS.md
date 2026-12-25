@@ -1,0 +1,144 @@
+# Scores
+
+How well the current method does, what shaped it, and what was tried and dropped. Scores are on tuning items unless a line says "held out". Effort counts lines read, with an opening worth 18, and lower is better. Ranges in brackets are 95% intervals. Claude Haiku plays the people.
+
+## Where it stands
+
+**A few results with three menus beside them are much better for discovery than a longer list of results, and no better for finding a known item.**
+
+**Discovery.** Someone types one thing and another would serve them better. One screen, no retyping. Better thing found, against 8 results:
+
+| | 8 results | 3 menus, one home | 3 menus, repeats |
+| --- | --- | --- | --- |
+| Census, 227 people | 58% | 75% (+17 [+11, +23]) | 78% (+20 [+13, +26]) |
+| Groceries, 78 | 81% | 95% (+14 [+6, +24]) | 96% (+15 [+8, +24]) |
+| Store, 178 | 67% | 77% (+10 [+3, +17]) | 79% (+12 [+6, +19]) |
+| Books, 144 | 76% | 82% (+6 [+1, +11]) | 87% (+10 [+5, +16]) |
+
+Groceries and Census were scored with the code as it is now. The Store and Books here, and the other tables below, come from menus built a little earlier, and wait for the next full run.
+
+**Finding a known item.** 654 people on the four catalogs, each typing one short search. Haiku rewords so well that nearly everyone gets there in the end, so what tells is the first search:
+
+| | Found with the first search | Within two | Effort |
+| --- | --- | --- | --- |
+| 5 results | 77% | 94% | 51 |
+| 8 results | 81% (+5 [+3, +7]) | 96% | 47 |
+| 3 to 5 results, 1 menu | 80% (+3 [+2, +5]) | 95% | 56 |
+| 3 to 5 results, 2 menus | 82% (+5 [+3, +8]) | 95% | 60 |
+| 3 to 5 results, 3 menus | 81% (+5 [+3, +7]) | 96% | 62 |
+
+Against 8 results, three menus find as much (+0.2 [-2, +2]) for more effort (+15 [+10, +20]).
+
+- **Which results.** Closeness in meaning plus shared words has the right item in the top 3 75% of the time and in the top 5 79%. Words alone get 74% and 79%, meaning alone 71% and 76%. Other weights change little. Results four and five are shown only when at least a tenth as likely as the first: 3.8 lines on average, for 0.8 points.
+- **Which menus.** Each is picked for likely items that the results and the menus before it do not show. The right item is then on the screen or one click away 89% of the time, against 87% for headings around the results and 83% for 8 results.
+- **Does Haiku favor its own menus?** It also builds them. On the same 341 needs, Apple's model put our menus 2.1 points behind the ones made by people, and Haiku 1.5 (a difference of +0.6 [-6, +7]). No sign of favor. Haiku is a better searcher than Apple's model, and probably than most people.
+- **Without typing,** Gutenberg's own menu found more than ours on Books, 72% to 55%, when Apple's model played the people. Ours beat Google's on the Store and tied the Census Bureau's.
+
+## Held-out items
+
+Each look is logged here.
+
+| When | What was read | What it said |
+| --- | --- | --- |
+| December 25, 2026, version 9 | Groceries only, with Apple's model as 83 people. Stopped partway, because that model was dropped | Our search found 99%, the start screen with repeats 98% (-1 [-4, 0]), with one home 96% |
+| | Any one wording, nobody walking: right item in 20 results, and within one click of the start screen | Census 73% and 85%, Groceries 92% and 97%, Books 89% and 93% |
+
+The walks of Census, Books and Store were not read, so those catalogs can still test a later version. The question was fixed in advance and is still open: does the screen with repeats find more on Census than our search alone?
+
+## Building the menu
+
+**Testing each set of headings once is enough.** After headings are written, every item is filed again from the headings alone. The repair step used to begin by asking the same thing a second time, and now goes by the first answer. Three menus were built each way, each from the items in another order, and the same people went through all of them. With one test, against two:
+
+| | Groceries | Census |
+| --- | --- | --- |
+| Questions asked to build the menu | -5% | -21% |
+| Text sent | -8% | -23% |
+| Found by browsing | +0.4 [-0.8, +2.3] | +0.6 [-4.2, +5.4] |
+| Found from a screen, with rewording | 0.0 [0.0, 0.0] | -0.2 [-3.1, +2.2] |
+| On the screen or one click away | +0.7 [-0.2, +1.7] | -0.5 [-1.9, +0.7] |
+| Discovery | +0.4 [0.0, +1.7] | -0.7 [-5.4, +3.7] |
+
+**How much depends on luck.** The same items in another order give another menu, about as good: on Census the six menus found 81% to 85% by browsing. The other ways to look vary more, because the model's guesses at how many people start each way sit close to the 10% a way needs. Two Census menus from the same descriptions got two ways and three.
+
+## Learning from visits
+
+**A memory of what others opened.** Simulated: the visits are other wordings of the same need, and one in five opened the wrong thing. Half the items had three earlier visits and half had none. Right item first:
+
+| | Groceries | Census | Books | Store |
+| --- | --- | --- | --- | --- |
+| Opened before | 81% to 90% | 39% to 49% | 71% to 78% | 72% to 81% |
+| Never opened | 83% to 82% | 32% to 30% | 60% to 60% | 65% to 64% |
+
+**Second homes: from the model, from visits, or both.** 240 items on four catalogs, 10 new people each. Learned homes come from 60 items per catalog, with traffic as uneven as real traffic. "Light" means at least a tenth looked there first, beyond luck, and "strong" at least a third. Points found and effort, against one home for everything:
+
+| Visits to those 60 items | Learned only, strong | Learned only, light | Model only | Model and learned, strong | Model and learned, light |
+| --- | --- | --- | --- | --- | --- |
+| None | | | +1.5 [-1, +4], -5 [-15, +6] | | |
+| 1,000 | +0.2, -2 | +1.4, -9 | same | +2.2, -8 | +4.4, -17 |
+| 3,000 | +0.7, -6 | +2.5, -15 | same | +2.6, -10 | +4.9, -20 |
+| 10,000 | +1.6, -11 [-17, -5] | +3.4, -20 [-27, -14] | same | +3.0, -12 [-23, -2] | +5.4, -23 [-36, -10] |
+
+- **Both together, at the light bar, is best at every amount of traffic,** so that is how it works (Robert's choice). The model covers items nobody has visited yet, and visits correct it.
+- **The model's guesses are often wrong.** Of 72 items it gave a second home, 23 had nobody look first in the less used of the two. Of 164 items it left with one, 27 had a quarter of people look in some other menu first.
+- **The model's homes help discovery** on their own: +2.9 points [+0.3, +5.6] over 627 cases.
+- **Replacing the less used of two homes** at a tenth, and not only at a third, finds +1.0 [-0.2, +3.0], so that gain is likely but not certain.
+- Without a model there are no second homes at the start: choosing them by closeness alone helped nowhere.
+
+## Other ways to look
+
+A model judges which ways people start from, and one rule weighs every heading. Nothing in the code knows what an author is (Robert's idea).
+
+| Catalog | What the model chose | Share of people it expects |
+| --- | --- | --- |
+| Books | Author | 33% |
+| Groceries | Purpose | 35% |
+| Census | Group, such as "Age Group" or "Income Level" | 25% |
+
+- **For people who think by topic it makes no difference,** with the same trees and the same people. Groceries: discovery 0.0 points [-3.8, +3.8], browsing 0.0 [-1.3, +1.3]. Census: discovery -0.9 [-3.5, +1.3], first search -0.5 [-1.4, 0.0], browsing -0.7 [-3.7, +2.7].
+- **For people who look another way it does.** Typing the name of an author with three or more books brings up that author's heading 95% of the time, against never without it. All of an author's other books are one click away, against 34% without it and 77% in Gutenberg's own menu.
+- **Searches teach it.** In crowds where 40% look another way, 100 searches are enough to earn that way a branch, even when the model saw no use for it. On Groceries and Census the share learned is too low, 14% to 28%, because words that also fit the name or kind are not counted. Where nobody looks that way it learns 0 to 2%. On Books it learns 40% to 54%, on top of the people who name an author anyway.
+- **Showing the model 40 searches helps.** On Census it had missed "Scope", which 40% of that crowd used. After reading them it put Scope first.
+- Not yet run on the Store, and not walked on Books, to save cost. No test yet has people with a need that starts from a purpose or a group, so the value of those two is not shown.
+
+## Searching
+
+**What a language model is asked.**
+- `search`, `screen`, `beside` and `place` never ask one. A screen for the 4,687 Store items takes about 2 milliseconds.
+- `place(context, seconds=…)` does. It puts the right thing on the first screen more often: 66% to 74% on Census [+2, +16], 71% to 79% on Groceries [+2, +14], 53% to 63% on the Store [+4, +18]. Within one click there is no clear gain.
+
+**The sentence about lookalikes** says what sets an item apart from the five closest to it. Without it, search finds the right item in the top 20 less often by 1.4 points [0.0, 3.2] on Groceries, 0.0 on Census, 0.7 [0.0, 1.3] on Books and 0.5 [-0.2, +1.2] on the Store. It only goes out of date when those five change. Share of old items with two or more new ones:
+
+| The catalog grows by | 2% | 10% | 25% | 50% | a whole new area |
+| --- | --- | --- | --- | --- | --- |
+| | 0 to 1% | 6 to 7% | 23 to 28% | 52 to 56% | 1 to 2% |
+
+So `retrain` keeps it, and only `retrain(refresh_lookalikes=True)` writes it again. Tried on Groceries, growing from 240 items to 300: adding took 15 calls, a retrain 93 for the menu and none for descriptions, and the refresh 4 more, for the 76 items that had moved.
+
+**The two embedding models.** The small one against the sentence model that the scores here use, right item in the top 5: Groceries +1.4 [-1.2, +4.2], Census -2.2 [-4.7, +0.3], Books -4.3 [-7.1, -1.8], Store -2.4 [-4.2, -0.7]. The small one installs in 59 MB instead of 149.
+
+**Elasticsearch did not earn a place.** Four lines from it beside ten of ours, against fourteen of ours, changed the share of searches with the right item listed by -1.0 to +1.2 points on the four catalogs. Given our descriptions it ranks as well as our search, so the gain comes from the descriptions. Given only the original texts it found 65% of items on Groceries where our search found 98%. Apps can plug in any search as `search=`.
+
+## What shaped the code
+
+- **Titles cannot fix filing.** Better titles alone did not help. Letting the model file the items did.
+- **Descriptions at several levels** were the largest single gain, and help search even more than the menu. A sentence only helps if it comes first, because embedding models stop reading long texts partway.
+- **Unclear names.** "Meal" was described as a ready-to-eat dinner, but it is cornmeal. The planner now flags bare names that could be two things, 11 of 300 in Groceries and 171 of 4,687 in the Store. Only those are shown with the item's `category`.
+- **Weak matches.** When a search shares no word with any item, the right one is among the first 20 only 21% of the time, against 88% otherwise. Then the screen leans on the headings and suggests nothing.
+- **Leftovers.** Menus are divided from the top down, so fish food filed under "Food & Drink" never saw "Pets". Offering each leftover the nearest categories anywhere cut the Store's items without a heading of their own from 75 to 19.
+- **Still wrong on the Store:** "Tripods" is a main heading, and Bullion and Focusing Aids stand loose at the top.
+
+## Tried and dropped
+
+| Idea | Why it went |
+| --- | --- |
+| Several homes for everything, chosen by the math | Helped nowhere. Repeats now come from the filer, only where many people would look |
+| Building menus from the bottom up | Matched known groups worse than top down |
+| The menu tucked behind one line under the results | Cost nothing and helped little: impatient people found 54% on Census, against 79% with the start screen |
+| Links from each heading to things elsewhere | Held a better table 10% to 17% of the time, against 37% for the short searches written for each item |
+| A topic guide: 441 topics that bring people to the Census, and the tables for each | Useful suggestions stayed at 30% on cases not used for choosing. It cost $0.72 for one catalog |
+| A second search by words alone, beside ours | 0.0, -0.2 and +1.1 points against the same number of lines. Ours already joins words and meaning |
+| Boosted trees to rank results | Over 15 general features, from up to 837 of an app's own visits or from the other three catalogs, they moved the right item into or out of the top 10 by -1.2 to +1.6 points. A weighted sum did as well |
+| Learning which heading people pick | It works, 43% to 64% right against 39% to 56% for closeness of the title, and trees did no better than a weighted sum. Nothing uses it: see the next row |
+| A retrain that puts things where we *predict* people would look | The items it moved gained 16 to 18 points, but they are 3% to 10% of a catalog, and everyone else read longer lists. The whole menu gained nothing |
+| Searching the headings themselves, for two of five headings | +1.2 points of discovery by title [0.0, +2.6] and +0.7 by a description from Haiku [-0.5, +1.9]. It cost 5 points of the same subject's neighbors on Books, and nothing changed on the 60 harder Census cases. All five that way gained nothing (-1.4 [-3.2, +0.4]) |
+| Screens of 10 to 20 results | 10 results with 5 headings did as well as 20 results or better on the three catalogs counted, but people do not scroll through that many |

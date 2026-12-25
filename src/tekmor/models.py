@@ -1,0 +1,228 @@
+"""The models Tekmor can use. Anything with the same two methods works in their place."""
+
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Protocol
+
+from tekmor.errors import ContextFullError, ModelError, RefusalError, TekmorError, TooLongError
+
+Schema = dict[str, Any]
+
+
+class LanguageModel(Protocol):
+    @property
+    def name(self) -> str: ...
+
+    def complete(self, system: str, user: str, schema: Schema | None = None) -> str:
+        """The reply's text. With a schema, the text is JSON of that shape.
+
+        Raise ``RefusalError`` when the model declines and ``TooLongError`` when it is cut off, so
+        that Tekmor can ask about fewer things. Raise ``ModelError`` when it cannot be reached.
+        """
+        ...
+
+
+class ServerModel:
+    """Any server that speaks the OpenAI chat format: `fm serve`, Ollama, LM Studio, llama.cpp."""
+
+    def __init__(
+        self,
+        url: str,
+        model: str,
+        *,
+        key: str | None = None,
+        seconds: float = 120,
+        tries: int = 3,
+        max_tokens: int = 12_000,
+    ):
+        self.name = model
+        self._url = f"{url.rstrip('/')}/chat/completions"
+        self._key = key.strip() if key else None
+        self._seconds = seconds
+        self._tries = tries
+        self._max_tokens = max_tokens
+
+    def complete(self, system: str, user: str, schema: Schema | None = None) -> str:
+        body: dict[str, Any] = {
+            "model": self.name,
+            "stream": False,
+            "temperature": 0,
+            "max_tokens": self._max_tokens,
+        }
+        if schema is not None:
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "reply", "strict": True, "schema": schema},
+            }
+            # Some servers ignore the format, so the prompt asks for it too.
+            system = f"{system}\n\nReply with JSON only, in this shape: {json.dumps(schema)}"
+        body["messages"] = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]
+        try:
+            choice = self._send(body)["choices"][0]
+            message, reason = choice["message"], choice.get("finish_reason")
+            refused, content = message.get("refusal"), message.get("content")
+        except (KeyError, IndexError, TypeError, AttributeError) as error:
+            raise ModelError(f"{self._url} did not reply in the OpenAI chat format.") from error
+        if refused or reason == "content_filter":
+            raise RefusalError(f"{self.name} declined to answer.")
+        if reason == "length":
+            raise TooLongError(f"{self.name} stopped early: its reply was too long.")
+        text = str(content or "")
+        return _without_fence(text) if schema is not None else text
+
+    def _send(self, body: dict[str, Any]) -> dict[str, Any]:
+        headers = {"Content-Type": "application/json"}
+        if self._key:
+            headers["Authorization"] = f"Bearer {self._key}"
+        request = urllib.request.Request(self._url, json.dumps(body).encode(), headers)
+        for attempt in range(1, self._tries + 1):
+            try:
+                with urllib.request.urlopen(request, timeout=self._seconds) as reply:
+                    answer: dict[str, Any] = json.load(reply)
+                    return answer
+            except urllib.error.HTTPError as error:
+                problem = self._explain(error.code, error.read().decode("utf-8", "replace"))
+                if attempt == self._tries or not (error.code == 429 or error.code >= 500):
+                    raise problem from error
+                if isinstance(problem, RefusalError | ContextFullError):
+                    raise problem from error
+            except (OSError, http.client.HTTPException) as error:
+                if attempt == self._tries:
+                    raise ModelError(f"No answer from {self._url}. Is it running?") from error
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                raise ModelError(f"{self._url} did not reply with JSON.") from error
+            time.sleep(0.5 * 2**attempt)
+        raise AssertionError("unreachable")
+
+    def _explain(self, code: int, detail: str) -> ModelError:
+        # A gateway that cannot reach its model says "connection refused", which is no refusal.
+        text = detail.lower().replace("connection refused", "")
+        if "context size" in text or "context window" in text or "context length" in text:
+            return ContextFullError(f"The prompt is too long for {self.name}.")
+        if any(word in text for word in ("refus", "guardrail", "unsafe")):
+            return RefusalError(f"{self.name} declined to answer.")
+        return ModelError(f"{self.name} failed with {code}: {detail[:200]}")
+
+
+class ClaudeModel:
+    """Claude through Anthropic's API. Needs ``pip install tekmor[claude]`` and costs money."""
+
+    def __init__(
+        self,
+        model: str = "claude-haiku-5-5",
+        *,
+        effort: str = "low",
+        max_tokens: int = 12_000,
+        client: Any = None,
+    ):
+        if client is None:
+            try:
+                import anthropic
+            except ImportError as error:
+                raise TekmorError("Run `pip install 'tekmor[claude]'` to use Claude.") from error
+            client = anthropic.Anthropic(max_retries=4)
+        self._client = client
+        self._model = model
+        self._effort = effort
+        self._max_tokens = max_tokens
+        self.name = f"{model}-{effort}"
+
+    def complete(self, system: str, user: str, schema: Schema | None = None) -> str:
+        config: dict[str, Any] = {"effort": self._effort}
+        if schema is not None:
+            config["format"] = {"type": "json_schema", "schema": schema}
+        try:
+            reply = self._client.messages.create(
+                model=self._model,
+                max_tokens=self._max_tokens,
+                system=system,
+                messages=[{"role": "user", "content": user}],
+                output_config=config,
+            )
+        except Exception as error:
+            if "prompt is too long" in str(error).lower():
+                raise ContextFullError(f"The prompt is too long for {self.name}.") from error
+            raise ModelError(f"{self.name} failed: {error}") from error
+        if reply.stop_reason == "refusal":
+            raise RefusalError(f"{self.name} declined to answer.")
+        if reply.stop_reason == "max_tokens":
+            raise TooLongError(f"{self.name} stopped early: its reply was too long.")
+        if reply.stop_reason != "end_turn":
+            raise ModelError(f"{self.name} stopped early: {reply.stop_reason}.")
+        return "".join(block.text for block in reply.content if block.type == "text")
+
+
+class CachedModel:
+    """Keeps every reply on disk. A build that was interrupted picks up where it stopped, for free."""
+
+    def __init__(self, inner: LanguageModel, path: Path | str):
+        self._inner = inner
+        self.name = inner.name
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self._asking: dict[str, threading.Lock] = {}
+        """One lock for each question on its way, so that asking it twice at once pays once."""
+        self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=30)
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS replies (key TEXT PRIMARY KEY, model TEXT, reply TEXT, refused INTEGER)"
+        )
+        self.asked = 0
+
+    def complete(self, system: str, user: str, schema: Schema | None = None) -> str:
+        parts = json.dumps([self.name, system, user, schema], sort_keys=True)
+        key = hashlib.sha256(parts.encode("utf-8")).hexdigest()
+        with self._lock:
+            row = self._kept(key)
+            if row is None:
+                turn = self._asking.setdefault(key, threading.Lock())
+        if row is None:
+            with turn:
+                row = self._ask(key, system, user, schema)
+        reply, refused = row
+        if refused:
+            raise RefusalError(reply)
+        return reply
+
+    def _kept(self, key: str) -> tuple[str, int] | None:
+        query = "SELECT reply, refused FROM replies WHERE key = ?"
+        row: tuple[str, int] | None = self._db.execute(query, (key,)).fetchone()
+        return row
+
+    def _ask(self, key: str, system: str, user: str, schema: Schema | None) -> tuple[str, int]:
+        """Ask the model, unless someone else did while this question waited its turn."""
+        with self._lock:
+            if row := self._kept(key):
+                return row
+        try:
+            row = (self._inner.complete(system, user, schema), 0)
+        except RefusalError as refusal:
+            row = (str(refusal), 1)
+        with self._lock:
+            self.asked += 1
+            self._asking.pop(key, None)
+            self._db.execute(
+                "INSERT OR REPLACE INTO replies VALUES (?, ?, ?, ?)", (key, self.name, *row)
+            )
+        return row
+
+
+def _without_fence(text: str) -> str:
+    """Small models like to wrap JSON in a code block."""
+    text = text.strip()
+    if text.startswith("```") and text.endswith("```"):
+        return text[3:-3].removeprefix("json").strip()
+    return text

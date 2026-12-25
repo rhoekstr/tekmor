@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tekmor"
+dynamic = ["version"]
+description = "Builds menus people can find things in, and opens them at the right place"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Robert Hoekstra" }]
+maintainers = [{ name = "Awry Labs" }]
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+embed = ["model2vec>=0.6"]
+sentence = ["fastembed>=0.7"]
+bench = ["tekmor[embed,sentence,claude]"]
+claude = ["anthropic>=1.0,<2"]
+dev = ["pytest>=8.0", "hypothesis>=6.100", "ruff>=0.5,<0.16", "mypy>=1.11,<2"]
+
+[tool.hatch.version]
+path = "src/tekmor/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/tekmor", "README.md", "LICENSE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tekmor"]  # tekmor_bench stays in the repository
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+allowed-confusables = ["–", "›"]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "PT"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["tekmor", "tekmor_bench"]
+
+[[tool.mypy.overrides]]
+module = ["model2vec.*", "fastembed.*", "anthropic.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]

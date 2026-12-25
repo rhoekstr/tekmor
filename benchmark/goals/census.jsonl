@@ -1,0 +1,715 @@
+{"goal": "all the money that married couples and other relatives in an area bring in, added together", "answers": ["B19127"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how people get to their jobs: driving, bus, bike or on foot", "answers": ["B08301"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "which specific kinds of businesses men have jobs in", "answers": ["B24135"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how often the Census Bureau had to guess what people living alone or with roommates make", "answers": ["B99194"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how old the typical person living in Puerto Rico is, split by where they were born", "answers": ["B06002PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "whether noncitizens moved house more than citizens did last year", "answers": ["B07007", "B07407"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "did people in Puerto Rico's prisons, dorms and nursing homes live somewhere else a year ago", "answers": ["B26109PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many people in Puerto Rico moved there from another town", "answers": ["B07204PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how long a week people typically put in at their jobs", "answers": ["B23020"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many homes have a laptop, tablet or smartphone", "answers": ["B28010", "B28001"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how much schooling people in Puerto Rico have, by where they were born", "answers": ["B06009PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "do people who earn more own pricier houses", "answers": ["B25121"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "are divorced women more likely to have a job than wives", "answers": ["B12006"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "kids whose mom or dad came from another country", "answers": ["B05009"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "people who relocated from the Northeast to the South", "answers": ["B07101"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many renters have no car", "answers": ["B25044"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many people's homes are apartments versus detached houses", "answers": ["B25024", "B25033"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "did more men or women change address in Puerto Rico", "answers": ["B07003PR", "B07403PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "do engineering graduates get paid more than arts graduates, for men and women", "answers": ["B15013"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "people around the smaller towns of Puerto Rico who moved last year", "answers": ["B07202PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many older people in nursing homes have trouble walking, seeing or hearing", "answers": ["B26208"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how old the houses are", "answers": ["B25034"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "do people born abroad make less money than locals", "answers": ["B06010"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many seniors and children are on Medicaid or Medicare", "answers": ["B27003"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "men and women with jobs who don't have a car at home", "answers": ["B08014"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "new mothers who are immigrants and whether they have a husband", "answers": ["B13008"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "share of women whose married or single answer was missing and had to be filled in", "answers": ["B99131"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how often answers about a spouse dying recently were missing and guessed", "answers": ["B99124"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "what a typical person makes in Puerto Rico, depending on where they were born", "answers": ["B06011PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "are poor homes less likely to be online", "answers": ["B28004"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many people could legally cast a ballot, young versus old", "answers": ["B29001"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "the total number of homes in a county", "answers": ["B25001"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "are men or women more likely to still live near where they were born", "answers": ["B06003"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how old new mothers are and whether they have a husband", "answers": ["B13002"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how old Puerto Rico residents are, split by island-born and not", "answers": ["B06001PR"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how many people in college dorms or shelters have a job", "answers": ["B26214"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "do bus riders make less money than people who drive to their jobs", "answers": ["B08119"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "the sum of all money coming into homes in an area", "answers": ["B19025"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "how long renters and owners have been living in the same place", "answers": ["B25026"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "all the time everyone in a place spends commuting, added together", "answers": ["B08135", "B08136"], "split": "tuning", "author": "claude-opus-5-6"}
+{"goal": "What jobs do working women in the country have, broken down into specific kinds of work?", "answers": ["B24116"], "split": "tuning"}
+{"goal": "How many adults are working, looking for work, or not in the labor force at all?", "answers": ["B23025"], "split": "tuning"}
+{"goal": "How many households with an older adult aged 60 or over got help buying groceries last year?", "answers": ["B22001"], "split": "tuning"}
+{"goal": "How many residents were born in the country versus born abroad?", "answers": ["B05012"], "split": "tuning"}
+{"goal": "Total dollars families fell short of the poverty line last year, split by whether it's a couple or single parent.", "answers": ["B17011"], "split": "tuning"}
+{"goal": "Which families with kids under 18 at home are living below the poverty line, sorted by household makeup?", "answers": ["B17023", "B17010", "B17012"], "split": "tuning"}
+{"goal": "Counts of people living in dorms, prisons, or nursing homes, grouped by whether they are single or married.", "answers": ["B26104"], "split": "tuning"}
+{"goal": "How often did the government have to guess whether a household had web connectivity because the answer was blank?", "answers": ["B99281"], "split": "tuning"}
+{"goal": "How many people are in a home and how many cars do they have?", "answers": ["B08201"], "split": "tuning"}
+{"goal": "How many grown-ups in the US moved last year split by whether they have a spouse or partner?", "answers": ["B07008"], "split": "tuning"}
+{"goal": "How much money do families earn from their own shop or freelance gigs over a year?", "answers": ["B19053"], "split": "tuning"}
+{"goal": "What do men who work every day of the year earn on average, by type of job?", "answers": ["B24122"], "split": "tuning"}
+{"goal": "Do owned homes have different numbers of people than homes paid for to a landlord?", "answers": ["B25009"], "split": "tuning"}
+{"goal": "Total yearly income of solo adults not in families, split by sex and age", "answers": ["B19216"], "split": "tuning"}
+{"goal": "What is the 25th percentile of monthly amounts tenants pay for housing?", "answers": ["B25057"], "split": "tuning"}
+{"goal": "Which countries did people who moved to America from abroad come from?", "answers": ["B05006"], "split": "tuning"}
+{"goal": "How often did census workers have to fill in missing unit counts for buildings?", "answers": ["B99255"], "split": "tuning"}
+{"goal": "Who has medical plans, public or private, and does it depend on whether they work?", "answers": ["B27011"], "split": "tuning"}
+{"goal": "Where the census filled in blanks for people who said they have trouble seeing, how often was that needed?", "answers": ["B99183"], "split": "tuning"}
+{"goal": "I want to know how people in my town get to their job site by bus, car, or walking.", "answers": ["B08601"], "split": "tuning"}
+{"goal": "Numbers showing whether nurses, cooks, or drivers bike, bus, or drive to their jobs.", "answers": ["B08124"], "split": "tuning"}
+{"goal": "Where people in Puerto Rico came from originally, split by whether they are single or wed.", "answers": ["B06008PR"], "split": "tuning"}
+{"goal": "How many kids under 18 live with a single parent or couple, broken down by their ages?", "answers": ["B09002", "B11003"], "split": "tuning"}
+{"goal": "How many men and women of each age are living below the poverty line over the past year?", "answers": ["B17001"], "split": "tuning"}
+{"goal": "Total dollars that households received from government aid programs over the past year, adjusted for inflation to 2024.", "answers": ["B19067"], "split": "tuning"}
+{"goal": "How often did the census fill in missing answers about walking or climbing stairs trouble for people over 5?", "answers": ["B99185"], "split": "tuning"}
+{"goal": "How often were answers about whether someone wed in the last year filled in by the census?", "answers": ["B99123"], "split": "tuning"}
+{"goal": "Where did immigrants living here come from, and how long ago did each group arrive, split by whether they became citizens?", "answers": ["B05007"], "split": "tuning"}
+{"goal": "How often did the Census have to guess people's home web plan type because they skipped that question?", "answers": ["B99283"], "split": "tuning"}
+{"goal": "I need counts of how many commute answers were missing and the Bureau filled in for me.", "answers": ["B99084"], "split": "tuning"}
+{"goal": "Find the count of people whose previous-year location was missing and had to be filled in by the Census.", "answers": ["B99072"], "split": "tuning"}
+{"goal": "Are kids and adults aged 3 and up currently attending classes, and at what grade stage?", "answers": ["B14001", "B14002", "B14007"], "split": "tuning"}
+{"goal": "How often did census workers fill in missing answers for when a home was constructed?", "answers": ["B99256"], "split": "tuning"}
+{"goal": "Which people only say they come from one background, not mixed heritage?", "answers": ["B04004"], "split": "tuning"}
+{"goal": "Total dollars of wealth held by homeowners grouped by how old the head of the household is", "answers": ["B25079"], "split": "tuning"}
+{"goal": "How many people still owe on their home loan, split by yearly income?", "answers": ["B25098"], "split": "tuning"}
+{"goal": "How many American Indian and Alaska Native people belong to each tribe and native community?", "answers": ["B02020", "C02020"], "split": "tuning"}
+{"goal": "How many people by age and income versus the poverty line have a medical plan through work or bought themselves?", "answers": ["C27017"], "split": "tuning"}
+{"goal": "For kids under 18 at home, who is the adult they live with, and how are they connected?", "answers": ["B09018"], "split": "tuning"}
+{"goal": "How complete is the count of homes compared to how many really exist in each area?", "answers": ["B98011"], "split": "tuning"}
+{"goal": "What kinds of places do people live in that aren't regular apartments, like dorms, prisons, or nursing homes?", "answers": ["B26103"], "split": "tuning"}
+{"goal": "Total earnings over the past year for men and women living in dorms, prisons, or nursing homes", "answers": ["B26118"], "split": "tuning"}
+{"goal": "How many families with little kids get help buying groceries from the government, broken down by who lives in the house?", "answers": ["B22002"], "split": "tuning"}
+{"goal": "Count of homes where the people who own them are away living somewhere else, nobody staying there.", "answers": ["B25005"], "split": "tuning"}
+{"goal": "I need numbers on teenagers aged 16 to 19 who are still studying, working, or doing neither, by their sex and highest grade finished.", "answers": ["B14005"], "split": "tuning"}
+{"goal": "How many households fall below the line for being broke, split by whether it's a single person, a couple, or a family, and the head's age?", "answers": ["B17017"], "split": "tuning"}
+{"goal": "What's the typical age of people who moved within the country, compared against where they lived the year before?", "answers": ["B07402"], "split": "tuning"}
+{"goal": "How many people of each sex and age have trouble looking after their own body, like bathing or dressing?", "answers": ["B18106"], "split": "tuning"}
+{"goal": "Need counts of American Indian and Alaska Native people for specific tribes, including those who also picked other races.", "answers": ["B02021"], "split": "tuning"}
+{"goal": "Count family units living inside a household, like a couple with a parent, and how each is connected.", "answers": ["B11014"], "split": "tuning"}
+{"goal": "Older folks raising their kids' children under 18, split by how old the caregiver is and where born.", "answers": ["B10053"], "split": "tuning"}
+{"goal": "Who over 18 is still at home with parents versus on their own, sorted by age?", "answers": ["B09021"], "split": "tuning"}
+{"goal": "How often were car counts for commuters missing and filled in, sorted by work location?", "answers": ["B99089"], "split": "tuning"}
+{"goal": "How often was the year of a person's wedding missing for adults fifteen and older and filled in?", "answers": ["B99126"], "split": "tuning"}
+{"goal": "What tongues do homes use day to day, and do those homes struggle to understand the national tongue?", "answers": ["B16002", "C16002"], "split": "tuning"}
+{"goal": "What is the average income per person in a region last year, adjusted for inflation?", "answers": ["B19301"], "split": "tuning"}
+{"goal": "How long have couples who are still together been wed, middle figure, split by men and women, for people 15 and older?", "answers": ["B12504"], "split": "tuning"}
+{"goal": "How often did the government have to guess whether someone had medical plan access because they left that answer blank?", "answers": ["B992701"], "split": "tuning"}
+{"goal": "Total federal disability-related monthly payments households received over the past year, adjusted to 2024 dollars.", "answers": ["B19066"], "split": "tuning"}
+{"goal": "When adults 30 and up were skipped on how many years they raised their grandkids under 18, how often did the government have to fill that in?", "answers": ["B99104"], "split": "tuning"}
+{"goal": "How do people get to their jobs, broken down by how many cars or trucks their household owns?", "answers": ["B08141"], "split": "tuning"}
+{"goal": "What is the middle household earnings figure over the last year, adjusted for inflation to 2024 prices?", "answers": ["B19013"], "split": "tuning"}
+{"goal": "How much do people earn in a year by how they commute to work, and where their job is located in the area?", "answers": ["B08519"], "split": "tuning"}
+{"goal": "How many people in my county are White, either alone or mixed with another race?", "answers": ["B02024", "B02008"], "split": "tuning"}
+{"goal": "How long is the typical commute from home to the job location in each area?", "answers": ["B08603"], "split": "tuning"}
+{"goal": "I need counts of Asian residents, whether they are only Asian or also another race.", "answers": ["B02011", "B02018"], "split": "tuning"}
+{"goal": "Show me how many drive, bike, or bus to work for each hour they head out.", "answers": ["B08132"], "split": "tuning"}
+{"goal": "How much do households typically pay for utility fuel every billing cycle?", "answers": ["B25133"], "split": "tuning"}
+{"goal": "What's the middle age of drivers versus people who walk or take transit to work?", "answers": ["B08103"], "split": "tuning"}
+{"goal": "Among different kinds of jobs, which ones have more people driving or biking to work in a region?", "answers": ["B08524"], "split": "tuning"}
+{"goal": "I want to know if people who drive take longer to get to their job than people who bike.", "answers": ["B08134"], "split": "tuning"}
+{"goal": "Do immigrants with college degrees come from different countries than those with only high school?", "answers": ["B06009"], "split": "tuning"}
+{"goal": "How many kids and adults speak Spanish or Chinese in their house, broken down by age?", "answers": ["B16007"], "split": "tuning"}
+{"goal": "How many people in the country say they are only white, with no other race mixed in?", "answers": ["C02022", "B02022"], "split": "tuning"}
+{"goal": "Are men and women with different school levels more likely to be poor?", "answers": ["B17003"], "split": "tuning"}
+{"goal": "How do white people in the country usually get to their jobs, like driving, biking, or walking?", "answers": ["B08105"], "split": "tuning"}
+{"goal": "Give me the raw count of homes surveyed before any statistical adjustments were applied.", "answers": ["B98001"], "split": "tuning"}
+{"goal": "Show me how many members households getting grocery help have, and whether they also get welfare checks.", "answers": ["B19123"], "split": "tuning"}
+{"goal": "Which specific jobs do women who work steadily all year, 16 and up, actually do?", "answers": ["B24126"], "split": "tuning"}
+{"goal": "How many immigrants are men versus women, split across different age groups?", "answers": ["B05014", "B05013"], "split": "tuning"}
+{"goal": "What's the middle household income for families of different headcounts, in 2024 dollars after inflation?", "answers": ["B19119"], "split": "tuning"}
+{"goal": "How often was the monthly housing payment answer missing so the bureau filled it in?", "answers": ["B992518"], "split": "tuning"}
+{"goal": "How many people use a tongue other than English with family in their residence?", "answers": ["C16001", "B16001"], "split": "tuning"}
+{"goal": "Do private company workers drive, bike, or walk to their job, compared with self-employed folks in each area?", "answers": ["B08528"], "split": "tuning"}
+{"goal": "How much money do households bring in from paychecks over the last year?", "answers": ["B19052", "B19062"], "split": "tuning"}
+{"goal": "Total of extra income from other sources like gifts or interest last year, in 2024 dollars?", "answers": ["B19070"], "split": "tuning"}
+{"goal": "Do people who own their place mostly use gas, oil, or electricity to stay warm?", "answers": ["B25117"], "split": "tuning"}
+{"goal": "How many white people moved to a new place last year and now live in Puerto Rico?", "answers": ["B07004PR"], "split": "tuning"}
+{"goal": "Total dollars tenants pay each year, grouped by when the apartment building was put up.", "answers": ["B25112"], "split": "tuning"}
+{"goal": "How old are the people running the household, for those whose housing payment covers food?", "answers": ["B25055"], "split": "tuning"}
+{"goal": "How many American Indian or Alaska Native people belong to particular tribes in specific towns?", "answers": ["C02020", "B02020"], "split": "tuning"}
+{"goal": "How many households own zero, one, or two cars, broken down by the homeowner's age?", "answers": ["B25045"], "split": "tuning"}
+{"goal": "I want spending on heating oil, propane, and wood per household across the year.", "answers": ["B25135"], "split": "tuning"}
+{"goal": "Show me how many men and women work in each city or town based on where their job is.", "answers": ["B08008"], "split": "tuning"}
+{"goal": "Counts of people living in dorms, nursing homes, or prisons by age and whether they have a hearing or walking limitation.", "answers": ["B26108"], "split": "tuning"}
+{"goal": "Find numbers on older adults raising their grandkids under 18, including whether they are working and how old they are.", "answers": ["B10058"], "split": "tuning"}
+{"goal": "Population table with men and women by year of age, showing who was born abroad and who became a US citizen.", "answers": ["B05003"], "split": "tuning"}
+{"goal": "How many men and women moved to a new home in the last twelve months, and did they move within the country or from abroad?", "answers": ["B07003", "B07403"], "split": "tuning"}
+{"goal": "How many men and women in each age group have a job or are looking for work?", "answers": ["B23001"], "split": "tuning"}
+{"goal": "How often did the census have to guess missing answers about what kinds of home electronics people owned?", "answers": ["B99282"], "split": "tuning"}
+{"goal": "What's the typical year that homes around here were put up?", "answers": ["B25035"], "split": "tuning"}
+{"goal": "Men and women over 18 broken down by age and how far they got in their studies", "answers": ["B15001"], "split": "tuning"}
+{"goal": "How many white people over 25 finished which level of college or high school, split by gender?", "answers": ["C15002"], "split": "tuning"}
+{"goal": "How many adults over 25 have a high school diploma, a degree, or another top level of study?", "answers": ["B15003", "B15002"], "split": "tuning"}
+{"goal": "Do owners or renters of each age group live in older or newer places?", "answers": ["B25126"], "split": "tuning"}
+{"goal": "How often was the answer about which level a student is studying at missing and guessed by census workers?", "answers": ["B99142"], "split": "tuning"}
+{"goal": "How many renters and owners pay too much of their income on rent or mortgage?", "answers": ["B25106"], "split": "tuning"}
+{"goal": "How many homes have someone 60 or older, and what kind of household is it?", "answers": ["B11006"], "split": "tuning"}
+{"goal": "How often did the census have to guess people's job sector because they skipped that question?", "answers": ["B99241"], "split": "tuning"}
+{"goal": "How often did the census have to fill in missing car or truck counts for households?", "answers": ["B992512"], "split": "tuning"}
+{"goal": "How many people living in shelters, dorms, or barracks couldn't be reached, and why?", "answers": ["B98022"], "split": "tuning"}
+{"goal": "What did older adults study in college, with men and women broken down by age?", "answers": ["B15011"], "split": "tuning"}
+{"goal": "How many men and women of different ages have medical coverage from a non-government plan?", "answers": ["B27002"], "split": "tuning"}
+{"goal": "Which age groups moved to a new home in the last year, and where did they live before?", "answers": ["B07401"], "split": "tuning"}
+{"goal": "How many men and women who have jobs or not fell below the poverty line last year?", "answers": ["B17005"], "split": "tuning"}
+{"goal": "Total cars or trucks households have, split by whether they rent or own.", "answers": ["B25046"], "split": "tuning"}
+{"goal": "Which type of shared housing like dorms or prisons do people live in and when did they arrive?", "answers": ["B26211"], "split": "tuning"}
+{"goal": "What's the typical age of people who drive to their job versus take the bus, broken down by where the job is located?", "answers": ["B08503"], "split": "tuning"}
+{"goal": "How many people in a household bring in a paycheck? Looking for counts of working adults per family.", "answers": ["B19122", "B08202"], "split": "tuning"}
+{"goal": "Men and women who commute a long way to work compared with those with a short drive, split by where the job is.", "answers": ["B08412"], "split": "tuning"}
+{"goal": "Families below the poverty line, sorted by household type and how many kids under 18 they are raising.", "answers": ["B17012"], "split": "tuning"}
+{"goal": "Does having a laptop or home broadband plan go with higher schooling levels among household residents?", "answers": ["B28006"], "split": "tuning"}
+{"goal": "Which work-year answers were filled in by the Census Bureau instead of reported, so I can check data quality?", "answers": ["B99234"], "split": "tuning"}
+{"goal": "People living in dorms, prisons, or nursing homes, and whether they have a job or not.", "answers": ["B26114"], "split": "tuning"}
+{"goal": "How often the Census Bureau had to guess or fill in people's age because the answer was missing from their form.", "answers": ["B99012"], "split": "tuning"}
+{"goal": "Give me the population counts for each racial group in the census, every separate category.", "answers": ["C02003"], "split": "tuning"}
+{"goal": "Are families in poverty more likely when no one works, or one adult works, by household type?", "answers": ["B17014"], "split": "tuning"}
+{"goal": "How often did the government have to guess where people work because they didn't answer?", "answers": ["B99081"], "split": "tuning"}
+{"goal": "Show me how many houses have each count of sleeping spaces, and whether people live there or it sits empty.", "answers": ["B25137"], "split": "tuning"}
+{"goal": "What age do people usually tie the knot for the initial time, typically speaking?", "answers": ["B12007"], "split": "tuning"}
+{"goal": "Do poor people drive, bus, or walk to their jobs more than others?", "answers": ["B08122"], "split": "tuning"}
+{"goal": "How many people of each age have medical plans, sorted by how their earnings compare to the poverty line?", "answers": ["C27016"], "split": "tuning"}
+{"goal": "Why did some surveyed homes never get counted, and what share of visits went unanswered?", "answers": ["B98021"], "split": "tuning"}
+{"goal": "Among older folks raising their kids' kids, how many have trouble walking or seeing, by how old they are?", "answers": ["B10052"], "split": "tuning"}
+{"goal": "Show me how many men and women over 25 have a high school diploma, a college degree, or no schooling past eighth grade.", "answers": ["B15002"], "split": "tuning"}
+{"goal": "I want numbers on family households versus people living with roommates or unrelated housemates in the same home.", "answers": ["B11002"], "split": "tuning"}
+{"goal": "Are families living in apartments or owned houses more likely to be poor, broken down by whether a married couple or single parent runs the household?", "answers": ["B17019"], "split": "tuning"}
+{"goal": "What does a typical paycheck look like for a couple versus a single person versus a family of five?", "answers": ["B19019"], "split": "tuning"}
+{"goal": "How many people living here came from abroad, and in which year did each group arrive?", "answers": ["B05015", "B05007", "B05008"], "split": "tuning"}
+{"goal": "Total dollar worth of homes grouped by whether they are a single detached house, a duplex, or a big apartment complex.", "answers": ["B25080"], "split": "tuning"}
+{"goal": "What do households headed by an adult who is a native or naturalized American earn on average, adjusted for inflation?", "answers": ["B29004"], "split": "tuning"}
+{"goal": "How many families own their home versus rent, broken down by household type and whether there are kids under 18 living there", "answers": ["B25115"], "split": "tuning"}
+{"goal": "I need census numbers on what type of oil, gas, or electricity people use to keep their home warm in winter", "answers": ["B25040", "B25117"], "split": "tuning"}
+{"goal": "Which homes sit empty and unoccupied, and why are they standing vacant right now?", "answers": ["B25004"], "split": "tuning"}
+{"goal": "Money shortfall figures for people living alone or with non-relatives, comparing men and women over the past year", "answers": ["B17008"], "split": "tuning"}
+{"goal": "How many moms who had a baby last year are single or married and got cash welfare?", "answers": ["B13015"], "split": "tuning"}
+{"goal": "I want counts of people over five in households where someone has trouble communicating in the main tongue, grouped by age.", "answers": ["B16003"], "split": "tuning"}
+{"goal": "What share of childbearing answers for females 15 to 50 were guessed by the government instead of given?", "answers": ["B99132"], "split": "tuning"}
+{"goal": "Total dollars people pay monthly for their place, grouped by how long they've lived there.", "answers": ["B25114"], "split": "tuning"}
+{"goal": "Do owners who still owe money on their house pay yearly property charges, and how much?", "answers": ["B25102", "B25090", "B25103"], "split": "tuning"}
+{"goal": "How much total time do workers spend commuting, grouped by the hour they set out?", "answers": ["B08133"], "split": "tuning"}
+{"goal": "Are people earning more or less than the cutoff for being poor, compared by whether they have a condition limiting work?", "answers": ["C18131"], "split": "tuning"}
+{"goal": "Total dollar worth of houses, grouped by the year the resident first settled there.", "answers": ["B25110"], "split": "tuning"}
+{"goal": "I want to know whether folks are still making payments on their home loan, or have they paid it off completely?", "answers": ["B25081"], "split": "tuning"}
+{"goal": "Which apartments have their own stove and sink, and does the lease bring daily breakfast or dinner?", "answers": ["B25054"], "split": "tuning"}
+{"goal": "How many people's answers about difficulty hearing or walking were filled in by guessing because they were missing?", "answers": ["B99181"], "split": "tuning"}
+{"goal": "In Puerto Rico, how many folks moved within the past year, sorted by age, versus where they lived before?", "answers": ["B07401PR"], "split": "tuning"}
+{"goal": "Typically, what fraction of their income do people with home loans spend on their place to live?", "answers": ["B25092"], "split": "tuning"}
+{"goal": "How many veterans and their family members have government insurance through their service, split by gender and age?", "answers": ["C27008"], "split": "tuning"}
+{"goal": "How much total time do people spend commuting, grouped by the area where they work in each state?", "answers": ["B08131"], "split": "tuning"}
+{"goal": "Compare homeowners still paying off their house loan with those who own their place free and clear, plus typical payments.", "answers": ["B25087"], "split": "tuning"}
+{"goal": "What is the combined dollar amount landlords want for all apartments in one neighborhood?", "answers": ["B25062"], "split": "tuning"}
+{"goal": "How many folks in Puerto Rico changed addresses in the past year, split by single, married, or divorced?", "answers": ["B07408PR", "B07008PR"], "split": "tuning"}
+{"goal": "What typical share of earnings do people in my area spend on their monthly bills for a place to live?", "answers": ["B25071"], "split": "tuning"}
+{"goal": "Show me how many families fall into each yearly pay range, adjusted to 2024 money values.", "answers": ["B19101"], "split": "tuning"}
+{"goal": "Which folks relocated to another county last year, and what level of schooling did they finish?", "answers": ["B07409", "B07009"], "split": "tuning"}
+{"goal": "Which crowded places lack indoor toilets or kitchen sinks, sorted by when they were put up?", "answers": ["B25050"], "split": "tuning"}
+{"goal": "Are kids and young adults who are still studying more likely to be broke than those who have left classes?", "answers": ["B14006"], "split": "tuning"}
+{"goal": "How often did the government have to guess someone's travel-to-job answer because the person left it blank?", "answers": ["B99087"], "split": "tuning"}
+{"goal": "Which share of living spaces across every building type has both a place to cook and a working sink?", "answers": ["B25051"], "split": "tuning"}
+{"goal": "Need numbers on how much households got last year from payouts after they stopped working, like annuity checks.", "answers": ["B19059"], "split": "tuning"}
+{"goal": "How do households at different yearly income levels compare in what they pay each month for a place to live, adjusted for inflation?", "answers": ["B25122"], "split": "tuning"}
+{"goal": "What is the typical age of people in Puerto Rico who moved to a new home during the last twelve months?", "answers": ["B07002PR"], "split": "tuning"}
+{"goal": "Need a breakdown of who has a medical plan versus who is uninsured, split by whether someone is male or female and by how old they are.", "answers": ["B27001"], "split": "tuning"}
+{"goal": "Need numbers on how many former military members in the US have a college degree or high school diploma, broken down by schooling level, for adults 25 and older", "answers": ["B21003"], "split": "tuning"}
+{"goal": "Which Puerto Rico residents moved within the last year, broken down by whether their household was living in poverty?", "answers": ["B07012PR"], "split": "held-out", "for_people": true}
+{"goal": "I need data on families where three generations live under one roof, like grandparents, parents and kids together.", "answers": ["B11017"], "split": "held-out", "for_people": true}
+{"goal": "How many homeowners versus renters have a landline phone, sorted by the age of the household head?", "answers": ["B25043"], "split": "held-out"}
+{"goal": "Show me how people of different ages have a home PC and what kind of online connection they pay for.", "answers": ["B28005"], "split": "held-out"}
+{"goal": "I want numbers on people who get their medical coverage through a job, split by gender and age groups.", "answers": ["C27004"], "split": "held-out"}
+{"goal": "How often did the Census have to guess someone's job type because the answer was left blank?", "answers": ["B99242"], "split": "held-out"}
+{"goal": "Do people who finished more schooling own their homes more often than renters, based on the head of household's education?", "answers": ["B25013"], "split": "held-out"}
+{"goal": "How many adults had their work status filled in by the Census because the survey answer was missing?", "answers": ["B99231"], "split": "held-out"}
+{"goal": "Counts of people who say they come from several different heritage backgrounds at once, not just one.", "answers": ["B04005"], "split": "held-out"}
+{"goal": "What did the seller originally want for the house before the sale, the listing figure I mean?", "answers": ["B25085"], "split": "held-out"}
+{"goal": "How many people skipped the question about how they get to their job, so the Census had to guess?", "answers": ["B99080"], "split": "held-out"}
+{"goal": "Counts of Native Hawaiian or Pacific Islander people broken down by which specific island or ethnic group they belong to", "answers": ["B02016", "C02016"], "split": "held-out"}
+{"goal": "How many homeowners with a home loan still owe on it, grouped by how much the house is worth?", "answers": ["B25096"], "split": "held-out"}
+{"goal": "What is the typical dollar worth of trailer houses that people own, middle figure across the country?", "answers": ["B25083"], "split": "held-out"}
+{"goal": "Numbers on insured versus uninsured men and women between 19 and 25 who are in school or not", "answers": ["B27022"], "split": "held-out"}
+{"goal": "Puerto Ricans who moved within the island last year, split by whether they were citizens or not", "answers": ["B07407PR"], "split": "held-out", "for_people": true}
+{"goal": "How many people in dorms, nursing homes, or prisons moved in the last year, for people living in the US now", "answers": ["B26109"], "split": "held-out"}
+{"goal": "Total yearly pay earned by men and women who worked for wages, counting only those who had a paycheck last year, adjusted for inflation", "answers": ["B20003"], "split": "held-out"}
+{"goal": "How many men and women moved to a different home in the last year, compared to where they lived before?", "answers": ["B07403"], "split": "held-out"}
+{"goal": "I want income numbers broken down by gender for people who actually earned wages or salary last year, adjusted for inflation.", "answers": ["B20001", "B20002"], "split": "held-out"}
+{"goal": "Show me how many men and women of each age are still studying at a university or in a higher degree program.", "answers": ["B14004"], "split": "held-out"}
+{"goal": "I need to know how often the census filled in a missing answer about where people were born.", "answers": ["B99061"], "split": "held-out"}
+{"goal": "How many homeowners still owe money on their house, sorted by the age of the person who owns it?", "answers": ["B25027"], "split": "held-out"}
+{"goal": "What is the typical yearly income in Puerto Rico for people grouped by whether they moved recently and from where?", "answers": ["B07411PR"], "split": "held-out"}
+{"goal": "How often did the census have to estimate the year someone became a citizen because the answer was left blank?", "answers": ["B99053"], "split": "held-out"}
+{"goal": "How long does it usually take people to drive or ride to their jobs each day?", "answers": ["B08303"], "split": "held-out"}
+{"goal": "I need counts of men and women at each age who have trouble concentrating or remembering, broken into age groups.", "answers": ["B18104"], "split": "held-out"}
+{"goal": "What is the typical age of men and women who hold jobs and are between 16 and 64 years old?", "answers": ["B23013"], "split": "held-out"}
+{"goal": "How often did the census have to guess a car count because people left that question blank?", "answers": ["B99085"], "split": "held-out"}
+{"goal": "Which kinds of jobs do men who work steady hours all year, age 16 and up, hold?", "answers": ["B24125"], "split": "held-out"}
+{"goal": "How many people say they are Hispanic or Latino, and how many say they are not?", "answers": ["B03003"], "split": "held-out"}
+{"goal": "What dollar amounts split households into five equal income groups, with the highest cutoff for each?", "answers": ["B19080"], "split": "held-out"}
+{"goal": "How many people live in the whole country as of the latest count?", "answers": ["B01003"], "split": "held-out"}
+{"goal": "What percent of people did the census count for each race and Hispanic or Latino group?", "answers": ["B98013"], "split": "held-out"}
+{"goal": "How many people live in dorms, nursing homes, or prisons rather than private houses in my area?", "answers": ["B26001"], "split": "held-out"}
+{"goal": "When did immigrants who are not citizens first arrive in the US, grouped by how many years ago they came?", "answers": ["B05005"], "split": "held-out"}
+{"goal": "Numbers of men and women commuting to jobs in different places, broken down by which state or local area they work in.", "answers": ["B08007"], "split": "held-out"}
+{"goal": "I need to see how often the disability question went unanswered for people over 15 and the bureau filled in the blank.", "answers": ["B99187"], "split": "held-out"}
+{"goal": "What is the typical year that renters and owners first came to live in their current homes?", "answers": ["B25039"], "split": "held-out"}
+{"goal": "Total dollar amount sellers want for all the houses listed for sale in a given area.", "answers": ["B25086"], "split": "held-out"}
+{"goal": "Total paychecks earned by households over the last year, adjusted so 2024 dollars can be compared with other years.", "answers": ["B19062"], "split": "held-out"}
+{"goal": "What do homeowners typically pay each month for mortgage, taxes, insurance and utilities?", "answers": ["B25094"], "split": "held-out"}
+{"goal": "How do people get to their job site, and does being poor change how they commute?", "answers": ["B08522"], "split": "held-out", "for_people": true}
+{"goal": "Show me how many men and women of each age get government health insurance for seniors.", "answers": ["C27006"], "split": "held-out"}
+{"goal": "How often did census takers have to guess missing answers about who raises children?", "answers": ["B99103"], "split": "held-out"}
+{"goal": "Do people who have a house loan spend a big share of their paycheck on housing bills?", "answers": ["B25091"], "split": "held-out"}
+{"goal": "How much income did households make from savings earnings, stock payouts, and renting out property in 2024 dollars?", "answers": ["B19064"], "split": "held-out"}
+{"goal": "How do people with physical or mental limits differ in their job history?", "answers": ["C18121"], "split": "held-out"}
+{"goal": "How often did census takers guess missing answers about which tongue people use in their house?", "answers": ["B99162"], "split": "held-out"}
+{"goal": "How many white people have a laptop or desktop and either broadband or dial-up service?", "answers": ["B28009"], "split": "held-out"}
+{"goal": "How many spaces are in a typical house, counting kitchens and studies and such?", "answers": ["B25019"], "split": "held-out"}
+{"goal": "Do older or younger heads of household tend to rent or own their place?", "answers": ["B25007"], "split": "held-out"}
+{"goal": "How many men and women living in group housing like dorms or barracks make a certain income level each year?", "answers": ["B26117"], "split": "held-out"}
+{"goal": "I want a fine-grained breakdown of which specific business sectors people in the labor force work in.", "answers": ["B24134"], "split": "held-out"}
+{"goal": "How do men and women compare in pay across each kind of business sector they work in?", "answers": ["B24032"], "split": "held-out"}
+{"goal": "How do men and women get to their jobs, like driving, biking, or taking transit, in each area where people work?", "answers": ["B08406"], "split": "held-out"}
+{"goal": "How many immigrants versus people born here live below the poverty line in the last year?", "answers": ["B17025", "B06012"], "split": "held-out"}
+{"goal": "Where do people in my city commute to for their jobs, which nearby counties or cities?", "answers": ["B08016"], "split": "held-out"}
+{"goal": "How much do people earn by age depending on what they studied in college as their main subject?", "answers": ["B15014"], "split": "held-out", "for_people": true}
+{"goal": "Do people living in dorms, nursing homes, or prisons earn different wages for men and women?", "answers": ["B26219"], "split": "held-out"}
+{"goal": "How often did people skip answering when asked what time they leave home for work?", "answers": ["B99083"], "split": "held-out"}
+{"goal": "Families getting help buying groceries over the last year, sorted by household type and how many members worked.", "answers": ["B22007"], "split": "held-out"}
+{"goal": "How many people 65 and older sit alone at home versus with a spouse or grandkids?", "answers": ["B09020"], "split": "held-out"}
+{"goal": "Data on people who moved in the past year by whether their income fell below the poverty line.", "answers": ["B07412"], "split": "held-out"}
+{"goal": "What specific jobs are employed adults age 16 and older doing, in fine-grained categories?", "answers": ["B24114"], "split": "held-out"}
+{"goal": "How many foreign-origin residents are wed, divorced, or single, by the country they came from?", "answers": ["B06008"], "split": "held-out"}
+{"goal": "What money do households get besides wages, like child support, pensions, or interest?", "answers": ["B19060"], "split": "held-out"}
+{"goal": "What's the typical monthly amount tenants pay for apartments, grouped by when the building was put up?", "answers": ["B25111"], "split": "held-out"}
+{"goal": "Median age of folks who moved in the last year, grouped by their location today.", "answers": ["B07002"], "split": "held-out", "for_people": true}
+{"goal": "How many people in Puerto Rico were originally from elsewhere, broken down by men and women?", "answers": ["B06003PR"], "split": "held-out"}
+{"goal": "Puerto Rico people who moved within the last year, broken down by their schooling level and where they lived before", "answers": ["B07409PR"], "split": "held-out"}
+{"goal": "What year did immigrants in the country become citizens after getting their green card?", "answers": ["B05011"], "split": "held-out"}
+{"goal": "How complete is the census count for men and women, the share of people actually counted?", "answers": ["B98012"], "split": "held-out"}
+{"goal": "Count of citizens and noncitizens who moved to a new place in the US during the last year", "answers": ["B07407"], "split": "held-out"}
+{"goal": "Total yearly household earnings in 2024 dollars, grouped by how old the head of the house is", "answers": ["B19050"], "split": "held-out"}
+{"goal": "What time do most people leave their house in the morning to get to work?", "answers": ["B08302"], "split": "held-out"}
+{"goal": "I need the raw head count of people living in group housing like dorms and prisons, not estimates.", "answers": ["B98002"], "split": "held-out"}
+{"goal": "Where does the top quarter of home prices begin, in dollars?", "answers": ["B25078"], "split": "held-out"}
+{"goal": "Looking for how many people buy their own coverage through a private plan, broken down by gender and age.", "answers": ["C27005"], "split": "held-out"}
+{"goal": "How many people say they are White, either alone or mixed with another race?", "answers": ["B02008"], "split": "held-out"}
+{"goal": "Typical pay for men and women by schooling completed, adults 25 and up, in 2024 dollars?", "answers": ["B20004"], "split": "held-out"}
+{"goal": "What's the typical age of residents grouped by the country they originally came from?", "answers": ["B06002"], "split": "held-out"}
+{"goal": "Typical yearly pay for women working steady year-long jobs, broken down by job title, in 2024 dollars.", "answers": ["B24123"], "split": "held-out"}
+{"goal": "How long have owners and renters lived in their home, split by size of apartment building?", "answers": ["B25129"], "split": "held-out"}
+{"goal": "How do workers get to their jobs, grouped by the kind of business they work for?", "answers": ["B08126"], "split": "held-out"}
+{"goal": "What's the typical year that homes were put up, comparing owned places with rented ones?", "answers": ["B25037"], "split": "held-out"}
+{"goal": "Do people with more schooling have better chances of having a job, for folks aged 25 to 64?", "answers": ["B23006"], "split": "held-out", "for_people": true}
+{"goal": "How long do men and women spend commuting to their jobs each day, compared side by side?", "answers": ["B08012"], "split": "held-out"}
+{"goal": "How many households have just one person, versus couples or families with kids?", "answers": ["B11001"], "split": "held-out"}
+{"goal": "Total yearly income of households that aren't families, adjusted to 2024 dollars, please.", "answers": ["B19214"], "split": "held-out"}
+{"goal": "How often did the Census Bureau have to guess home loan answers because people skipped them?", "answers": ["B992521"], "split": "held-out"}
+{"goal": "How often did the Census have to fill in missing answers about government medical coverage?", "answers": ["B992703"], "split": "held-out"}
+{"goal": "Do I own the house I live in, or am I just renting it from someone?", "answers": ["B25003"], "split": "held-out"}
+{"goal": "How often did the government have to guess people's phone answers because they were left blank?", "answers": ["B992513"], "split": "held-out"}
+{"goal": "How much do families typically pay each year for city drinking supply and sewage disposal?", "answers": ["B25134"], "split": "held-out"}
+{"goal": "How often did the government have to guess people's yearly paycheck totals because they skipped that question?", "answers": ["B99201"], "split": "held-out"}
+{"goal": "How often did the government have to guess whether people had the federal health plan for seniors?", "answers": ["B992706"], "split": "held-out"}
+{"goal": "How many people on government-run plans for seniors and low-income families, by how poor they are and their age?", "answers": ["C27018"], "split": "held-out"}
+{"goal": "Show me how many men and women earned various amounts last year, split by how much they worked.", "answers": ["B20005"], "split": "held-out"}
+{"goal": "What is the average household earnings for each fifth of the population, from lowest to highest?", "answers": ["B19081"], "split": "held-out"}
+{"goal": "Is a home being lived in or sitting empty, and how is that counted in the survey?", "answers": ["B25002"], "split": "held-out"}
+{"goal": "Total household earnings last year adjusted for inflation, comparing renters and owners with or without a home loan.", "answers": ["B25120"], "split": "held-out"}
+{"goal": "How many households got the federal monthly payment for low-income disabled or elderly people last year?", "answers": ["B19056"], "split": "held-out"}
+{"goal": "How much do tenants typically pay each month on their apartment lease, broken down by area?", "answers": ["B25056", "B25058"], "split": "held-out"}
+{"goal": "How many older and younger people in Puerto Rico moved to a different home during the last twelve months?", "answers": ["B07001PR"], "split": "held-out", "for_people": true}
+{"goal": "Counts of people living in dorms, prisons, nursing homes, and similar shared housing, split by whether they are single or wed.", "answers": ["B26204"], "split": "held-out", "for_people": true}
+{"goal": "How many husbands and wives lost a spouse to death last year, split by sex and current relationship status?", "answers": ["B12502"], "split": "held-out"}
+{"goal": "How often did census takers have to guess how people got to their job because the form left that blank?", "answers": ["B99086"], "split": "held-out"}
+{"goal": "Does household income differ between families that get government grocery assistance cards and those that do not?", "answers": ["B22008"], "split": "held-out"}
+{"goal": "How many homes have a laptop or desktop, and what kind of plan do they use to get online?", "answers": ["B28008", "B28003"], "split": "held-out"}
+{"goal": "What's the typical count of bedrooms and living spaces for renters versus homeowners in my area?", "answers": ["B25021"], "split": "held-out"}
+{"goal": "I want the total time men and women together spend commuting to their jobs, split by gender.", "answers": ["B08013"], "split": "held-out"}
+{"goal": "Show me how many homes that people rent versus own were put up in each decade.", "answers": ["B25036"], "split": "held-out"}
+{"goal": "I'm looking for what landlords are charging for apartments listed for lease in my town.", "answers": ["B25061"], "split": "held-out"}
+{"goal": "Do most dwellings have indoor water pipes and a bathroom with a tub or shower, broken down for every home?", "answers": ["B25047"], "split": "held-out"}
+{"goal": "How many people of different ages moved to a new address in the last year across the country?", "answers": ["B07001", "B07401"], "split": "held-out"}
+{"goal": "How many homes that people actually live in have a working stove and sink for cooking?", "answers": ["B25052"], "split": "held-out"}
+{"goal": "How many renters and owners live in apartments versus single-family homes or mobile homes?", "answers": ["B25032"], "split": "held-out"}
+{"goal": "Do people who work for themselves or for a company drive, bike, or take the bus to their jobs?", "answers": ["B08128"], "split": "held-out", "for_people": true}
+{"goal": "Numbers of men and women by age living in dormitories, nursing homes, or shelters", "answers": ["B26201"], "split": "held-out"}
+{"goal": "How many adults who can legally cast a ballot live below the poverty line?", "answers": ["B29003"], "split": "held-out"}
+{"goal": "I want to see how often income-below-poverty answers for solo people living alone were missing and got filled in by the government.", "answers": ["B99171"], "split": "held-out"}
+{"goal": "Who moved to a different county last year, and how does their personal earnings compare across income brackets?", "answers": ["B07410"], "split": "held-out"}
+{"goal": "What are the ages of people by how their yearly earnings compare to the poverty threshold?", "answers": ["B17024"], "split": "held-out"}
+{"goal": "Households where there are no roommates or unrelated people living with the family, versus those that have them", "answers": ["B11015"], "split": "held-out"}
+{"goal": "Are people who are US-born and those who immigrated using different ways to get to work, like carpool or walking?", "answers": ["B08111"], "split": "held-out"}
+{"goal": "What's the typical monthly amount people pay for an apartment in this area?", "answers": ["B25058"], "split": "held-out"}
+{"goal": "Show me numbers for Asian Americans who also identify with other races, including Indian, Chinese, and Filipino folks.", "answers": ["B02018"], "split": "held-out"}
+{"goal": "Comparing foreign-born and native residents, who is more likely to be living in poverty?", "answers": ["B06012"], "split": "held-out"}
+{"goal": "I want to know how long former soldiers and sailors served, counted for everyone 18 and older.", "answers": ["B21002"], "split": "held-out"}
+{"goal": "How many homeowners and renters have more than one person per bedroom in their home?", "answers": ["B25014"], "split": "held-out"}
+{"goal": "How many people in apartments or homes below the poverty line, and how does that vary by building type?", "answers": ["B17101"], "split": "held-out"}
+{"goal": "How many people with medical cover versus none in each income bracket, adjusted for inflation to 2024 dollars?", "answers": ["B27015"], "split": "held-out"}
+{"goal": "Which census questions had their answers filled in by the bureau because respondents skipped them, for empty homes?", "answers": ["B99253"], "split": "held-out"}
+{"goal": "How many people moved in the last year, sorted by whether their household was below the poverty line?", "answers": ["B07012", "B07412"], "split": "held-out"}
+{"goal": "Counts of people who identify as Black only, broken out by other demographic groupings like Hispanic origin or household type.", "answers": ["B02023", "C02023"], "split": "held-out"}
+{"goal": "Population numbers for people who say they are Native American or Alaska Native, alone or mixed with other backgrounds.", "answers": ["B02010"], "split": "held-out"}
+{"goal": "What is the typical age of residents in dormitories, prisons, nursing homes, and other shared living places?", "answers": ["B26202"], "split": "held-out"}
+{"goal": "Older versus younger homeowners and how much of their earnings go toward mortgage payments and home upkeep.", "answers": ["B25093"], "split": "held-out"}
+{"goal": "How many children under eighteen live in the area, split out by each single year of age?", "answers": ["B09001"], "split": "held-out"}
+{"goal": "What's the typical age of men and women in each area, like the middle age for each sex?", "answers": ["B01002"], "split": "held-out"}
+{"goal": "How many families below the poverty line in the last year, broken down by family type and how far the head of household got in school?", "answers": ["B17018"], "split": "held-out", "for_people": true}
+{"goal": "How many people living in dormitories, nursing homes, or prisons are students, compared to those who aren't in class?", "answers": ["B26105"], "split": "held-out"}
+{"goal": "How many white people in Puerto Rico were born in Spain, Cuba, or the mainland United States?", "answers": ["B06004PR"], "split": "held-out"}
+{"goal": "Data on how many men and women in Puerto Rico moved within the island in the past year from where they lived before.", "answers": ["B07403PR"], "split": "held-out"}
+{"goal": "I want numbers on Puerto Rico residents who moved this past year, split by whether they're married, single, divorced, or widowed.", "answers": ["B07008PR"], "split": "held-out"}
+{"goal": "Total commute time workers spent getting to their jobs, broken down by whether they drove, took transit, or walked, for each place they work.", "answers": ["B08536"], "split": "held-out"}
+{"goal": "How old are householders in each income bracket, based on what their households earned last year in today's dollars?", "answers": ["B19037"], "split": "held-out"}
+{"goal": "Are men or women more likely to leave for work early in the morning, and what hours do they usually head out?", "answers": ["B08011"], "split": "held-out"}
+{"goal": "I want to find out where my family's roots go back to, like which countries my great-grandparents came from.", "answers": ["B04007"], "split": "held-out"}
+{"goal": "How often did the census have to guess missing answers about how many people aged 3 and up are attending classes?", "answers": ["B99141"], "split": "held-out"}
+{"goal": "Need numbers on how many homes have laptops, tablets, or desktop machines in them.", "answers": ["B28001"], "split": "held-out"}
+{"goal": "How many white people moved to a different home or area last year, and how many stayed put?", "answers": ["B07004"], "split": "held-out"}
+{"goal": "Total time men and women between 16 and 64 spent on the job over the last year, added together.", "answers": ["B23018"], "split": "held-out"}
+{"goal": "Total dollar worth of homes grouped by the decade they were put up, for a neighborhood study.", "answers": ["B25108"], "split": "held-out"}
+{"goal": "What is the midpoint amount people typically pay each month for rent or a mortgage, in dollars?", "answers": ["B25105"], "split": "held-out", "for_people": true}
+{"goal": "Middle yearly household earnings in 2024 dollars for families raising kids under 18 versus those without.", "answers": ["B19125", "B19126"], "split": "held-out", "for_people": true}
+{"goal": "Count of men and women over 15 sorted by whether they are married, divorced, widowed, or never wed.", "answers": ["B12001"], "split": "held-out"}
+{"goal": "How often the census filled in a missing sale or listing amount for homes, instead of a real figure.", "answers": ["B992520"], "split": "held-out"}
+{"goal": "How many men and women aged 18 and up have served in the military versus never served, broken into age groups?", "answers": ["B21001"], "split": "held-out"}
+{"goal": "How many homes are married couples, single parents, or people living alone?", "answers": ["B11012", "B11001"], "split": "held-out", "for_people": true}
+{"goal": "Do men or women earn more pay depending on whether they work for a company, the government, or themselves?", "answers": ["B24082"], "split": "held-out"}
+{"goal": "How many homes have a laptop or desktop and what kind of online plan do they pay for?", "answers": ["B28003", "B28008"], "split": "held-out"}
+{"goal": "How often did the Census have to guess what someone studied because the answer was left blank?", "answers": ["B99152"], "split": "held-out"}
+{"goal": "How often did the Census have to fill in a missing answer about whether adults served in the armed forces?", "answers": ["B99211"], "split": "held-out"}
+{"goal": "Counts of people living in dorms, prisons, nursing homes, or shelters, grouped by which part of the globe their birthplace is in.", "answers": ["B26212"], "split": "held-out"}
+{"goal": "How many people got hitched in the past year, split by sex and whether they were single, divorced, or widowed before?", "answers": ["B12501"], "split": "held-out"}
+{"goal": "How many men and women take the bus or drive to their jobs?", "answers": ["B08006"], "split": "held-out"}
+{"goal": "Typical yearly pay for ex-service men and women compared, adjusted for 2024 inflation", "answers": ["B21004"], "split": "held-out"}
+{"goal": "How many men and women in dorms, prisons, or nursing homes are foreign-born or not US passport holders?", "answers": ["B26210"], "split": "held-out"}
+{"goal": "How many people pick other race on the census form alone or with another box checked?", "answers": ["B02013"], "split": "held-out"}
+{"goal": "How many homes are families versus single people, broken down by number of people living there?", "answers": ["B11016"], "split": "held-out"}
+{"goal": "How often did the Census have to guess whether people worked last year?", "answers": ["B99232"], "split": "held-out"}
+{"goal": "How many people in prisons, dorms, or shelters get government help buying groceries?", "answers": ["B26220"], "split": "held-out"}
+{"goal": "How many older men and women are raising their kids' children under 18, split by their own age?", "answers": ["B10056"], "split": "held-out"}
+{"goal": "Usually what hour do people in each city get to their jobs in the morning?", "answers": ["B08602"], "split": "held-out"}
+{"goal": "Which country did immigrants come from, and do they hold US passports?", "answers": ["B05002"], "split": "held-out"}
+{"goal": "I need household earnings for the last year, split by family setup and how old the head of the house is, adjusted for 2024 prices.", "answers": ["B19130"], "split": "held-out"}
+{"goal": "I want to check how many workers' weekly job time was guessed by the government because the form answer was left blank.", "answers": ["B99233"], "split": "held-out"}
+{"goal": "Show me how many people have medical plans through their jobs versus other sources, broken down by whether they worked.", "answers": ["C27012"], "split": "held-out"}
+{"goal": "Give me counts of men and women who worked during the year, grouped by how much money they earned.", "answers": ["B19325"], "split": "held-out"}
+{"goal": "How many men and women of each age get government-funded medical help for low-income people?", "answers": ["C27007"], "split": "held-out"}
+{"goal": "How many adults who can legally cast ballots have a college degree or less?", "answers": ["B29002"], "split": "held-out"}
+{"goal": "How many people identify as Black, either alone or alongside other races?", "answers": ["B02009", "B02025"], "split": "held-out"}
+{"goal": "Men and women of every age, showing who uses a wheelchair or has trouble walking.", "answers": ["B18105"], "split": "held-out"}
+{"goal": "Typical yearly earnings of households without relatives living with them, adjusted for inflation to 2024 dollars.", "answers": ["B19202"], "split": "held-out"}
+{"goal": "How many people moved in the last year, sorted by whether they rented or owned where they lived before?", "answers": ["B07413"], "split": "held-out"}
+{"goal": "How often did the government have to fill in a missing answer because the person skipped it?", "answers": ["B992519"], "split": "held-out"}
+{"goal": "Total money households earned from running their own business or freelance work, adjusted for inflation.", "answers": ["B19063"], "split": "held-out"}
+{"goal": "Number of people who moved in the past year, grouped by small city regions outside major cities.", "answers": ["B07202"], "split": "held-out"}
+{"goal": "I need numbers on what jobs people do and whether they work for a company, the government, or themselves", "answers": ["C24060"], "split": "held-out"}
+{"goal": "Looking for how much homes are worth in each neighborhood, typical house price figures", "answers": ["B25075"], "split": "held-out"}
+{"goal": "How many people's answers about moving or staying put were missing and had to be filled in by the government?", "answers": ["B99071"], "split": "held-out"}
+{"goal": "How often were people's answers about being married, single, or divorced missing and filled in by Census staff?", "answers": ["B99121"], "split": "held-out"}
+{"goal": "Need counts of poor people by whether they are alone or with relatives", "answers": ["B17021"], "split": "held-out"}
+{"goal": "Need counts of Black or African American people who also identify as Asian or Hispanic", "answers": ["B02025"], "split": "held-out"}
+{"goal": "How many poor families are married couples, single mothers, or single fathers, broken down by family size?", "answers": ["B17013"], "split": "held-out"}
+{"goal": "How do people who mostly use Spanish or another tongue get to their jobs: car, bus, or walking?", "answers": ["B08513"], "split": "held-out"}
+{"goal": "How many kids under 18 are being raised by grandma or grandpa, sorted by how old they are?", "answers": ["B10001"], "split": "held-out"}
+{"goal": "How many men and women of each age have a physical or mental impairment?", "answers": ["B18101"], "split": "held-out"}
+{"goal": "I want numbers on when people who live in Puerto Rico arrived, split by whether they were born there or abroad and whether they are US citizens.", "answers": ["B05005PR"], "split": "held-out"}
+{"goal": "Show me how many homeowners and renters of each age have lived in their current place since different years, so I can see how long people stay.", "answers": ["B25128"], "split": "held-out", "for_people": true}
+{"goal": "What share of their income do people of different ages spend on what they pay for their apartment each year?", "answers": ["B25072"], "split": "held-out"}
+{"goal": "Which kinds of jobs pay the most and the least, with median yearly pay adjusted to 2024 dollars for each line of work?", "answers": ["B24011"], "split": "held-out"}
+{"goal": "Need to know how many times the census filled in a blank for the year a householder began living in the home.", "answers": ["B99257"], "split": "held-out"}
+{"goal": "Poverty rates for people living alone or with nonrelatives, separated by whether they worked full or part of the year and whether they head a household.", "answers": ["B17009"], "split": "held-out"}
+{"goal": "How many men and women aged 16 to 64 worked full-time all year, counting how many months they put in?", "answers": ["B23022"], "split": "held-out"}
+{"goal": "Puerto Rico folks who moved in the last year, broken down by how much schooling they finished.", "answers": ["B07009PR"], "split": "held-out"}
+{"goal": "Do renters or homeowners drive, bike, or bus to their job?", "answers": ["B08137"], "split": "held-out"}
+{"goal": "Puerto Ricans who moved within the last year, sorted by whether they rented or owned before.", "answers": ["B07413PR"], "split": "held-out"}
+{"goal": "How often did the Census have to guess whether someone was a US national or not?", "answers": ["B99051"], "split": "held-out"}
+{"goal": "Where people in Puerto Rico came from originally, and whether they're below the poverty line.", "answers": ["B06012PR"], "split": "held-out"}
+{"goal": "How much of all household income goes to the poorest fifth versus the richest fifth?", "answers": ["B19082"], "split": "held-out"}
+{"goal": "Where do people live in dorms, nursing homes, or prisons, and what's their schooling level?", "answers": ["B26106"], "split": "held-out"}
+{"goal": "Puerto Rico residents who moved within the past year, broken down by larger city regions.", "answers": ["B07201PR"], "split": "held-out"}
+{"goal": "How many people living alone in poverty, split by gender and age, over fifteen?", "answers": ["B17007"], "split": "held-out"}
+{"goal": "How many Puerto Rico residents moved and whether they rent or own their home.", "answers": ["B07013PR"], "split": "held-out"}
+{"goal": "How often did the bureau have to guess missing answers about commute time to a job site?", "answers": ["B99088"], "split": "held-out"}
+{"goal": "Personal yearly income in Puerto Rico, grouped by where residents originally came from, in 2024 dollars.", "answers": ["B06010PR"], "split": "held-out"}
+{"goal": "Retirement or disability checks households get from government programs over the past year.", "answers": ["B19055"], "split": "held-out"}
+{"goal": "What is the typical yearly income by which US state people came from, in 2024 dollars?", "answers": ["B06011"], "split": "held-out"}
+{"goal": "How often the government had to fill in missing answers about insurance from the armed forces program.", "answers": ["B992708"], "split": "held-out"}
+{"goal": "How many people who identify only as Asian belong to each ancestry group, like Chinese or Filipino?", "answers": ["B02015", "C02015"], "split": "held-out"}
+{"goal": "Where can I see how often the count of sleeping rooms was left blank and then filled in by guessing?", "answers": ["B99258"], "split": "held-out"}
+{"goal": "Show me how many white households got help buying groceries in the past year, by householder race.", "answers": ["B22005"], "split": "held-out"}
+{"goal": "What is the typical age of people staying in dorms, nursing homes, and prisons?", "answers": ["B26102"], "split": "held-out"}
+{"goal": "Where can I check how often the answer about what powers a home's furnace was missing and guessed?", "answers": ["B992511"], "split": "held-out"}
+{"goal": "How often was the year someone arrived in the country left blank and then guessed by officials?", "answers": ["B99052"], "split": "held-out"}
+{"goal": "I need counts of people who worked all year at a steady weekly schedule, sorted by their age group.", "answers": ["B23027"], "split": "held-out"}
+{"goal": "What do government, private company, and self-employed workers typically earn in a year after inflation adjustment?", "answers": ["B24081"], "split": "held-out"}
+{"goal": "How many adults over 30 are raising their grandkids, and for how many years?", "answers": ["B10050"], "split": "held-out"}
+{"goal": "Among families with kids under 18, what ages are the kids, and are mom and dad working or not?", "answers": ["B23008"], "split": "held-out"}
+{"goal": "How many homes with seniors over 65 have just one person, a couple, or several generations under one roof?", "answers": ["B11007"], "split": "held-out"}
+{"goal": "Where did white people living in America originally come from, which countries did they arrive from?", "answers": ["B06004"], "split": "held-out"}
+{"goal": "How complete is the count of people in dorms, prisons, and nursing homes?", "answers": ["B98014"], "split": "held-out"}
+{"goal": "Am I poor? Comparing my yearly earnings against the official poverty guideline for my household", "answers": ["C17002"], "split": "held-out"}
+{"goal": "Men and women by job type with yearly median pay adjusted to 2024 dollars", "answers": ["B24012"], "split": "held-out"}
+{"goal": "How many people work in each area, counted where they commute to their job?", "answers": ["B08604"], "split": "held-out"}
+{"goal": "Are married or single grandmothers and grandfathers raising their grandkids under 18, by their age?", "answers": ["B10057"], "split": "held-out"}
+{"goal": "How many men and women who head their own home dwell solo, by age?", "answers": ["B11010"], "split": "held-out"}
+{"goal": "How many people in dorms, prisons, or shelters, split by male and female and age?", "answers": ["B26101"], "split": "held-out"}
+{"goal": "How often did the census have to fill in missing answers about older relatives raising kids?", "answers": ["B99102"], "split": "held-out"}
+{"goal": "How many renters versus owners of each age group live with more than one person per bedroom in their home?", "answers": ["B25015"], "split": "held-out"}
+{"goal": "Which census tables show how often people skipped the question about whether their household got benefit cards, so the bureau had to guess?", "answers": ["B99221"], "split": "held-out"}
+{"goal": "I want numbers on whether people who have a hard time getting around are working or out of work.", "answers": ["C18120"], "split": "held-out"}
+{"goal": "Need counts of single-person homes versus families, broken down by who is listed as head, spouse, or child.", "answers": ["B09019"], "split": "held-out"}
+{"goal": "Looking for how many men and women aged over sixty came to the country from abroad.", "answers": ["B05013", "B05014"], "split": "held-out"}
+{"goal": "Average yearly pay adjusted to 2024 dollars, split by whether people bike, drive, or take transit, and where their job is located.", "answers": ["B08521"], "split": "held-out"}
+{"goal": "A story about a family getting monthly cash help or grocery benefits, and I want the yearly household totals for that.", "answers": ["B19058"], "split": "held-out"}
+{"goal": "What share of kids, adults, and seniors fell below the poverty line over the last twelve months?", "answers": ["B17020"], "split": "held-out"}
+{"goal": "How much do people in Puerto Rico earn yearly after inflation, split by whether they moved within the last year or stayed put?", "answers": ["B07011PR"], "split": "held-out"}
+{"goal": "What do workers make on average depending on whether they drive, take the bus, bike, or walk to their job?", "answers": ["B08121"], "split": "held-out"}
+{"goal": "What's the typical size of a house in terms of how many living spaces it has?", "answers": ["B25018"], "split": "held-out", "for_people": true}
+{"goal": "Need stats on how many 19 to 25 year olds have coverage from a non-government plan, broken out by gender and whether they're still on a parent's policy.", "answers": ["B27023"], "split": "held-out"}
+{"goal": "I want counts of people by age and sex who struggle to see, even with glasses.", "answers": ["B18103"], "split": "held-out"}
+{"goal": "Show me household makeups like married couples or single parents, and how old the kids under 18 are in each.", "answers": ["B11003", "B09002"], "split": "held-out"}
+{"goal": "What's the median amount homeowners pay each month, comparing people who still owe on their home loan with those who own it outright?", "answers": ["B25088"], "split": "held-out"}
+{"goal": "How many people have government-run coverage like Medicare or Medicaid, compared by whether they worked during the year?", "answers": ["C27014"], "split": "held-out", "for_people": true}
+{"goal": "What's the typical yearly pay for men and women living in dorms, nursing homes, or military barracks?", "answers": ["B26119"], "split": "held-out"}
+{"goal": "How do family incomes line up against how much of their pay goes to mortgage, taxes, and insurance?", "answers": ["B25095"], "split": "held-out"}
+{"goal": "How many dorm residents, nursing home patients, or prisoners got help buying groceries from the government?", "answers": ["B26120"], "split": "held-out"}
+{"goal": "How often were family income answers missing so the government had to guess the share earned?", "answers": ["B99193"], "split": "held-out"}
+{"goal": "How often did the census have to fill in missing answers about whether people rent or own?", "answers": ["B99252"], "split": "held-out"}
+{"goal": "How often were answers about being wed missing for adults fifteen and up, forcing the census to fill them in?", "answers": ["B99125"], "split": "held-out"}
+{"goal": "What's the total money all households brought in from earnings last year, adjusted for 2024 prices?", "answers": ["B19061"], "split": "held-out", "for_people": true}
+{"goal": "I want to compare median pay across different sectors like farming, healthcare, or construction for working adults.", "answers": ["B24031"], "split": "held-out", "for_people": true}
+{"goal": "Do people who own their home outright, have a loan on it, or rent compare to how much their house is worth against their yearly income?", "answers": ["B25100"], "split": "held-out"}
+{"goal": "How often did the Census have to guess or fill in whether people had job-provided coverage because the answer was blank?", "answers": ["B992704"], "split": "held-out"}
+{"goal": "Number of men and women who work for private companies, the government, or themselves, for people aged 16 and older.", "answers": ["B24080"], "split": "held-out"}
+{"goal": "Show me how many people who recently moved here have a college degree, a high school diploma, or less, and whether they relocated.", "answers": ["B07009"], "split": "held-out"}
+{"goal": "Which Mexican, Puerto Rican, or Cuban background breakdown is there for Hispanic people in my area?", "answers": ["B03001"], "split": "held-out"}
+{"goal": "How unevenly is money spread across households in each state, measured on a single score?", "answers": ["B19083"], "split": "held-out"}
+{"goal": "How many homes have running water, a toilet, and a bathtub or shower?", "answers": ["B25048", "B25047"], "split": "held-out"}
+{"goal": "How many Hispanic people identify as white, Black, or another race?", "answers": ["B03002"], "split": "held-out"}
+{"goal": "Did men or women who worked all year fall below the poverty line more often?", "answers": ["B17004"], "split": "held-out"}
+{"goal": "What share of my monthly paycheck goes to rent or mortgage payments?", "answers": ["B25140"], "split": "held-out"}
+{"goal": "People who moved from Puerto Rico last year and how much they earn now, adjusted for inflation.", "answers": ["B07410PR", "B07411PR"], "split": "held-out"}
+{"goal": "Black residents who also belong to Caribbean, Hispanic, or other listed groups, counted for my county.", "answers": ["C02023", "B02023"], "split": "held-out"}
+{"goal": "Typical yearly pay for workers in each field who work every week of the year, adjusted for inflation.", "answers": ["B24041"], "split": "held-out"}
+{"goal": "I want census numbers on whether households own or rent their home, sorted by how many bedrooms and other spaces it has.", "answers": ["B25020"], "split": "held-out"}
+{"goal": "Show me workers by what sector they work in and whether they're employees, self-employed, or unpaid family help.", "answers": ["C24070"], "split": "held-out"}
+{"goal": "What do people pay monthly for an apartment on average, depending on the year the current tenant first signed up?", "answers": ["B25113"], "split": "held-out", "for_people": true}
+{"goal": "Compare owners and renters against the decade their building went up and whether it is a single house or apartment block.", "answers": ["B25127"], "split": "held-out"}
+{"goal": "Count of boys and girls currently attending classes, from preschool through college, public or private, aged three and up.", "answers": ["B14002", "B14003"], "split": "held-out"}
+{"goal": "How many households with a stove and sink versus those missing them, sorted by whether they own or rent.", "answers": ["B25053"], "split": "held-out"}
+{"goal": "How many working adults in the country are employed in each kind of business, split by male and female?", "answers": ["C24030"], "split": "held-out"}
+{"goal": "What is the overall count of college majors people finished with a four-year undergraduate qualification, across all study areas?", "answers": ["B15012"], "split": "held-out"}
+{"goal": "Families with kids under 18, grouped by family setup and how many parents or relatives in the home had jobs last year.", "answers": ["B23009"], "split": "held-out", "for_people": true}
+{"goal": "Counts of men and women who work in each town or township across a dozen northeastern and midwestern states.", "answers": ["B08009"], "split": "held-out"}
+{"goal": "Puerto Rico data: typical age of people who moved within the last year, grouped by where they lived before moving.", "answers": ["B07402PR"], "split": "held-out"}
+{"goal": "Across the United States, how many White people moved within the past year, and where did they live before moving?", "answers": ["B07404"], "split": "held-out"}
+{"goal": "Kids under 18 being raised by grandma or grandpa, and whether mom or dad is home too", "answers": ["B10002"], "split": "held-out"}
+{"goal": "Do families with higher yearly incomes own their homes more often than lower-income households, adjusted for inflation?", "answers": ["B25118"], "split": "held-out"}
+{"goal": "Total yearly earnings of people living in dorms, prisons, or nursing homes, split by men and women", "answers": ["B26218"], "split": "held-out"}
+{"goal": "How much money do people spend every month on their home, like utilities and mortgage payments?", "answers": ["B25104"], "split": "held-out"}
+{"goal": "What share of their yearly income do people who lease their place spend on it?", "answers": ["B25070"], "split": "held-out"}
+{"goal": "How many people were counted in the raw, non-adjusted survey before any weighting?", "answers": ["B98003"], "split": "held-out"}
+{"goal": "Men and women in dorms or prisons, split by where they were born and passport status", "answers": ["B26110"], "split": "held-out"}
+{"goal": "How many men and women work each kind of job, counting only people who work steady all year long, 40 hours a week?", "answers": ["C24020"], "split": "held-out"}
+{"goal": "How many men and women living in dorms, nursing homes, or prisons had paid income last year?", "answers": ["B26217"], "split": "held-out"}
+{"goal": "What's the typical yearly income for households that rent versus those that own their homes, adjusted for inflation to 2024?", "answers": ["B25119"], "split": "held-out"}
+{"goal": "How often did the bureau have to guess whether someone has trouble concentrating or remembering, since they skipped that question?", "answers": ["B99184"], "split": "held-out"}
+{"goal": "What's the typical home price for houses grouped by the decade they were constructed?", "answers": ["B25107"], "split": "held-out"}
+{"goal": "How often did census workers have to fill in blanks for plans people bought on their own, not through a job?", "answers": ["B992705"], "split": "held-out"}
+{"goal": "How often did they have to estimate the monthly amount tenants owed when people left the field blank?", "answers": ["B992516"], "split": "held-out"}
+{"goal": "What share of households have a householder who is White, Black, Asian, or Hispanic?", "answers": ["B25006"], "split": "held-out"}
+{"goal": "How often did the census have to fill in whether a person is male or female because the form was blank?", "answers": ["B99011"], "split": "held-out"}
+{"goal": "How often did they fill in missing answers about veterans getting benefits from the Department of Veterans Affairs?", "answers": ["B992709"], "split": "held-out", "for_people": true}
+{"goal": "Do people own or pay to live in homes, sorted by number of sleeping rooms?", "answers": ["B25042"], "split": "held-out", "for_people": true}
+{"goal": "Which homes have an online connection, and what kinds of plans or service do they pay for?", "answers": ["B28002"], "split": "held-out"}
+{"goal": "How much do people pay each month for apartments with different numbers of sleeping rooms?", "answers": ["B25068"], "split": "held-out"}
+{"goal": "Which kinds of group housing like dorms or shelters, and what schooling did the people there finish?", "answers": ["B26206"], "split": "held-out"}
+{"goal": "How often were missing answers about people who split from a spouse filled in by the Census?", "answers": ["B99122"], "split": "held-out"}
+{"goal": "How do adults 18 and up break down by age, past military service, poverty, and having an impairment?", "answers": ["C21007"], "split": "held-out"}
+{"goal": "How do kids under 18 compare to the poverty line, by whether they or mom and dad were born abroad?", "answers": ["B05010"], "split": "held-out"}
+{"goal": "How many men and women 65 and older worked, and how many months of the year did they work?", "answers": ["B23026"], "split": "held-out"}
+{"goal": "How much do apartments usually cost each month based on how many sleeping rooms they have?", "answers": ["B25031"], "split": "held-out"}
+{"goal": "Did people who moved last year earn more or less money, sorted by income bracket and where they live now in America?", "answers": ["B07010"], "split": "held-out"}
+{"goal": "How many people of each age have a physical or mental condition and are covered by a medical plan or not?", "answers": ["B18135"], "split": "held-out"}
+{"goal": "Do older homeowners or renters live in single houses versus big apartment buildings more often?", "answers": ["B25125"], "split": "held-out"}
+{"goal": "How often did the Census have to guess the year someone arrived, for people from places other than Puerto Rico?", "answers": ["B99052PR"], "split": "held-out"}
+{"goal": "How many households had their yearly earnings filled in by the Census because they never reported them?", "answers": ["B99192"], "split": "held-out"}
+{"goal": "Show me the numbers for households with two partners living together, split by whether they are married or not.", "answers": ["B11009"], "split": "held-out"}
+{"goal": "How many people say they are Native Hawaiian or Pacific Islander, alone or mixed with other backgrounds?", "answers": ["B02012"], "split": "held-out"}
+{"goal": "How many people at each age have private plans, Medicare, Medicaid, or no medical cover at all?", "answers": ["B27010"], "split": "held-out"}
+{"goal": "I want numbers on how many homes have paid web access plans with an ISP.", "answers": ["B28011"], "split": "held-out"}
+{"goal": "Looking for census counts of unmarried partners living together who have kids under 18 at home, broken down by the kids' ages.", "answers": ["B11008"], "split": "held-out"}
+{"goal": "Need data on people in Puerto Rico who moved recently, sorted by how much they personally earned last year in inflation-adjusted dollars.", "answers": ["B07010PR"], "split": "held-out", "for_people": true}
+{"goal": "What is the typical yearly pay for men versus women who worked full or part time, adjusted for inflation, for adults 15 and up?", "answers": ["B19326"], "split": "held-out"}
+{"goal": "What is the usual yearly income for a whole family, adjusted for inflation to 2024 dollars?", "answers": ["B19113"], "split": "held-out"}
+{"goal": "Give me a table of household types like single people or families, cross-referenced with how many apartments are in each building.", "answers": ["B11011"], "split": "held-out"}
+{"goal": "Looking for statistics on how many men and women got their marriage legally ended in the past twelve months, adults 15 and older.", "answers": ["B12503"], "split": "held-out"}
+{"goal": "What do people who moved to a new place in the last year earn compared with people who stayed put?", "answers": ["B07011"], "split": "held-out"}
+{"goal": "How many people living in barracks, shelters, or institutions have military service behind them?", "answers": ["B26207"], "split": "held-out"}
+{"goal": "How much pension and annuity money do households bring in over a year, adjusted for inflation?", "answers": ["B19069"], "split": "held-out"}
+{"goal": "Counts of people who are only white, broken down by Hispanic, Black, Asian, and other groups.", "answers": ["B02022", "C02022"], "split": "held-out"}
+{"goal": "Numbers of people who identify only as Pacific Islander, split by Hispanic, Black, white, and Asian groups.", "answers": ["C02016", "B02016"], "split": "held-out"}
+{"goal": "What is the typical yearly household income for homes run by someone in their 20s versus 70s?", "answers": ["B19049"], "split": "held-out"}
+{"goal": "Which subjects did adults over 25 study as their main college focus, like engineering or nursing?", "answers": ["C15010", "B15011"], "split": "held-out"}
+{"goal": "How many men and women veterans of different ages use VA medical services?", "answers": ["C27009"], "split": "held-out"}
+{"goal": "How many parents with kids under 18 work, split by family type?", "answers": ["B23007"], "split": "held-out"}
+{"goal": "Need the bottom quarter of monthly payments for apartments, in dollars, for my area.", "answers": ["B25138", "B25057"], "split": "held-out"}
+{"goal": "Show me how many people share a home by tenure and age of head of household.", "answers": ["B25116"], "split": "held-out"}
+{"goal": "Ages of adults 18 to 64 who served in the military, and whether they are working.", "answers": ["B21005"], "split": "held-out"}
+{"goal": "Puerto Rico residents who moved last year, sorted by whether they hold American passports or were born abroad.", "answers": ["B07007PR"], "split": "held-out"}
+{"goal": "How many men and women of each age have trouble doing things alone without help?", "answers": ["B18107"], "split": "held-out"}
+{"goal": "Counts of people in dorms, prisons, or nursing homes, broken down by what they do for work.", "answers": ["B26215"], "split": "held-out"}
+{"goal": "How often the Census filled in missing answers about when someone served in the armed forces.", "answers": ["B99212"], "split": "held-out"}
+{"goal": "How many White people have a medical plan or lack one, by age?", "answers": ["C27001"], "split": "held-out", "for_people": true}
+{"goal": "Which specific job titles do working men aged sixteen and older hold most often?", "answers": ["B24115"], "split": "held-out"}
+{"goal": "What's the high-end monthly amount for apartments, the price that the most expensive quarter of tenants pay?", "answers": ["B25059"], "split": "held-out"}
+{"goal": "Counts of people age three and up who are in classes now, sorted by grade or college program.", "answers": ["B14007", "B14002"], "split": "held-out"}
+{"goal": "How many houses, apartments, and mobile homes are there, and how many are lived in versus empty?", "answers": ["B25136"], "split": "held-out"}
+{"goal": "What is typical yearly pay after inflation, compared by sex and by whether someone has a health-related limitation?", "answers": ["B18140"], "split": "held-out"}
+{"goal": "How many households have kids under eighteen, and are they married couples, single parents, or people living alone?", "answers": ["B11005"], "split": "held-out"}
+{"goal": "Looking for counts of people who changed addresses last year, split by whether they moved between counties or states.", "answers": ["B07203", "B07201", "B07204"], "split": "held-out"}
+{"goal": "Want a count of how many monthly payment answers were blank and got filled in by the Census folks.", "answers": ["B992515"], "split": "held-out"}
+{"goal": "How often did the census have to guess people's answers about medical coverage because they skipped that question?", "answers": ["B992702", "B992706", "B992707"], "split": "held-out", "for_people": true}
+{"goal": "How many missing answers about homes did the census have to fill in across all the questions?", "answers": ["B98032"], "split": "held-out"}
+{"goal": "Do people who own their home compare with those who pay to live somewhere on things like mortgage payments or repairs?", "answers": ["B25123"], "split": "held-out"}
+{"goal": "How many households got government help buying groceries last year, split by whether they were struggling to get by?", "answers": ["B22003"], "split": "held-out"}
+{"goal": "How often did the census have to guess how household members are connected to each other because the answer was missing?", "answers": ["B99092"], "split": "held-out"}
+{"goal": "How many white men and women aged 16 and up were working, looking for work, or not in the labor force, by age?", "answers": ["C23002"], "split": "held-out"}
+{"goal": "Total yearly earnings and money received last year for people living in dorms, prisons, nursing homes, or shelters.", "answers": ["B26216"], "split": "held-out"}
+{"goal": "How many people in Puerto Rico who came from other countries were originally from which place?", "answers": ["B05006PR"], "split": "held-out"}
+{"goal": "How many white people in Puerto Rico moved house, compared with where they lived a year back?", "answers": ["B07404PR"], "split": "held-out"}
+{"goal": "I need counts of men and women over 15, split by age and whether they're single, divorced, or widowed.", "answers": ["B12002"], "split": "held-out"}
+{"goal": "How do people of different ages get to their jobs, like driving, bus, or walking?", "answers": ["B08101"], "split": "held-out"}
+{"goal": "How many moms aged 15 to 50 had a baby last year and was a husband or boyfriend in the home?", "answers": ["B13004"], "split": "held-out"}
+{"goal": "Show me how many people in big city regions across America moved in the last year, versus staying put.", "answers": ["B07201"], "split": "held-out", "for_people": true}
+{"goal": "Are families with kids more likely to own their home or rent it?", "answers": ["B25012"], "split": "held-out"}
+{"goal": "How often did the census fill in missing school level for adults 25 and older?", "answers": ["B99151"], "split": "held-out"}
+{"goal": "How many kids under 18 live in homes getting government benefits, broken down by household type?", "answers": ["B09010"], "split": "held-out"}
+{"goal": "How many poor families are couples or single parents, and did the head or their partner work?", "answers": ["B17016"], "split": "held-out"}
+{"goal": "I need census numbers on where people were delivered, broken down by how old they are, for the whole country.", "answers": ["B06001"], "split": "held-out"}
+{"goal": "Looking for data on who has medical cover through a plan or government program, split by age and by how far they studied in school.", "answers": ["B27019"], "split": "held-out"}
+{"goal": "What's the typical yearly pay for men versus women who actually earned money last year, adjusted for inflation to 2024 dollars?", "answers": ["B20002", "B20017"], "split": "held-out"}
+{"goal": "How many working adults live together in a home compared to how many cars or trucks the household owns?", "answers": ["B08203"], "split": "held-out"}
+{"goal": "Show me the breakdown of men and women who came from another country, and the year they moved to America.", "answers": ["B05008"], "split": "held-out", "for_people": true}
+{"goal": "Need counts of people living in dorms, prisons, nursing homes, and similar shared housing, by whether they moved in the past year.", "answers": ["B26209"], "split": "held-out", "for_people": true}
+{"goal": "Looking for data on whether homeowners still owe on their loan or own outright, grouped by what share of their yearly income goes to their home payments.", "answers": ["B25101", "B25091"], "split": "held-out"}
+{"goal": "What is the total time workers spend commuting, grouped by whether they drive, take the bus, bike, or walk to work?", "answers": ["B08136", "B08536"], "split": "held-out"}
+{"goal": "How many people who are only Asian are Chinese, Indian, Filipino, or from other backgrounds, in each area?", "answers": ["C02015", "B02015"], "split": "held-out"}
+{"goal": "Which way do people get to their job, broken down by where they work in each state and smaller areas?", "answers": ["B08130"], "split": "held-out"}
+{"goal": "What's the typical yearly paycheck for people working a steady 40-hour week all year, adjusted for inflation in 2024?", "answers": ["B20018"], "split": "held-out"}
+{"goal": "How much is a typical middle-priced house worth in dollars, the figure right in the middle?", "answers": ["B25077"], "split": "held-out"}
+{"goal": "How many people live together under one roof compared with how many of them have jobs?", "answers": ["B08202"], "split": "held-out"}
+{"goal": "How schooling and job status compare for grown adults who use Spanish or other tongues in their house?", "answers": ["B16010"], "split": "held-out"}
+{"goal": "Are kids and young adults still in school, and do they have a laptop or desktop with paid online service?", "answers": ["B28012"], "split": "held-out", "for_people": true}
+{"goal": "How often were missing answers about tongue fluency filled in for people five and older?", "answers": ["B99163"], "split": "held-out"}
+{"goal": "How many men and women have wed one time, twice, or more, and what's their current relationship status?", "answers": ["B12505"], "split": "held-out"}
+{"goal": "How much of my paycheck goes to the landlord each month, and how do households at different incomes compare?", "answers": ["B25074"], "split": "held-out"}
+{"goal": "How long have folks who own or pay to stay been at their current address?", "answers": ["B25038"], "split": "held-out"}
+{"goal": "How much do families take in per year based on how many members work?", "answers": ["B19129"], "split": "held-out"}
+{"goal": "How do people who own versus pay for their place differ by household headcount and building type?", "answers": ["B25124"], "split": "held-out"}
+{"goal": "How many folks in barracks, care facilities, or dorms use another tongue and how well they handle our main tongue?", "answers": ["B26213"], "split": "held-out"}
+{"goal": "Among older folks, do those with a spouse or those alone own more often than they pay to stay?", "answers": ["B25011"], "split": "held-out"}
+{"goal": "How many answers about commuting were missing and the government had to fill them in?", "answers": ["B99082", "B99084"], "split": "held-out"}
+{"goal": "Do adults aged 20 to 64 with health limits who have a paying job still fall into poverty?", "answers": ["B23024"], "split": "held-out"}
+{"goal": "What do people in each type of job earn over a year if they work every week, all hours?", "answers": ["B24021", "B24121"], "split": "held-out"}
+{"goal": "Show me whether men or women work for companies, government, or themselves among steady all-year workers.", "answers": ["B24090"], "split": "held-out"}
+{"goal": "Do husband and wife households with kids under 18 usually have both working or just one?", "answers": ["B23010"], "split": "held-out"}
+{"goal": "How many people in the US were born overseas, and how many have US papers?", "answers": ["B05001"], "split": "held-out"}
+{"goal": "What is the total amount of money tenants pay monthly across all the flats in my town?", "answers": ["B25065"], "split": "held-out"}
+{"goal": "Where did the government have to guess which sector people worked in, among those who worked all year?", "answers": ["B99244"], "split": "held-out"}
+{"goal": "Among Native Hawaiian or Pacific Islander people, how many also check other boxes like Asian or White?", "answers": ["B02019"], "split": "held-out"}
+{"goal": "How many men and women drove a pickup, sedan, or minivan to get to their job?", "answers": ["B08015"], "split": "held-out"}
+{"goal": "Does my monthly apartment payment cover water, electricity, and gas bills too?", "answers": ["B25069"], "split": "held-out"}
+{"goal": "How often did the census have to fill in people's income figures because they never answered that question?", "answers": ["B99191"], "split": "held-out"}
+{"goal": "How many sleeping rooms do most homes and apartments have, sorted by type of dwelling?", "answers": ["B25041"], "split": "held-out", "for_people": true}
+{"goal": "What is the typical household income when two or three family members bring home paychecks?", "answers": ["B19121"], "split": "held-out"}
+{"goal": "How many people say they are Hispanic or Latino, and how often did the census have to guess those answers?", "answers": ["B99031"], "split": "held-out"}
+{"goal": "Where do people in small city regions outside the big metros drive to for their jobs?", "answers": ["B08017"], "split": "held-out"}
+{"goal": "I want a list of the specific job titles that people working steady year-long schedules actually have.", "answers": ["B24124"], "split": "held-out"}
+{"goal": "What's the combined amount people spend each month on their house, comparing those still paying a loan with those who paid it off?", "answers": ["B25089"], "split": "held-out"}
+{"goal": "Among poor families, how many get disability payments for low income or retirement checks, broken down by household makeup?", "answers": ["B17015"], "split": "held-out"}
+{"goal": "What income number sits at the 25th percentile point, where three quarters of earners make more?", "answers": ["B25076"], "split": "held-out"}
+{"goal": "What do workers in each line of work typically make per year when they keep a steady schedule all twelve months?", "answers": ["B24121"], "split": "held-out"}
+{"goal": "Where do I find counts of people by birthplace in Puerto Rico, broken down by whether they were born there or abroad?", "answers": ["B05012PR"], "split": "held-out"}
+{"goal": "How many bedrooms and other spaces do houses in my neighborhood have on average?", "answers": ["B25017"], "split": "held-out"}
+{"goal": "Poverty rates for households raising young kids, split by whether it's a married couple or single parent and the kids' ages.", "answers": ["B17010"], "split": "held-out"}
+{"goal": "How many homeowners still owe money on their house, grouped by how much the house is worth in dollars?", "answers": ["B25097"], "split": "held-out"}
+{"goal": "How often did the government have to guess whether a person got health insurance or assistance because the form was left blank?", "answers": ["B992707"], "split": "held-out"}
+{"goal": "Numbers of people in Puerto Rico who moved within the last year, split by whether they moved within a city-sized region.", "answers": ["B07203PR"], "split": "held-out"}
+{"goal": "How often did workers' job category go unrecorded on forms so the government had to estimate it?", "answers": ["B99246"], "split": "held-out"}
+{"goal": "Looking for data on former troops who receive a VA percentage for injuries sustained while serving.", "answers": ["B21100"], "split": "held-out"}
+{"goal": "I want numbers on how commuters get to work, like driving or biking, cross-tabulated by their arrival hour.", "answers": ["B08532"], "split": "held-out"}
+{"goal": "Show how many people in each age group have a long-lasting health condition and fall below the poverty line.", "answers": ["C18130"], "split": "held-out"}
+{"goal": "Looking for a breakdown of white-only adults over 18 by sex, age, and whether they have ever served in uniform.", "answers": ["C21001"], "split": "held-out"}
+{"goal": "Which kinds of people relocate more often within the country, the single, the wed, or the divorced, based on where they lived last year?", "answers": ["B07408"], "split": "held-out"}
+{"goal": "Looking for poverty rates among elderly folks who are raising their young grandkids, broken down by how old those caregivers are.", "answers": ["B10059"], "split": "held-out"}
+{"goal": "What is the typical number of people sharing one dwelling unit for people who rent compared to people who own their place?", "answers": ["B25010"], "split": "held-out"}
+{"goal": "How often did the census guess at missing answers about what kind of employer people worked for?", "answers": ["B99243"], "split": "held-out"}
+{"goal": "How often did the census have to fill in missing answers about someone's race?", "answers": ["B99021"], "split": "held-out"}
+{"goal": "Show me how family incomes compare to the poverty line, grouped by family type and kids' ages.", "answers": ["B17022"], "split": "held-out"}
+{"goal": "What portion of families earn too little to be above the poverty line this year?", "answers": ["B17026"], "split": "held-out"}
+{"goal": "Which homes use a non-native tongue, and does anyone inside struggle to talk in it?", "answers": ["C16002", "B16002"], "split": "held-out"}
+{"goal": "How often did the census fill in blank answers about the number of spaces in each home?", "answers": ["B99254"], "split": "held-out"}
+{"goal": "Show me how many people have or lack medical plans, sorted by whether they dwell alone or with others.", "answers": ["C27021"], "split": "held-out", "for_people": true}
+{"goal": "What do men and women who work every week of the year earn on average, by employer type?", "answers": ["B24092"], "split": "held-out", "for_people": true}
+{"goal": "How many people without a home machine have jobs or are hunting, and what web access they have?", "answers": ["B28007"], "split": "held-out"}
+{"goal": "Which travel modes do older and younger commuters use to reach their jobs in each area?", "answers": ["B08501"], "split": "held-out"}
+{"goal": "What's the total monthly money all the landlords in my area bring in from their tenants?", "answers": ["B25060"], "split": "held-out"}
+{"goal": "How many people in my county drive, bike, or take the bus to work, and how long is each trip?", "answers": ["B08534", "B08134"], "split": "held-out", "for_people": true}
+{"goal": "How often did the Census have to guess or fill in missing answers about whether people struggle to wash or dress themselves?", "answers": ["B99186"], "split": "held-out"}
+{"goal": "Need counts of homeowner payment figures for mortgage, insurance, and taxes that the Census filled in because they were absent.", "answers": ["B992523"], "split": "held-out", "for_people": true}
+{"goal": "What's the typical yearly earnings of a household in the US, with figures corrected for price changes?", "answers": ["B19001"], "split": "held-out"}
+{"goal": "How much do folks with a house loan spend annually on coverage versus owners with no loan?", "answers": ["B25141"], "split": "held-out"}
+{"goal": "Men's and women's median earnings by job, for people working every week of the year at standard hours.", "answers": ["B24022"], "split": "held-out"}
+{"goal": "How often were answers about whether food came with the monthly tenancy price missing and filled in?", "answers": ["B992514"], "split": "held-out"}
+{"goal": "How many people in dorms, shelters, or barracks use another tongue and how fluently they talk the local one?", "answers": ["B26113"], "split": "held-out"}
+{"goal": "How many males and females at each age have trouble catching what people say?", "answers": ["B18102"], "split": "held-out"}
+{"goal": "How many mothers aged 15 to 50 had a baby last year, by relationship status and schooling level?", "answers": ["B13014"], "split": "held-out"}
+{"goal": "Hispanic or Latino people aged five and up: which tongue do they use daily, and how well do they manage?", "answers": ["B16006"], "split": "held-out"}
+{"goal": "What do men and women who sleep alone in their own place typically earn each year, by age?", "answers": ["B19215"], "split": "held-out"}
+{"goal": "Yearly total tenants pay, split by whether the landlord throws food into the price.", "answers": ["B25067"], "split": "held-out"}
+{"goal": "How do people get to their jobs, by car, bus, walking or biking, grouped by the kind of business?", "answers": ["B08526", "B08126"], "split": "held-out"}
+{"goal": "How many houses lack indoor pipes or a working bathroom, and how crowded are they, owners versus tenants?", "answers": ["B25016"], "split": "held-out"}
+{"goal": "For Puerto Rico, how many people came from the mainland versus the island, and how well do they manage the mainland tongue?", "answers": ["B06007PR"], "split": "held-out"}
+{"goal": "Show me how many folks from different origins use each tongue daily and how well they can converse in the main one.", "answers": ["B16005"], "split": "held-out"}
+{"goal": "What's the yearly money tenants pay for each type of building, like duplexes versus big apartment complexes?", "answers": ["B25066"], "split": "held-out"}
+{"goal": "I need counts of men and women who work a steady non-seasonal job all year, broken out by what field they're in.", "answers": ["C24040"], "split": "held-out"}
+{"goal": "How many white residents drive, take transit, or walk to where they work, by city area?", "answers": ["B08505"], "split": "held-out", "for_people": true}
+{"goal": "Show commuters who drive solo or share a ride, split by how many cars each home has.", "answers": ["B08541", "B08141"], "split": "held-out"}
+{"goal": "How many people live in homes they own versus homes they lease, counting everyone under one roof?", "answers": ["B25008"], "split": "held-out"}
+{"goal": "Count women between 20 and 64 with little ones under 18 at home, grouped by the kids' ages and whether the mom works outside the home.", "answers": ["B23003"], "split": "held-out"}
+{"goal": "Do folks who changed cities last year make more money than those who stayed put? Use 2024 dollar figures.", "answers": ["B07411"], "split": "held-out"}
+{"goal": "How much do people who work the whole year every week earn in a year, by company, government, or self-employed?", "answers": ["B24091", "B24092"], "split": "held-out"}
+{"goal": "Show me how many people came from abroad, what non-US tongue they use daily, and how well they communicate.", "answers": ["B06007", "B16005"], "split": "held-out"}
+{"goal": "How do folks using a non-US tongue daily get to work: car, bus, walking, and how well they communicate?", "answers": ["B08113"], "split": "held-out"}
+{"goal": "How often did the census fill in missing answers about whether people have house loans and their payments?", "answers": ["B992522"], "split": "held-out"}
+{"goal": "How many mothers aged 16 to 50 had a baby last year, sorted by whether married and employed?", "answers": ["B13012"], "split": "held-out"}
+{"goal": "How many people over five use a non-US tongue daily, sorted by age and how well they communicate?", "answers": ["B16004"], "split": "held-out"}
+{"goal": "Which households raise young kids, and are they mostly two parents or a single mom or dad?", "answers": ["B11004"], "split": "held-out"}
+{"goal": "How often did the government have to guess at someone's job type because the form left it blank, for people working a steady year-long schedule?", "answers": ["B99245"], "split": "held-out"}
+{"goal": "How often did the government have to fill in missing answers about which tongue people use at home?", "answers": ["B99161", "B99162"], "split": "held-out"}
+{"goal": "Counting families where a parent lives with younger kids versus other living arrangements, please.", "answers": ["B11013"], "split": "held-out"}
+{"goal": "Among kids under 18 in family homes, how many live with grandparents or aunts rather than their parents?", "answers": ["B09005"], "split": "held-out"}
+{"goal": "Compare yearly earnings of men and women in each sector, for people who worked forty hour weeks all year.", "answers": ["B24042"], "split": "held-out"}
+{"goal": "Did poor people in Puerto Rico move somewhere else last year, versus people who weren't poor?", "answers": ["B07412PR"], "split": "held-out"}
+{"goal": "How many seniors raise their grandkids under 18, and is the kids' mom or dad home too, by caregiver age?", "answers": ["B10051"], "split": "held-out"}
+{"goal": "How many people in Puerto Rico were born on the island versus abroad, and who holds a US passport?", "answers": ["B05001PR"], "split": "held-out"}
+{"goal": "How much did households combined get last year from government retirement checks, in 2024 inflation-adjusted dollars?", "answers": ["B19065"], "split": "held-out"}
+{"goal": "Counts of boys and girls aged 3 and up attending nursery, college, or high-level classes, by age?", "answers": ["B14003"], "split": "held-out"}
+{"goal": "What's the middle monthly amount people pay to live in their apartment, in dollars?", "answers": ["B25064", "B25058"], "split": "held-out"}
+{"goal": "Do men or women who worked last year earn more typically, with inflation removed, ages 16 and up?", "answers": ["B20017"], "split": "held-out", "for_people": true}
+{"goal": "How many people in barracks, prisons, or nursing homes have served in the armed forces?", "answers": ["B26107"], "split": "held-out"}
+{"goal": "Total yearly income of two-parent households with kids under 18, adjusted for inflation.", "answers": ["B19128"], "split": "held-out"}
+{"goal": "How does yearly household income differ for single-mom or married-couple homes with minors under 18?", "answers": ["B19131"], "split": "held-out"}
+{"goal": "How many people in poverty by age group, sorted by the tongue they use daily, five and older?", "answers": ["B16009"], "split": "held-out"}
+{"goal": "How many folks moved last year, broken down by state, town and city?", "answers": ["B07204"], "split": "held-out"}
+{"goal": "How many mothers aged 15 to 50 delivered a baby last year, by whether they were poor and single?", "answers": ["B13010"], "split": "held-out", "for_people": true}
+{"goal": "How many males and females are in each age group in my town?", "answers": ["B01001"], "split": "held-out"}
+{"goal": "How often did the survey fill in missing answers by guessing, across all data?", "answers": ["B98031"], "split": "held-out"}
+{"goal": "I need census numbers splitting people by White, Black, Asian, or Hispanic background.", "answers": ["B02001"], "split": "held-out"}
+{"goal": "Typical income for households where older relatives raise their grandkids, and whether a mom or dad is around.", "answers": ["B10010"], "split": "held-out", "for_people": true}
+{"goal": "Where do college students and other people living in dorms or group housing get counted in the census by type of building?", "answers": ["B26205"], "split": "held-out"}
+{"goal": "I need the breakdown of what kinds of jobs working adults hold, sorted by the sector they work in, for employed people 16 and older.", "answers": ["C24050"], "split": "held-out"}
+{"goal": "What is the total yearly money earned by everyone in a area over the last twelve months, adjusted to 2024 dollars?", "answers": ["B19313"], "split": "held-out"}
+{"goal": "How old are typical men and women who were born in the country versus immigrants who became citizens or never did, by sex?", "answers": ["B05004"], "split": "held-out", "for_people": true}

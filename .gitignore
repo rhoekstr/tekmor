@@ -1,0 +1,24 @@
+# Private code from another project, kept locally only. Never commit it: history would outlive a later delete.
+reference/
+
+# Downloaded catalogs and cached model replies
+data/
+.cache/
+
+.env
+.DS_Store
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+target/
+results/
+
+# What paid calls have cost so far. Deleting it would reset the spending cap.
+spend.sqlite
+
+# Sheets for reading goals by hand. They show held-out goals.
+review/
