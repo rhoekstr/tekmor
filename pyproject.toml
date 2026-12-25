@@ -10,9 +10,27 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "Robert Hoekstra" }]
+authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
 maintainers = [{ name = "Awry Labs" }]
+keywords = ["menu", "navigation", "search", "discovery", "categories", "embeddings", "llm"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Software Development :: User Interfaces",
+    "Typing :: Typed",
+]
 dependencies = ["numpy>=1.26"]
+
+[project.urls]
+Homepage = "https://github.com/rhoekstr/tekmor"
+Documentation = "https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md"
+Issues = "https://github.com/rhoekstr/tekmor/issues"
+"Awry Labs" = "https://awrylabs.com"
 
 [project.optional-dependencies]
 embed = ["model2vec>=0.6"]
