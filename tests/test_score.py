@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import pytest
 
 import tekmor
+from tekmor.lab.people import COST, MAX_MOVES
 from tekmor.menu import Category
 from tekmor_bench import score, score_discovery, score_places
 from tekmor_bench.contexts import KINDS, Context, Want
-from tekmor_bench.finders import COST, MAX_MOVES
 from tekmor_bench.goals import Goal
 from tekmor_bench.score import compare, needs_of
 from tekmor_bench.score_places import saving

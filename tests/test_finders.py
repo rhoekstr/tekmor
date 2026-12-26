@@ -4,8 +4,8 @@ import pytest
 
 from tekmor.errors import RefusalError, TooLongError
 from tekmor.items import Entry
+from tekmor.lab.people import COST, MAX_MOVES, ModelFinder, find
 from tekmor.menu import Category
-from tekmor_bench.finders import COST, MAX_MOVES, ModelFinder, find
 from toys import entry
 
 FRUIT = Category("fruit", "Fruit", (entry("apple"), entry("pear"), entry("fig")))

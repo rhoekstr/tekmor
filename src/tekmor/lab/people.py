@@ -12,8 +12,7 @@ from tekmor.effort import EffortModel
 from tekmor.errors import UnusableReplyError
 from tekmor.items import Entry
 from tekmor.menu import Category, Option
-from tekmor.models import Schema
-from tekmor_bench.models import Model
+from tekmor.models import LanguageModel, Schema
 
 COST = EffortModel()
 MAX_MOVES = 15
@@ -195,7 +194,7 @@ class ModelFinder:
     }
     CHUNK = 60
 
-    def __init__(self, model: Model):
+    def __init__(self, model: LanguageModel):
         self._model = model
         # Without a fixed form, Claude sometimes explains its pick, and explanations hold numbers too.
         self._shape = self.SHAPE if model.name.startswith("claude") else None

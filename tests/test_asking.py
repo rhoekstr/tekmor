@@ -49,13 +49,15 @@ def test_nothing_to_ask_asks_nothing():
 
 def test_a_model_never_gets_more_questions_at_once_than_it_may():
     lock, now, most = threading.Lock(), 0, 0
+    three = threading.Barrier(3, timeout=10)
 
     def complete(system, prompt, shape):
         nonlocal now, most
         with lock:
             now += 1
             most = max(most, now)
-        time.sleep(0.005)
+        three.wait()  # Nobody goes on until three are here, so a slow machine changes nothing.
+        time.sleep(0.005)  # Long enough for one too many to be seen.
         with lock:
             now -= 1
         return "{}"

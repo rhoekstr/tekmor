@@ -7,7 +7,7 @@ from tekmor.describe import Describer
 from tekmor.errors import RefusalError
 from tekmor.glossary import Glossary, explained
 from tekmor.language import ENGLISH
-from toys import entry
+from toys import embedder, entry
 
 YARNS = [entry(str(n), f"Worsted {color} {n}") for n, color in enumerate(["red", "blue"] * 6)]
 THICK = "How thick the yarn is."
@@ -71,9 +71,9 @@ def test_every_question_about_a_thing_explains_its_words():
 def test_the_words_are_saved_with_the_menu(tmp_path):
     items = [tekmor.Item(str(n), f"Worsted yarn {n}") for n in range(4)]
     path = tmp_path / "menu.json"
-    tekmor.fit(items).save(path)
+    tekmor.fit(items, embedder=embedder()).save(path)
     body = json.loads(path.read_text())
     body["described"] = {"levels": [], "words": {"worst": THICK}, "by_id": {}}
     path.write_text(json.dumps(body))
-    tekmor.Menu.load(path).save(path)
+    tekmor.Menu.load(path, embedder=embedder()).save(path)
     assert json.loads(path.read_text())["described"]["words"] == {"worst": THICK}

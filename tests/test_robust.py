@@ -12,8 +12,7 @@ from tekmor.asking import ask
 from tekmor.errors import GarbledReplyError
 from tekmor.shapes import TEXT, parts
 from tekmor.titles import ExampleTitler
-from tekmor.visits import Visit as OneVisit
-from tekmor.words import typed, whole
+from tekmor.words import whole
 from toys import books, embed, embedder, entry
 
 HALF = "whales \ud83d"
@@ -67,7 +66,7 @@ def test_a_visit_that_cannot_be_kept_leaves_no_trace(library, tmp_path):
     with pytest.raises(TypeError, match="Only a Visit"):
         library.record({"found": "b1", "context": "sea"})
     assert library.visits == ()
-    assert OneVisit(iter(["a", "b"]), "b1").chosen == ("a", "b")
+    assert Visit(iter(["a", "b"]), "b1").chosen == ("a", "b")
     library.save(tmp_path / "m.json")
 
 
@@ -300,8 +299,3 @@ def test_a_file_that_python_cannot_read_is_no_menu(tmp_path, text):
     path.write_text(text)
     with pytest.raises(SavedMenuError):
         tekmor.Menu.load(path, embedder=embedder())
-
-
-def test_typed_text():
-    assert typed(None) == ""
-    assert typed("a") == "a"

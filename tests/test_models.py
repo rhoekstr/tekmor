@@ -37,7 +37,8 @@ def server(monkeypatch):
             pass
 
     web = HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=web.serve_forever, daemon=True).start()
+    # Checks often whether to stop, or each test would wait half a second for it.
+    threading.Thread(target=web.serve_forever, args=(0.01,), daemon=True).start()
     yield SimpleNamespace(url=f"http://127.0.0.1:{web.server_port}/v1", replies=replies, seen=seen)
     web.shutdown()
     web.server_close()

@@ -1,4 +1,8 @@
-"""Compare typing and retyping short searches with following a menu."""
+"""Compare typing and retyping short searches with following a menu.
+
+The simulated people are played by Claude, so this can spend money, up to the project's cap.
+--luck-only asks no one.
+"""
 
 from __future__ import annotations
 
@@ -8,17 +12,17 @@ import random
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from pathlib import Path
 from statistics import fmean
 
 import tekmor
+from tekmor.lab.people import ModelFinder
 from tekmor.menu import Category
 from tekmor_bench.catalogs import LOADERS, SAMPLE_SEED
 from tekmor_bench.embedders import menu_embedder
-from tekmor_bench.finders import ModelFinder
 from tekmor_bench.goals import Goal, load_goals
 from tekmor_bench.ready import KINDS, MENUS, MENUS_HELP, builders, people, saved_menu
 from tekmor_bench.redraws import Redraws, likely_range
+from tekmor_bench.rows import RESULTS
 from tekmor_bench.searches import Need, load_searches
 from tekmor_bench.typist import Typist
 from tekmor_bench.walks import Search, Try, Walk, menu_walk, screen_walk, search_walk
@@ -165,7 +169,7 @@ def main() -> None:
     parser.add_argument(
         "--goals", action="store_true", help="type whole goals, which avoid the words in the name"
     )
-    parser.add_argument("--sample", type=int, default=90)
+    parser.add_argument("--sample", type=int, default=90, help="how many people to send")
     parser.add_argument(
         "--browse", type=int, default=90, help="how many also browse without typing"
     )
@@ -195,8 +199,8 @@ def main() -> None:
         report(scored, [chosen[n].person for n in kept])
         kind = "goals" if args.goals else "searches"
         ending = "-held-out" if args.held_out else ""
-        Path("results").mkdir(exist_ok=True)
-        Path(f"results/{name}-{kind}{ending}.json").write_text(
+        RESULTS.mkdir(exist_ok=True)
+        (RESULTS / f"{name}-{kind}{ending}.json").write_text(
             json.dumps({k: [asdict(w) for w in v] for k, v in scored.items()}, indent=1)
         )
 

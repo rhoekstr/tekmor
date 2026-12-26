@@ -1,4 +1,7 @@
-"""Score where a menu opens for a context, against search and a plain language model."""
+"""Score where a menu opens for a context, against search and a plain language model.
+
+This asks Claude, even without --walk, so it can spend money, up to the project's cap.
+"""
 
 from __future__ import annotations
 
@@ -7,12 +10,12 @@ import json
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from pathlib import Path
 from statistics import fmean
 from typing import Any, ClassVar
 
 import tekmor
 from tekmor.errors import ModelError
+from tekmor.lab.people import ModelFinder, Visit, find
 from tekmor.menu import ROOT, Category, Option
 from tekmor.reader import Reader, outline
 from tekmor.recommend import Recommender
@@ -20,14 +23,14 @@ from tekmor_bench.asker import NUMBERS, named
 from tekmor_bench.catalogs import LOADERS
 from tekmor_bench.contexts import KINDS, Context, Want, load_contexts
 from tekmor_bench.embedders import menu_embedder
-from tekmor_bench.finders import ModelFinder, Visit, find
 from tekmor_bench.models import Model
 from tekmor_bench.ready import MENUS, MENUS_HELP, REPEATS, builders, people, saved_menu
 from tekmor_bench.redraws import Redraws, likely_range
+from tekmor_bench.rows import RESULTS
 
 LINES = 20
-RESULTS = Path("results")
 OURS = "tekmor"
+WAYS = ("search", "search, model", "plain model", "tekmor, alone", "screen", OURS)
 
 Case = tuple[Context, Want, dict[str, Category]]
 """One thing a person may want, and the start screens for their context."""
@@ -84,14 +87,15 @@ class Starts:
     def of(self, context: Context) -> dict[str, Category]:
         layers = dict(context.layers)
         guessed = self._placer.closest(self._engine.chances(layers, seconds=None), LINES)
-        return {
-            "search": Category("s", "S", self._menu.search(" ".join(layers.values()), LINES)),
-            "search, model": Category("s", "S", guessed),
-            "plain model": self._plain.place(context),
-            "tekmor, alone": self._menu.place(layers).menu,
-            "screen": Category("s", "S", self._menu.screen(layers).options),
-            OURS: self._engine.place(layers, seconds=None).menu,
-        }
+        screens = (
+            Category("s", "S", self._menu.search(" ".join(layers.values()), LINES)),
+            Category("s", "S", guessed),
+            self._plain.place(context),
+            self._menu.place(layers).menu,
+            Category("s", "S", self._menu.screen(layers).options),
+            self._engine.place(layers, seconds=None).menu,
+        )
+        return dict(zip(WAYS, screens, strict=True))
 
 
 def reach(menu: Category, want: Want) -> tuple[bool, bool]:
@@ -167,7 +171,9 @@ def main() -> None:
     parser.add_argument(
         "--walk", action="store_true", help="also send simulated people through them"
     )
-    parser.add_argument("--only", nargs="*", help="score only these ways, such as search tekmor")
+    parser.add_argument(
+        "--only", nargs="+", choices=WAYS, default=WAYS, help="score only these ways"
+    )
     parser.add_argument("--menus", default=MENUS, help=MENUS_HELP)
     parser.add_argument("--held-out", action="store_true", help="only for a numbered version")
     args = parser.parse_args()
@@ -181,11 +187,10 @@ def main() -> None:
         with ThreadPoolExecutor(8) as pool:
             placed = list(pool.map(starts.of, contexts))
         cases = [(c, w, menus) for c, menus in zip(contexts, placed, strict=True) for w in c.wants]
-        keys = args.only or list(placed[0])
         print(f"\n{name}: {len(contexts)} contexts, {len(cases)} wants. Shown / within one branch")
-        report_reach(cases, keys)
+        report_reach(cases, args.only)
         if args.walk:
-            walk(name, split, cases, keys)
+            walk(name, split, cases, args.only)
 
 
 if __name__ == "__main__":

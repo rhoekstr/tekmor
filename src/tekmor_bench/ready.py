@@ -34,28 +34,28 @@ def people() -> CachedModel:
     return kept_claude(Path(".cache/people.sqlite"), max_tokens=200, thinks=False)
 
 
-def items(catalog: Catalog) -> list[tekmor.Item]:
-    made = []
-    for entry in catalog.entries:
-        fields = {name: values[entry.id] for name, values in catalog.fields.items()}
-        if entry.hint:
-            fields["hint"] = entry.hint
-        if entry.category:
-            fields["category"] = entry.category
-        made.append(tekmor.Item(entry.id, entry.text, entry.name, fields))
-    return made
-
-
 def fitted(catalog: Catalog, *, repeats: bool) -> tekmor.Menu:
     writer, planner = builders()
     return tekmor.fit(
-        items(catalog),
+        catalog.items,
         llm=writer,
         planner=planner,
         embedder=menu_embedder(),
         multiple_homes=repeats,
         workers=32,
     )
+
+
+def menu_paths(
+    parser: argparse.ArgumentParser, option: str, pattern: str, names: Sequence[str]
+) -> dict[tuple[str, str], Path]:
+    """Where each menu is saved. Stops before any money is spent when two would share a file."""
+    paths = {
+        (name, kind): Path(pattern.format(name=name, kind=kind)) for name in names for kind in KINDS
+    }
+    if len(set(paths.values())) < len(paths):
+        parser.error(f"{option} needs {{name}} and {{kind}}, or one menu would overwrite another")
+    return paths
 
 
 def saved_menu(
@@ -78,9 +78,7 @@ def main(arguments: Sequence[str] | None = None) -> None:
     parser.add_argument("--menus", default=MENUS, help=MENUS_HELP)
     parser.add_argument("--replace", action="store_true", help="build again and overwrite")
     args = parser.parse_args(arguments)
-    paths = {(n, k): Path(args.menus.format(name=n, kind=k)) for n in args.catalogs for k in KINDS}
-    if len(set(paths.values())) < len(paths):
-        parser.error("--menus needs {name} and {kind}, or one menu would overwrite another")
+    paths = menu_paths(parser, "--menus", args.menus, args.catalogs)
     for (name, kind), path in paths.items():
         if path.exists() and not args.replace:
             print(f"{path} is already there. Leaving it alone. --replace builds it again.")

@@ -2,6 +2,9 @@
 
 It reads the whole catalog, drafts a menu, files everything, sees how that came out, and revises. It
 has the same model, limits and descriptions of the task as Tekmor, and the same search beside it.
+
+Needs the menus that ``ready`` builds. This asks Claude, so it can spend money, up to the project's cap.
+It writes over a menu it made before.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from tekmor.shapes import NUMBER, TEXT, many, parts
 from tekmor.vectors import Embed
 from tekmor_bench.catalogs import LOADERS
 from tekmor_bench.embedders import menu_embedder
-from tekmor_bench.ready import KINDS, MENUS, MENUS_HELP, REPEATS, builders
+from tekmor_bench.ready import MENUS, MENUS_HELP, REPEATS, builders, menu_paths
 
 LLM_MENUS = ".cache/llm-menus/{name}-{kind}.json"
 LETTERS = 160
@@ -250,27 +253,24 @@ def main() -> None:
     )
     parser.add_argument("--to", default=LLM_MENUS, help="where to save, with {name} and {kind}")
     args = parser.parse_args()
+    paths = menu_paths(parser, "--to", args.to, args.catalogs)
     writer, planner = builders()
     embedder = menu_embedder()
-    for name in args.catalogs:
-        for kind in KINDS:
-            ours, _, language, _ = saved.load(Path(args.menus.format(name=name, kind=kind)))
-            entries = LOADERS[name]().entries
-            asked = PlainLLM(writer.complete, planner.complete, embedder.vectors, args.rounds)
-            top = asked.menu(entries, repeats=kind == REPEATS)
-            broken = rule_breaks(top, entries, max_homes=2 if kind == REPEATS else 1)
-            path = Path(args.to.format(name=name, kind=kind))
-            path.parent.mkdir(parents=True, exist_ok=True)
-            # Everything but the menu itself is the same, so search beside it is as good as ours.
-            theirs = replace(
-                ours, top=top, ways=(), learned={}, added=frozenset(), weak=frozenset()
-            )
-            saved.save(path, theirs, embedder.name, language, ())
-            wide = max(sum(isinstance(o, Category) for o in c.options) for c in top.categories())
-            print(
-                f"{path}: repaired {asked.unfiled} things without a place and {asked.lifted} headings "
-                f"with too little, {broken.total()} rules broken, at most {wide} headings in a menu"
-            )
+    for (name, kind), path in paths.items():
+        ours, _, language, _ = saved.load(Path(args.menus.format(name=name, kind=kind)))
+        entries = LOADERS[name]().entries
+        asked = PlainLLM(writer.complete, planner.complete, embedder.vectors, args.rounds)
+        top = asked.menu(entries, repeats=kind == REPEATS)
+        broken = rule_breaks(top, entries, max_homes=2 if kind == REPEATS else 1)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Everything but the menu itself is the same, so search beside it is as good as ours.
+        theirs = replace(ours, top=top, ways=(), learned={}, added=frozenset(), weak=frozenset())
+        saved.save(path, theirs, embedder.name, language, ())
+        wide = max(sum(isinstance(o, Category) for o in c.options) for c in top.categories())
+        print(
+            f"{path}: repaired {asked.unfiled} things without a place and {asked.lifted} headings "
+            f"with too little, {broken.total()} rules broken, at most {wide} headings in a menu"
+        )
 
 
 if __name__ == "__main__":

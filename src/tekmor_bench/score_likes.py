@@ -225,7 +225,7 @@ def _share(found: Iterable[bool]) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="where the Instacart files are")
-    parser.add_argument("--people", type=int, default=2000)
+    parser.add_argument("--people", type=int, default=2000, help="how many shoppers")
     parser.add_argument("--held-out", action="store_true", help="people no setting was chosen on")
     args = parser.parse_args()
     shop = Shop(args.folder, held_out=args.held_out, people=args.people)

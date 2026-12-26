@@ -3,6 +3,8 @@
 Two tests. Pairs hold what someone typed, what they really care about, and items that would serve them
 better. The books test needs no judge: it counts how many of a book's fellows, by author and by
 subject, sit where people find it.
+
+The pairs are played by Claude, so this can spend money, up to the project's cap.
 """
 
 from __future__ import annotations
@@ -15,10 +17,10 @@ from dataclasses import dataclass
 from statistics import fmean
 
 import tekmor
+from tekmor.lab.people import ModelFinder, find
 from tekmor.menu import Category
 from tekmor_bench.catalogs import LOADERS, Catalog
 from tekmor_bench.embedders import menu_embedder
-from tekmor_bench.finders import ModelFinder, find
 from tekmor_bench.ready import KINDS, MENUS, MENUS_HELP, people, saved_menu
 from tekmor_bench.redraws import Redraws, likely_range
 from tekmor_bench.rows import FILES, read_rows
