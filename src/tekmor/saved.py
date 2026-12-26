@@ -171,6 +171,8 @@ def _sound(state: State) -> bool:
     levels = state.described.levels if state.described else ()
     for level in levels:
         texts += [level.name, level.question, *level.values]
+    if state.described:
+        texts += [*state.described.words.values()]
     abouts = state.described.by_id.values() if state.described else ()
     for a in abouts:
         texts += [*a.levels, *a.also, *a.sentences, a.short, *a.nearby, *a.lookalikes]
@@ -219,6 +221,7 @@ def _described(described: Described | None) -> dict[str, Any] | None:
         return None
     return {
         "levels": [asdict(level) for level in described.levels],
+        "words": dict(described.words),
         "by_id": {key: asdict(about) for key, about in described.by_id.items()},
     }
 
@@ -242,4 +245,4 @@ def _read_described(row: Mapping[str, Any] | None) -> Described | None:
         )
         for key, a in row["by_id"].items()
     }
-    return Described(levels, by_id)
+    return Described(levels, by_id, dict(row.get("words", {})))

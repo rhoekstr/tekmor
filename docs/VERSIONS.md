@@ -4,7 +4,7 @@ How well the current method does, what shaped it, and what was tried and dropped
 
 ## Where it stands
 
-**After a search on the Census, a plain LLM's menu still beats ours.** For browsing the two are now level there and on Groceries, and on Books people find more in ours for a third less effort. See [Against a plain LLM's menu](#against-a-plain-llms-menu).
+**A plain LLM's menu no longer beats ours anywhere we test, but after a search we do not find more than it either.** For browsing, ours takes 18% less effort on the Census and a third less on Books, where people also find more. On Groceries the two are level. See [Against a plain LLM's menu](#against-a-plain-llms-menu).
 
 **A few results with three menus beside them are much better for discovery than a longer list of results, and no better for finding a known item.**
 
@@ -48,10 +48,10 @@ The same request gives a better or a worse menu by luck, so Census and Groceries
 
 | | LLM found | Ours | Difference | LLM effort | Ours | Difference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Census, repeats, 215 people | 90% | 91% | +0.2 [-4.0, +4.5] | 195 | 181 | -14 [-33, +4] |
-| Census, one home | 86% | 85% | -0.5 [-5.1, +4.0] | 199 | 188 | -11 [-29, +5] |
-| Groceries, repeats, 87 | 97% | 99% | +1.7 [-1.0, +4.6] | 105 | 100 | -5 [-21, +10] |
-| Groceries, one home | 98% | 99% | +1.3 [-1.9, +5.2] | 103 | 102 | -1 [-18, +15] |
+| Census, repeats, 215 people | 90% | 93% | +2.2 [-1.9, +6.7] | 195 | 160 | **-36 [-56, -16]** |
+| Census, one home | 86% | 85% | -0.2 [-5.5, +5.5] | 199 | 177 | **-22 [-40, -4]** |
+| Groceries, repeats, 87 | 97% | 99% | +1.3 [-1.5, +4.2] | 105 | 100 | -4 [-20, +11] |
+| Groceries, one home | 98% | 99% | +1.7 [-0.6, +5.4] | 103 | 99 | -3 [-19, +11] |
 | Books, repeats, 150 | 85% | 91% | **+6.3 [+1.0, +11.7]** | 299 | 189 | **-111 [-146, -78]** |
 | Books, one home | 77% | 86% | **+8.7 [+1.7, +15.7]** | 327 | 207 | **-120 [-161, -82]** |
 
@@ -59,14 +59,14 @@ The same request gives a better or a worse menu by luck, so Census and Groceries
 
 | | Found with the first search | Effort | Better thing found |
 | --- | --- | --- | --- |
-| Census, repeats | **-5.2 [-9.4, -1.3]** | **+20 [+6, +37]** | +2.5 [-0.7, +5.7] |
-| Census, one home | **-4.8 [-8.7, -1.3]** | **+19 [+3, +36]** | -1.0 [-4.6, +2.3] |
-| Groceries, repeats | +2.3 [-0.8, +5.7] | +3 [-8, +17] | **+4.7 [+0.9, +9.4]** |
-| Groceries, one home | +1.5 [-1.1, +5.0] | +4 [-1, +11] | **+4.3 [+0.9, +8.1]** |
+| Census, repeats | +0.2 [-4.3, +4.8] | 0 [-13, +13] | +3.4 [-0.3, +6.9] |
+| Census, one home | -2.2 [-7.2, +2.6] | -1 [-12, +12] | +0.4 [-2.9, +4.0] |
+| Groceries, repeats | +3.1 [-0.8, +7.7] | -1 [-12, +11] | +3.8 [-0.9, +9.4] |
+| Groceries, one home | +1.5 [-1.9, +5.4] | +4 [-4, +12] | +3.4 [-0.4, +7.7] |
 | Books, repeats | -2.0 [-6.7, +2.0] | -5 [-17, +7] | +2.8 [-2.8, +8.3] |
 | Books, one home | +2.0 [-2.7, +6.7] | -10 [-28, +4] | -2.8 [-7.6, +1.4] |
 
-- **Where it still wins.** After a search on the Census, the right thing is under one of the three headings shown for 50 people of 180 with its menus and for about 41 with ours. People also follow its headings more often. Making our menu flat, or dividing its largest headings at the top, did not change that.
+- **After a search on the Census it used to win** by 5.2 points on those 180 people [-9.4, -1.3]. That is too few to tell small changes apart, so every one of the 1,008 searches these people might type was then tried once. Its menus find 75.9%, ours found 71.7% and now find 76.5% (+0.5 [-2.8, +3.9]), for 10 lines less on that first screen [-15, -5]. What changed is under [Building the menu](#building-the-menu).
 - **What closed the gap in browsing** is under [Building the menu](#building-the-menu): second homes chosen by visitors, as many more homes as pay for themselves, and main headings that say all they hold.
 - **Many of the Census walks that fail, fail in the right list.** Tables such as "Commute by Travel Time" and "Transportation by Travel Time" are near twins, and someone who takes two wrong ones gives up.
 - **What was repaired in its favor.** At first the model passed over some things, 186 of 1,205 on Books. It is now asked about those again. After that, code had to place at most one thing in any menu.
@@ -85,6 +85,16 @@ The walks of Census, Books and Store were not read, so those catalogs can still 
 ## Building the menu
 
 **Second homes come from visitors first, then from the model's opinion.** Visitors played by the model see only the headings and a sentence about what they want. Where they end up in another list than the thing's own, it is repeated there. On the Census that beat the old way, which only asked the model whether people might look elsewhere too: +4.2 points found by browsing [+0.9, +7.4] and 14 lines less effort [-27, -1], with half as many repeats. But fewer people came across something better: -4.0 [-8.8, +0.9] on the Census and -4.9 [-9.7, 0.0] on Books. So the model is still asked about the things no visitor went astray for. With both, and the headings below, discovery is where it was (Census -0.4 [-5.3, +4.4], Books +1.4 [-2.8, +5.6], Groceries -1.3 [-3.8, 0.0]), and the Census keeps its gain: +8.3 found [+2.8, +13.9]. Books and Groceries browse as before.
+
+**Words that mislead are explained before anything is described.** The Census has 102 tables such as "Allocation of Marital Status", which count how often an answer was missing and had to be guessed. Things are described 25 at a time, and 37 of these were taken for tables of marital status, age and so on, and filed there. A plain LLM reads the whole catalog at once and put all 102 under one heading, which was most of its lead after a search. Now the model is first asked, from many names together, which shared words mislead, and every batch is told. Of the 100 whose IDs mark them as such tables, 91 to 100 now stand together in our menus, where it was 62 or 63. Against the same engine without this, over three builds:
+
+| | First search | Found by browsing | Effort, browsing | Better thing found |
+| --- | --- | --- | --- | --- |
+| Census | **+4.8 [+1.4, +8.5]**, on 1,008 searches | +2.3 [-1.8, +6.2] | **-22 [-39, -4]** | +0.9 [-2.3, +4.1] |
+| Groceries | +0.1 [-1.4, +1.5] | -0.4 [-1.9, +0.6] | +1 [-6, +7] | -0.9 [-3.4, +1.3] |
+| Books | No word misleads, so nothing changed | | | |
+
+Part of the Census gain may be luck. All descriptions are written anew, and they differ each time. A first try explained a word when two answers of three listed it, and found 72.8% where this one finds 76.5%. It also explained words that need it least, such as "cream" on Groceries, and there fewer people came across something better (-3.4 [-6.8, -0.9]). So now all three answers must list the word. "Allocation" was listed in 12 answers of 12.
 
 **There is no limit to the homes of a thing. Each further one has to pay for itself.** The limit was two, and nobody had measured it. Now the model also says how many people in ten would open each list first. That counts for half, and the visitors for the other half. A thing goes into another list when the wrong turns it spares cost more than one more line for everyone who opens that list. In a list of 20 that takes about one person in nine, and in one of 75 about two in five. Against the same menus with two homes at most:
 
@@ -244,6 +254,9 @@ So `retrain` keeps it, and only `retrain(refresh_lookalikes=True)` writes it aga
 | Choosing all other homes by what pays, without the second homes chosen before | As good on Books, but fewer found on the Census (-1.2 [-3.2, +0.6]) and fewer better things found on Books (-3.5 [-7.6, +0.7]) |
 | Sending visitors for things near what they want, to help discovery | More than half of everything got a second home. Discovery rose on the Census alone, and browsing got slower |
 | Building menus from the bottom up | Matched known groups worse than top down |
+| Opening a main heading whole after a search, closest things first, when it holds up to 250 | On the Census, with the first try at explaining words, 75.0% found against 72.8%, for 17 more lines. By our own sums that costs more than it saves |
+| Offering the heading above as well, or in place of two of its parts | The right thing was within one click more often (90% against 87%), and no more people found it. They skipped headings that open on more headings |
+| Weighing the size of a heading differently when choosing the three | Eight ways, all within half a point |
 | Lists of up to 120 things | On the Census +1.8 found for 7 to 19 more lines. On Groceries 17 more lines [+2, +32] against the LLM's menu and nothing found for it. Up to 100 on Books: +0.5 [-0.3, +1.5] |
 | Listing a category whole when our own reader gets a tenth of it wrong | On the Census +1 found for 15 more lines |
 | Planning from the things and not from their descriptions, with up to 1,500 of them in view and up to three drafts | Better first choices on the Census (82% against 79%), and no more found in the end (85% to 86% against 84%) |

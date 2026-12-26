@@ -3,7 +3,7 @@
 import json
 
 from tekmor.describe import Describer
-from tekmor.described import Description, Level
+from tekmor.described import Described, Description, Level
 from tekmor.errors import RefusalError
 from tekmor.items import Entry
 from tekmor.unclear import ClarityChecker
@@ -66,7 +66,7 @@ def test_an_unclear_name_is_described_with_the_owners_category_and_a_clear_one_i
         Entry(name, name, name, (name,), category="Hardware > Plumbing")
         for name in ("Seal", "Hammer")
     )
-    about = Describer(complete, embed=embed).describe([seal, hammer], LEVELS)
+    about = Describer(complete, embed=embed).describe([seal, hammer], Described(LEVELS, {}))
     assert about.by_id["Seal"].unclear
     assert not about.by_id["Hammer"].unclear
     things = {line for prompt in seen for line in prompt.splitlines()}
@@ -82,9 +82,9 @@ def test_a_listed_value_with_odd_spaces_is_still_known():
             raise RefusalError("no")
         return json.dumps({"things": [{"thing": 1, "levels": ["Home  Goods "], "also": []}]})
 
-    assert Describer(complete).describe([entry("mop")], levels).by_id["mop"].levels == (
-        "Home Goods",
-    )
+    assert Describer(complete).describe([entry("mop")], Described(levels, {})).by_id[
+        "mop"
+    ].levels == ("Home Goods",)
 
 
 def test_refreshing_never_keeps_an_outdated_contrast():
@@ -96,7 +96,9 @@ def test_refreshing_never_keeps_an_outdated_contrast():
         return json.dumps({"things": [{"thing": n, "text": said} for n in (1, 2)]})
 
     maker, both = Describer(complete, embed=embed), [entry("mop"), entry("broom")]
-    described = maker.describe(both, (Level("Area", "Where?", ("home",), closed=True),))
+    described = maker.describe(
+        both, Described((Level("Area", "Where?", ("home",), closed=True),), {})
+    )
     said = "new"
     again = maker.refresh(described, both, {"mop": both[1:], "broom": both[:1]})
     assert "old" not in again.by_id["mop"].sentences
@@ -109,5 +111,5 @@ def test_a_catalog_without_levels_is_not_planned_again():
         asked.append(system)
         raise RefusalError("no")
 
-    Describer(complete).describe([entry("mop")], ())
+    Describer(complete).describe([entry("mop")], Described((), {}))
     assert Describer.GUIDE not in asked

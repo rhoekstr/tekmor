@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from tekmor.items import Entry
 
@@ -43,6 +43,8 @@ class Described:
 
     levels: tuple[Level, ...]
     by_id: dict[str, Description]
+    words: Mapping[str, str] = field(default_factory=dict)
+    """What to know about words in the names that mislead, by the word in the form it is counted in."""
 
     def about(self, entry_id: str) -> Description:
         """What was said about an entry, or an empty description when it has none yet."""

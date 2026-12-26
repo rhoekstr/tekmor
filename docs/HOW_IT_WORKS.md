@@ -17,7 +17,7 @@ items ─► describe ─► build the menu ─► other ways to look ─► sav
 
 ## Building the menu: `fit`
 
-1. **Describe** (`describe.py`). The model first decides which levels suit this catalog, from the broad area down to what the thing is. Then it describes every item on each level, says what sets it apart from its five closest lookalikes (`lookalikes.py`), and writes searches by people who would be glad to find it. Names that do not say what a thing is are settled first (`unclear.py`), and names that are too long get a short one (`names.py`).
+1. **Describe** (`describe.py`). The model first decides which levels suit this catalog, from the broad area down to what the thing is. Then it describes every item on each level, says what sets it apart from its five closest lookalikes (`lookalikes.py`), and writes searches by people who would be glad to find it. Names that do not say what a thing is are settled first (`unclear.py`), and names that are too long get a short one (`names.py`). Things are described 25 at a time, so a word that means something special in this catalog can fool the model: "Allocation of Age" counts guessed answers, not ages. So the model first sees the words that many names share, each with some of those names, and explains the ones that mislead (`glossary.py`). Every later question about a thing explains the words in its name. Many catalogs need none.
 2. **Choose what to split by** (`tree.py`). Like a decision tree, each menu is split by the level that costs people the least effort. How many headings it gets also comes from that sum, not from a setting (`effort.py`).
 3. **File** (`filing.py`). Things described alike stay together. The model plans categories only when a level has more values than fit in one menu.
 4. **Write headings** (`titles.py`), with all the neighbors in view. Items are then filed again from the headings alone. If more than 5% land elsewhere, the headings are written again and tested once more.
@@ -194,6 +194,10 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/5 |
 | Openings, each with a step back, that one wrong heading costs | `effort.py` `lost` | 2.9 |
 | Whether another home pays for itself | `effort.py` `pays` | Wrong turns spared must cost more than the lines added |
+| **Words that mislead** | | |
+| Names that must share a word before it is asked about | `glossary.py` `SHARE`, `FEWEST` | 1/50 of them, and at least 5 |
+| Words asked about at most, and names shown with each | `glossary.py` `WORDS`, `SHOWN` | 90, 8 |
+| Times the model is asked. Every answer must list the word | `glossary.py` `READINGS` | 3 |
 | **Homes that visits earn** | | |
 | People who must have browsed to it | `habits.py` `MANY` | 20 |
 | Share who looked there first | `habits.py` `SHARE` | 1/10 |
@@ -230,7 +234,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 
 What the models are told is in the capitalized strings of the modules above, such as `ModelFiler.PLAN`. Changing one asks the model again for everything that uses it, because replies are kept by the exact text of the question.
 
-The benchmark has its own: `tekmor_bench/ready.py` picks its models, `score.py` the screens it compares, and `spend.py` holds the spending cap of $50 for the whole project.
+The benchmark has its own: `tekmor_bench/ready.py` picks its models, `score.py` the screens it compares, and `spend.py` holds the spending cap of $80 for the whole project.
 
 ## Where things are
 
@@ -243,6 +247,7 @@ Everything is in `src/tekmor`, one job to a file.
 | Other ways to look | `wayfinder.py` finds them, `ways.py` builds their branches, `evidence.py` counts what visits say |
 | Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py`. `likes.py` reads what a recommender says. `visible.py` makes one person's part of it |
 | Talking to models | `models.py` and `embedders.py`. `asking.py` and `shapes.py` ask the questions and check the replies |
+| Describing the items | `describe.py`, with `glossary.py`, `unclear.py`, `lookalikes.py` and `names.py` |
 | What everything is made of | `language.py`, `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
 | Input from outside | `catalog.py` checks items, `words.py` what people type and models write, `vectors.py` what an embedder returns |
 | Files on disk | `saved.py` checks a whole menu when it is loaded |

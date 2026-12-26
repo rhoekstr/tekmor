@@ -85,7 +85,7 @@ class Builder:
             return described
         others = [entry for entry in there if entry.id not in new]
         try:
-            more = self._describer.describe(entries, described.levels, beside=others)
+            more = self._describer.describe(entries, described, beside=others)
         except ModelError:
             return described
         described = replace(described, by_id={**described.by_id, **more.by_id})
