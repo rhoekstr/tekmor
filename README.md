@@ -76,7 +76,7 @@ When people browse, `chosen` holds the IDs of the categories they opened, in ord
 
 **Unclear names.** An item called only "Meal" could be a dinner or cornmeal. Give such items a fuller `text`, or say where you keep them: `{"id": "7", "text": "Meal", "fields": {"category": "Baking Ingredients"}}`. The category is only shown to the model when the name alone is unclear. `health().unclear` lists the items that still need this.
 
-**Two places for one thing.** With a language model, an item also sits in a second category when many people would look there first. `fit(items, multiple_homes=False)` starts everything with one home. Visits can add a second either way.
+**Two places for one thing.** With a language model, an item also sits in a second category when simulated visitors, who see only the headings, look for it there first, or when the model thinks many people would. `fit(items, multiple_homes=False)` starts everything with one home. Visits can add a second either way.
 
 **More than one way to look.** One person wants a book about whales, another wants whatever Jane Austen wrote. Besides the main menu by kind of thing, `fit` adds a branch for each other way people would really start, such as "Authors" or "Uses". Nobody has to name them. The model picks them from the items' own `fields` and its descriptions, and writes their headings. Without a model, a branch goes by the name of its field. Visits correct the choice at the next `retrain()`, counted on your machine. `retrain(show_searches=True)` also lets the model read up to 40 of the searches people typed, which helps with catalogs it knows little about. Searches can be personal, so that is off unless you ask.
 

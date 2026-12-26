@@ -65,7 +65,7 @@ class MenuSizer:
 
     effort: EffortModel
     miss_rate: float = 0.2
-    lost: float = 3.4
+    lost: float = 2.9
 
     @cache  # noqa: B019 - planners with the same settings are equal, so they share these answers
     def cost(self, items: int) -> float:

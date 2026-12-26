@@ -84,7 +84,7 @@ Starting values **(default)**: opening a menu costs as much as reading 18 option
 A menu gets at most 20 categories. The research leans wider than 5 to 7. In Larson and Czerwinski's 1998 web study, more depth hurt, and a middle condition beat the broadest one [1].
 
 ### Multiple homes
-Two homes are natural for some things. The LLM gives them where at least one person in four would look there first, and visits add the ones it missed. Both together did best, so both are on **(Robert, December 25, 2026)**. The limit is two **(default)**. Without an LLM every item starts with one, because second homes chosen by closeness alone helped nowhere.
+Two homes are natural for some things. The LLM plays visitors who see only the headings, and an item is repeated where they look for it first. For the others it judges whether one person in four would look elsewhere. Visits by real people add what both missed. Both together did best, so both are on **(Robert, December 25, 2026)**. The limit is two **(default)**. Without an LLM every item starts with one, because second homes chosen by closeness alone helped nowhere.
 
 ### Discovery
 The LLM writes a few short searches for each item, by people who would be glad to find it but would not think to ask for it. `place` compares what was typed with those, and offers up to five more things.
@@ -173,7 +173,7 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 | Part | Mark to beat | Target | So far |
 | --- | --- | --- | --- |
 | Search with a menu | The same search alone, with the same descriptors | More items found, with the 95% interval above zero, and no more than 5% extra effort on goals that search alone finds **(default)** | Better for discovery on all four catalogs. No better than 8 results for a known item, for more effort |
-| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Not met. The LLM's menu wins on the Census. Ours takes 39% less effort on Books, and they are level on Groceries |
+| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Not met. Browsing is level on the Census and Groceries, and takes a third less effort on Books. After a search on the Census the LLM's menu wins |
 | Placement | The same LLM asked "where should this person start?", on the same menu | The same | Done on tuning contexts |
 | People | The plain-LLM menu | The same direction as the simulated finders | Not started |
 

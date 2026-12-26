@@ -32,6 +32,11 @@ class Category:
     def label(self) -> str:
         return f"{self.under} › {self.title}" if self.under else self.title
 
+    @property
+    def is_other(self) -> bool:
+        """Whether this holds what fits under no heading of its menu."""
+        return self.id == f"{ROOT}{ODD}" or self.id.endswith(f".{ODD}")
+
     def categories(self) -> Iterator[Category]:
         """This category and every category below it, top first."""
         yield self

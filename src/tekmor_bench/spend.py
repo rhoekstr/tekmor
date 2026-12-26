@@ -16,8 +16,9 @@ from pathlib import Path
 
 DOLLAR = 1_000_000_000  # Money is kept in whole billionths of a dollar, so sums are exact.
 
-# For the whole project, not per month. Half of one month's included credits, so other work has room.
-PROJECT_CAP_DOLLARS = 50.0
+# For the whole project, not per month. Robert raised it from 50 on December 25, 2026. One month's
+# included credits are 100, so other work still has room.
+PROJECT_CAP_DOLLARS = 80.0
 # Outside .cache/, so clearing the cache cannot reset it, and the same file from whatever folder a
 # command is started in.
 PROJECT_LEDGER = Path(__file__).resolve().parents[2] / "spend.sqlite"

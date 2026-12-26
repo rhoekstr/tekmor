@@ -25,9 +25,6 @@ class Fitter:
     A ``filer`` decides where each item goes, and the split only gives it a rough first look. A
     ``mender`` then fixes headings that do not cover what is under them. Without a ``filer`` items
     move towards the titles that people will read.
-
-    With ``multiple_homes`` an item goes in a second category too when the ``filer`` says that many
-    people would look there.
     """
 
     STRAYS_ALLOWED = 0.05
@@ -50,7 +47,6 @@ class Fitter:
         filer: Filer | None = None,
         mender: Mender | None = None,
         effort: EffortModel | None = None,
-        multiple_homes: bool = False,
         other: str = ENGLISH.other,
     ):
         self._other = other
@@ -59,14 +55,11 @@ class Fitter:
         self._filer = filer
         self._mender = mender
         self._sizer = MenuSizer(effort or EffortModel())
-        self._multiple_homes = multiple_homes
-        self._in_two: set[str] = set()
 
     def fit(self, entries: Sequence[Entry]) -> Category:
         self._embed([entry.embedded for entry in entries])  # All at once is quicker.
-        self._in_two = set()
         top = Category(ROOT, "Top", self._options(ROOT, list(entries), ()))
-        broken = rule_breaks(top, entries, max_homes=2 if self._multiple_homes else 1)
+        broken = rule_breaks(top, entries)
         if broken.total():
             raise AssertionError(f"The menu breaks its own rules: {broken}")
         return top
@@ -118,8 +111,6 @@ class Fitter:
         odd: list[Entry] = []
         if self._mender:
             titles, members, odd = self._mender.mend(titles, members, above, drawn)
-        if self._multiple_homes:
-            self._add_second_homes(members, titles, above)
         return members, titles, odd
 
     def _draw_to_titles(
@@ -213,23 +204,6 @@ class Fitter:
         drawn = self._filer.follow(titles, entries, above)
         wrong = [(e, home[e.id], drawn[e.id]) for e in entries]
         return drawn, [(e, was, went) for e, was, went in wrong if went >= 0 and went != was]
-
-    def _add_second_homes(
-        self, members: list[list[Entry]], titles: Sequence[str], above: tuple[str, ...]
-    ) -> None:
-        """Repeat an entry where the filer says many people would also look."""
-        assert self._filer is not None
-        home = {entry.id: n for n, group in enumerate(members) for entry in group}
-        everything = [entry for group in members for entry in group]
-        free = [entry for entry in everything if entry.id not in self._in_two]
-        if free and len(members) > 1:
-            second = self._filer.also(titles, free, home, above)
-            if self._mender:
-                second = self._mender.honest(titles, free, second, above)
-            for entry in free:
-                if entry.id in second:
-                    members[second[entry.id]].append(entry)
-                    self._in_two.add(entry.id)
 
 
 def _key(place: str, name: int | str) -> str:

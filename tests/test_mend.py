@@ -29,9 +29,6 @@ class Follower:
         wanted = {e.id: KINDS.get(kind(e)) for e in entries}
         return {key: titles.index(t) if t in titles else -1 for key, t in wanted.items()}
 
-    def also(self, titles, entries, home, above=()):
-        return {}
-
 
 class Honest:
     def misfits(self, titles, members, above=()):
@@ -203,14 +200,6 @@ def test_a_leftover_moves_to_a_better_place_in_another_branch():
         "odd 2",
     ]
     assert "Other" not in homes
-
-
-def test_a_leftover_with_a_good_second_home_leaves_other():
-    top = full_house(entry("shelf 0"), *things(odd=3))
-    settled = Settler(to_place("nowhere"), LastWord(), embed).settle(top)
-    other = next(c for c in settled.categories() if c.title == "Other")
-    assert [e.name for e in other.entries()] == ["odd 0", "odd 1", "odd 2"]
-    assert [e.name for e in settled.entries()].count("shelf 0") == 1
 
 
 def test_a_menu_without_leftovers_is_left_alone_and_no_model_is_asked():

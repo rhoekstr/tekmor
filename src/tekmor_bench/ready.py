@@ -15,7 +15,7 @@ from tekmor_bench.embedders import menu_embedder
 from tekmor_bench.models import CachedModel, kept_claude
 
 PLAIN, REPEATS = KINDS = ("plain", "repeats")
-"""One home for each thing, and a second one where many people would look."""
+"""One home for each thing, and a second one where simulated visitors look first."""
 MENUS = ".cache/menus/{name}-{kind}.json"
 MENUS_HELP = "where the menus are, with {name} and {kind}"
 

@@ -8,11 +8,13 @@ from dataclasses import replace
 from tekmor.asking import Turns, told
 from tekmor.describe import Describer
 from tekmor.described import Described
+from tekmor.editor import Editor
 from tekmor.effort import EffortModel, MenuSizer
 from tekmor.embedders import Embedder
 from tekmor.errors import ModelError
 from tekmor.filing import ModelFiler
 from tekmor.fit import Fitter
+from tekmor.homes import SecondHomes
 from tekmor.items import Entry, Item
 from tekmor.language import ENGLISH, Language
 from tekmor.lookalikes import Neighborhood
@@ -132,10 +134,13 @@ class Builder:
             filer=tree,
             mender=Mender(self._plan, tree, checker, language),
             effort=effort,
-            multiple_homes=multiple_homes,
             other=language.other,
         )
-        return Settler(self._plan, checker, self._embed).settle(fitter.fit(entries))
+        top = Settler(self._plan, checker, self._embed).settle(fitter.fit(entries))
+        top = Editor(self._plan, language).edit(top)
+        if not multiple_homes:
+            return top
+        return SecondHomes(self._write, filer, checker).add(top, described)
 
     def ways(
         self,

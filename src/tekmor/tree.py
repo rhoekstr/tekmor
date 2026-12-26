@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -62,15 +62,6 @@ class TreeFiler:
         self, titles: Sequence[str], entries: Sequence[Entry], above: Sequence[str] = ()
     ) -> dict[str, int]:
         return self._filer.follow(titles, entries, above)
-
-    def also(
-        self,
-        titles: Sequence[str],
-        entries: Sequence[Entry],
-        home: Mapping[str, int],
-        above: Sequence[str] = (),
-    ) -> dict[str, int]:
-        return self._filer.also(titles, entries, home, above)
 
     def best_question(self, entries: Sequence[Entry], ways: int) -> Question | None:
         questions = [
