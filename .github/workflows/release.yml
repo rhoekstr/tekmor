@@ -1,11 +1,14 @@
 name: Release
 
-# A tag such as v0.1.0 tests the package, builds it and publishes it to PyPI. PyPI knows this
-# workflow as a trusted publisher, so no token is stored anywhere. docs/RELEASING.md has the steps.
+# Every push to main is tested and built. A tag such as v1.0.0 also makes a GitHub release with the
+# package attached. Publishing to PyPI is started by hand, on a tag. PyPI knows this workflow as a
+# trusted publisher, so no token is stored anywhere. docs/RELEASING.md has the steps.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,15 +45,43 @@ jobs:
         run: |
           pip install dist/*.whl
           cd /tmp
+          python -c "import tekmor; print(tekmor.__version__)"
+      - name: The tag and the version must agree
+        if: github.ref_type == 'tag'
+        run: |
+          cd /tmp
           python -c "import tekmor; assert f'v{tekmor.__version__}' == '$GITHUB_REF_NAME', tekmor.__version__"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist
 
+  release:
+    name: Make the GitHub release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Take this version's part of the changelog as the notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '/^## /{on=index($0, v)>0; next} on' CHANGELOG.md > notes.md
+          test -s notes.md
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "Tekmor $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   publish:
     name: Publish to PyPI
     needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     environment:
       name: pypi

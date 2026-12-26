@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.27"]  # The first that understands the license fields below.
 build-backend = "hatchling.build"
 
 [project]
@@ -14,7 +14,7 @@ authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
 maintainers = [{ name = "Awry Labs" }]
 keywords = ["menu", "navigation", "search", "discovery", "categories", "embeddings", "llm"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3.11",
@@ -29,6 +29,7 @@ dependencies = ["numpy>=1.26"]
 [project.urls]
 Homepage = "https://github.com/rhoekstr/tekmor"
 Documentation = "https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md"
+Changelog = "https://github.com/rhoekstr/tekmor/blob/main/CHANGELOG.md"
 Issues = "https://github.com/rhoekstr/tekmor/issues"
 "Awry Labs" = "https://awrylabs.com"
 
@@ -42,10 +43,13 @@ dev = ["pytest>=8.0", "hypothesis>=6.100", "ruff>=0.5,<0.16", "mypy>=1.11,<2"]
 [tool.hatch.version]
 path = "src/tekmor/__init__.py"
 
+# Not the newest version of the metadata, which upload tools may not know yet. Nothing here needs it.
 [tool.hatch.build.targets.sdist]
-include = ["src/tekmor", "README.md", "LICENSE"]
+core-metadata-version = "2.4"
+include = ["/src/tekmor", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
 packages = ["src/tekmor"]  # tekmor_bench stays in the repository
 
 [tool.ruff]

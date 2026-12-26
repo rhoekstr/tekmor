@@ -1,8 +1,8 @@
 # Tekmor: product requirements
 
-**Status:** building menus, opening them and learning from visits all work. Section 10 says what is left.
+**Status:** 1.0.0 is the first full version. Building menus, opening them and learning from visits all work. Section 10 says what is left.
 **Owner:** Robert Hoekstra, Awry Labs
-**Read next:** `docs/HOW_IT_WORKS.md` for the method and its settings, `docs/BENCHMARK.md` for how it is scored.
+**Read next:** [HOW_IT_WORKS](HOW_IT_WORKS.md) for the method and its settings, [BENCHMARK](BENCHMARK.md) for how it is scored, [VERSIONS](VERSIONS.md) for the scores.
 
 This says what Tekmor must do and what was decided. It does not repeat how the code does it.
 
@@ -16,7 +16,7 @@ It is a general library, not a feature of one app. The first users are two apps 
 
 The name is Greek: a *tekmor* is a fixed sign or goal that you steer by.
 
-**The claim to prove:** search results with a Tekmor menu beneath them find what search alone misses, without slowing down what search already finds. Search is part of Tekmor, not its rival (Robert, December 24, 2026). The menu must also beat the same LLM simply asked to organize the list, which is not tested yet.
+**The claim to prove:** search results with a Tekmor menu beneath them find what search alone misses, without slowing down what search already finds. Search is part of Tekmor, not its rival (Robert, December 24, 2026). The menu must also beat the same LLM simply asked to organize the list. Section 9 says how far both are met.
 
 **What matters most, in order**
 1. People find things faster, measured against a plain LLM and not assumed.
@@ -41,12 +41,11 @@ The name is Greek: a *tekmor* is a fixed sign or goal that you steer by.
 
 ## 3. How it is used
 
-The README lists every call. These rules hold for all of them:
+The README lists every call, and [GUIDE](GUIDE.md) shows how to use them. These rules hold for all of them:
 
 - **Only `fit` and an accepted `retrain` create or change categories.** `add` never does. `remove` only drops ones left empty **(default)**.
 - **Only `fit`, `add`, `update` and `retrain` use an LLM,** and all work without one. `place` asks one only when given `seconds`.
 - **Apps bring their own search if they want one.** `fit` and `Menu.load` take any function, and `screen` shows what it finds beside ours. Tekmor buys into no search engine (Robert, December 25, 2026).
-
 - **Nobody is offered what they may not see.** The app says which items a person may see, and `seen_by` gives the menu as if there were no others: no hidden results, and no menus that turn out to be empty (Robert, December 25, 2026).
 
 **Items.** `id` and `text` are required. `name`, `fields` (type, owner, year) and `variant_of` are optional. A `category` field settles bare names that could be two things, and is ignored for clear ones. An official name is never rewritten. When it is longer than four words, the menu shows a short name written by the LLM, and the official one is kept beside it for the app to show on the item itself.
@@ -126,7 +125,7 @@ context = tekmor.context(
 
 **No LLM unless asked for (default).** A call for each search would cost money every time, and an outline of a large catalog is a long prompt. With `seconds`, the LLM guesses what the person wants, and that is blended with closeness in meaning. It may only name branches it was shown. Text inside a context or item is information to weigh, never an instruction.
 
-**Privacy:** the context can describe a person, and it goes to whichever model the app chose. Tekmor stores no context unless `record` is told to. The README says this plainly.
+**Privacy:** the context can describe a person, and it goes to whichever model the app chose. Tekmor stores no context unless `record` is told to. The guide says this plainly.
 
 ## 6. Living with a catalog
 
@@ -159,9 +158,9 @@ True for whatever learns next:
 Any object with a `name` and `complete(system, user, schema)` works as an LLM, and any with a `name` and `vectors(texts)` as an embedder. Nothing Tekmor ships may depend on one provider.
 
 - **Development** uses Claude Haiku 5.5 to build and to play the people, under a spending cap.
-- **Final testing** needs a model from another company, which is not chosen yet.
+- **A check by another company's model** has not been done, and no model is chosen. 1.0.0 is released without it.
 - **Every reply is kept on disk,** so a rerun costs nothing and a stopped `fit` picks up where it was.
-- **A `fit` takes** about 180 calls for 300 groceries and 490 for the 754 Census entries. A retrain asks only the ones that build the menu, about 60% of that.
+- **A `fit` takes** about 200 calls for 300 groceries, 480 for 754 Census tables and 770 for 1,205 books. A retrain asks only the ones that build the menu, about 60% of that.
 - **Embeddings** come from a small static model that also has a Rust version, `potion-base-8M` **(default)** [4].
 
 **Apple's models are out for now.** Version 27.0.1 of macOS has no `pcc`, the larger one, and the small one was too slow to play the people. Look again after an update. Others report [2][3] that `pcc` answers only if `fm serve` was started from Terminal.app and gives an error 503 otherwise, that its window is 32,768 tokens, that `max_tokens` is ignored, and that a refusal can arrive as an error 500.
@@ -173,8 +172,8 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 | Part | Mark to beat | Target | So far |
 | --- | --- | --- | --- |
 | Search with a menu | The same search alone, with the same descriptors | More items found, with the 95% interval above zero, and no more than 5% extra effort on goals that search alone finds **(default)** | Better for discovery on all four catalogs. No better than 8 results for a known item, for more effort |
-| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Met for browsing on the Census and Books, with 18% and a third less effort. Not on Groceries, where the two are level. After a search they are level everywhere |
-| Placement | The same LLM asked "where should this person start?", on the same menu | The same | Done on tuning contexts |
+| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Met for browsing on the Census and Books, with 18% and a third less effort. Not on Groceries, where the two are level. After a search they are level everywhere, and on the Census that rests on one set of descriptions that was not confirmed |
+| Placement | The same LLM asked "where should this person start?", on the same menu | The same | Tried on tuning contexts only, and VERSIONS has no result |
 | People | The plain-LLM menu | The same direction as the simulated finders | Not started |
 
 - Work on tuning goals. Held-out goals are scored only for a numbered version, and each look is logged, so a gain is real and not fitted to our own test.
@@ -182,13 +181,15 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 
 ## 10. What is left
 
-- **A numbered version,** scored on held-out goals. The Census, Books and Store walks have not been looked at.
-- **Books and Store** built and scored again with the code as it is now, once the method has settled.
-- **The plain-LLM menu,** to compare ours with.
+Robert ended testing for this release on December 26, 2026. These stay open:
+
+- **Held-out goals.** 1.0.0 was not scored on them. The Census, Books and Store walks have not been looked at, so they can still test a later version.
+- **Confirming the Census result.** The 76.5% found with the first search rests on one set of descriptions. A rebuild to confirm it was started, and stopped before it gave any result.
+- **The first two tables in VERSIONS,** on discovery and on finding a known item, scored again with the code as it is now. The Store also has to be built again, and compared with a plain LLM's menu.
 - **People.** A browser page and about 30 testers, to check the simulated ones.
 - **Not built:** locks on categories, retraining one branch, titles for different audiences, the number of calls before a `fit`, and the add-a-department test.
 - **Rust.** The core moves there once the method has settled: tree, effort, search, placement and saved format. Python keeps the model adapters **(default)**.
-- **Release (default):** public repository, on PyPI as `tekmor`, then our own apps. The license is Apache 2.0, chosen by Robert to match Kindling and Gravel. `reference/` comes from another, private repository, so it is gitignored and never enters the history.
+- **Release (default):** public repository, then PyPI as `tekmor`, then our own apps. The license is Apache 2.0, chosen by Robert to match Kindling and Gravel. `reference/` comes from another, private repository, so it is gitignored and never enters the history.
 
 ## 11. Quality bar
 
@@ -210,13 +211,13 @@ Speed targets are **(default)**.
 | Risk | What we do |
 | --- | --- |
 | A simulated finder is not a person | The people test checks them |
-| The LLM grades its own work | Haiku builds and judges for now. A check found no sign that it favors its own menus, and another company's model must confirm any win |
-| The LLM has memorized the catalog | One test catalog is written from scratch, so no model has seen it |
+| The LLM grades its own work | Haiku builds and judges for now. A check found no sign that it favors its own menus, and a model from another company has yet to confirm any win |
+| The LLM has memorized the catalog | One test catalog is written from scratch, so no model has seen it. It has not been scored yet |
 | Titles drift from official meaning | Official names are never rewritten |
 
 ## 13. Open questions for Robert
 
-1. Which paid API for final testing? Not Anthropic, because Claude writes the test goals. Nothing else depends on this until the release.
+1. Which paid API for the outside check? Not Anthropic, because Claude writes the test goals.
 2. Who could be the 30 testers, and can any be federal analysts for the Census catalog?
 3. In an app that many agencies share, who may accept a retrain: one administrator or each agency for its own branch?
 

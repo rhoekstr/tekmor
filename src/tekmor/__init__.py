@@ -32,7 +32,7 @@ from tekmor.view import View
 from tekmor.visits import Visit
 from tekmor.wordsearch import english_words, plain_words
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 __all__ = [
     "CachedModel",
     "CatalogError",

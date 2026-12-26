@@ -1,10 +1,16 @@
 # Scores
 
-How well the current method does, what shaped it, and what was tried and dropped. Scores are on tuning items unless a line says "held out". Effort counts lines read, with an opening worth 18, and lower is better. Ranges in brackets are 95% intervals. Claude Haiku plays the people.
+How well the method of 1.0.0 does, what shaped it, and what was tried and dropped. [BENCHMARK](BENCHMARK.md) says how the scores are made, and [CHANGELOG](../CHANGELOG.md) what each release brought.
+
+Scores are on tuning items unless a line says "held out". Effort counts lines read, with an opening worth 18, and lower is better. Ranges in brackets are 95% intervals. Claude Haiku plays the people. No real people have tested it.
+
+- **8 results, 5 results:** the same search without menus.
+- **One home, repeats:** menus where each thing stands in one place, or also in others where people look.
+- **Our menus** are Tekmor's.
 
 ## Where it stands
 
-**A plain LLM's menu no longer beats ours anywhere we test, but after a search we do not find more than it either.** For browsing, ours takes 18% less effort on the Census and a third less on Books, where people also find more. On Groceries the two are level. See [Against a plain LLM's menu](#against-a-plain-llms-menu).
+**A plain LLM's menu no longer beats ours anywhere we test, but after a search we do not find more than it either.** For browsing, ours takes 18% less effort on the Census and a third less on Books, where people also find more. On Groceries the two are level. The Census result after a search rests on one set of descriptions, and was not confirmed. See [Against a plain LLM's menu](#against-a-plain-llms-menu).
 
 **A few results with three menus beside them are much better for discovery than a longer list of results, and no better for finding a known item.**
 
@@ -17,7 +23,7 @@ How well the current method does, what shaped it, and what was tried and dropped
 | Store, 178 | 67% | 77% (+10 [+3, +17]) | 79% (+12 [+6, +19]) |
 | Books, 144 | 76% | 82% (+6 [+1, +11]) | 87% (+10 [+5, +16]) |
 
-These menus were built before lists of up to 80 things stayed whole, and so were those in the tables below unless they say otherwise. They wait for the next full run.
+These menus were built before lists of up to 80 things stayed whole, and so were those in the tables below unless they say otherwise. They were not scored again for 1.0.0.
 
 **Finding a known item.** 654 people on the four catalogs, each typing one short search. Haiku rewords so well that nearly everyone gets there in the end, so what tells is the first search:
 
@@ -66,14 +72,14 @@ The same request gives a better or a worse menu by luck, so Census and Groceries
 | Books, repeats | -2.0 [-6.7, +2.0] | -5 [-17, +7] | +2.8 [-2.8, +8.3] |
 | Books, one home | +2.0 [-2.7, +6.7] | -10 [-28, +4] | -2.8 [-7.6, +1.4] |
 
-- **After a search on the Census it used to win** by 5.2 points on those 180 people [-9.4, -1.3]. That is too few to tell small changes apart, so every one of the 1,008 searches these people might type was then tried once. Its menus find 75.9%, ours found 71.7% and now find 76.5% (+0.5 [-2.8, +3.9]), for 10 lines less on that first screen [-15, -5]. What changed is under [Building the menu](#building-the-menu).
+- **After a search on the Census it used to win** by 5.2 points on those 180 people [-9.4, -1.3]. That is too few to tell small changes apart, so every one of the 1,008 searches these people might type was then tried once. Its menus find 75.9%, ours found 71.7% and now find 76.5% (+0.5 [-2.8, +3.9]), for 10 lines less on that first screen [-15, -5]. **The 76.5% is not confirmed.** It rests on one set of descriptions. A rebuild of the Census with new ones was started, and stopped at Robert's word before it gave any result. What changed is under [Building the menu](#building-the-menu).
 - **What closed the gap in browsing** is under [Building the menu](#building-the-menu): second homes chosen by visitors, as many more homes as pay for themselves, and main headings that say all they hold.
 - **Many of the Census walks that fail, fail in the right list.** Tables such as "Commute by Travel Time" and "Transportation by Travel Time" are near twins, and someone who takes two wrong ones gives up.
 - **What was repaired in its favor.** At first the model passed over some things, 186 of 1,205 on Books. It is now asked about those again. After that, code had to place at most one thing in any menu.
 
 ## Held-out items
 
-Each look is logged here.
+Each look is logged here. 1.0.0 was released without one. "Version 9" is a number from development, before the first release.
 
 | When | What was read | What it said |
 | --- | --- | --- |
@@ -94,7 +100,7 @@ The walks of Census, Books and Store were not read, so those catalogs can still 
 | Groceries | +0.1 [-1.4, +1.5] | -0.4 [-1.9, +0.6] | +1 [-6, +7] | -0.9 [-3.4, +1.3] |
 | Books | No word misleads, so nothing changed | | | |
 
-Part of the Census gain may be luck. All descriptions are written anew, and they differ each time. A first try explained a word when two answers of three listed it, and found 72.8% where this one finds 76.5%. It also explained words that need it least, such as "cream" on Groceries, and there fewer people came across something better (-3.4 [-6.8, -0.9]). So now all three answers must list the word. "Allocation" was listed in 12 answers of 12.
+Part of the Census gain may be luck. All descriptions are written anew, and they differ each time. The three builds shared one set, and no second set was tried with this rule. A first try explained a word when two answers of three listed it, and found 72.8% where this one finds 76.5%. It also explained words that need it least, such as "cream" on Groceries, and there fewer people came across something better (-3.4 [-6.8, -0.9]). So now all three answers must list the word. "Allocation" was listed in 12 answers of 12.
 
 **There is no limit to the homes of a thing. Each further one has to pay for itself.** The limit was two, and nobody had measured it. Now the model also says how many people in ten would open each list first. That counts for half, and the visitors for the other half. A thing goes into another list when the wrong turns it spares cost more than one more line for everyone who opens that list. In a list of 20 that takes about one person in nine, and in one of 75 about two in five. Against the same menus with two homes at most:
 
@@ -108,7 +114,7 @@ In a trial on Books, the same rule with a limit of two took more effort (+10 [+2
 
 **Main headings that say all they hold.** While a menu is built its headings are kept sharp, so births stood under "Marriage" and earnings under "Income". One last question now widens them, as in "Income & Earnings". On three Census builds, with the same things under each heading, people found 2.2 points more [+0.4, +4.1] for 8 lines less [-16, -1]. Groceries and Books did not change.
 
-**Lists of up to 80 things now stay whole.** The old sizes took one wrong heading to cost one wasted opening, which kept only lists of up to 48. On 450 walks a wrong turn cost over three. With the new sizes people found 2.8 points more by browsing Books [+0.8, +5.2] for about the same effort (+5 [-5, +14]), and discovery on the Census rose by 5.3 points [+0.4, +10.1] with repeats and 4.0 [-1.8, +9.3] without. Browsing the Census did not change (0.0 [-5.0, +5.0] and -2.2 [-7.2, +2.8]). The limit is now 75, because the 80 kinds of produce are found sooner in groups: +1.0 found [+0.2, +2.1] for 12 lines less [-18, -7], over three Groceries builds. That rests on one heading of one catalog.
+**Lists of up to 80 things now stay whole.** The old sizes took one wrong heading to cost one wasted opening, which kept only lists of up to 48. On 450 walks a wrong turn cost over three. With the new sizes people found 2.8 points more by browsing Books [+0.8, +5.2] for about the same effort (+5 [-5, +14]), and discovery on the Census rose by 5.3 points [+0.4, +10.1] with repeats and 4.0 [-1.8, +9.3] without. Browsing the Census did not change (0.0 [-5.0, +5.0] and -2.2 [-7.2, +2.8]). Lists are now divided from 75 things on, because the 80 kinds of produce are found sooner in groups: +1.0 found [+0.2, +2.1] for 12 lines less [-18, -7], over three Groceries builds. That rests on one heading of one catalog.
 
 **Testing each set of headings once is enough.** After headings are written, every item is filed again from the headings alone. The repair step used to begin by asking the same thing a second time, and now goes by the first answer. Three menus were built each way, each from the items in another order, and the same people went through all of them. With one test, against two:
 

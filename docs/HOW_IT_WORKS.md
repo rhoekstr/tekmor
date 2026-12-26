@@ -1,6 +1,6 @@
 # How Tekmor works, and where to set it
 
-The first half follows an item from your list to a screen. The second half lists every setting. `docs/PRD.md` says why things are this way, and `docs/VERSIONS.md` has the scores behind them.
+The first half follows an item from your list to a screen. The second half lists every setting. For how to do something, with code, see the [guide](GUIDE.md). [PRD](PRD.md) says why things are this way, and [VERSIONS](VERSIONS.md) has the scores behind them.
 
 ## In short
 
@@ -31,13 +31,13 @@ Steps 2 to 5 repeat for each branch, from the top down. **Without a model,** ite
 
 ### Effort
 
-Everything is measured in lines read. Opening a menu costs 18, reading an option costs 1, and stepping back costs two openings. That makes menus of about 12 cheapest, and it is why a list of up to 75 things may stay flat. A wrong heading costs more than one wasted opening, because people look around in there and often try another wrong one. At the top a menu is divided sooner, from 46 things, because search shows headings beside its results.
+Everything is measured in lines read. Opening a menu costs 18, reading an option costs 1, and stepping back costs two openings. That makes menus of about 12 cheapest, and it is why a list of up to 74 things stays flat. A wrong heading costs more than one wasted opening, because people look around in there and often try another wrong one. At the top a menu is divided sooner, from 46 things on, because search shows headings beside its results. These numbers follow from the default costs, and change with `EffortModel`.
 
 ### Other ways to look
 
 The main menu follows the kind of thing. Some people start elsewhere: from who made it, or what it is for. Each such way gets a branch, such as "Authors" or "Uses".
 
-1. Candidates are your own `fields` and the levels of the descriptions.
+1. Candidates are your own `fields`, except `hint` and `category`, and the levels of the descriptions, except the first two, which the main menu is built from.
 2. Code drops the ones that do not narrow things down. At least half of the items need a value, no heading may hold more than half of them, and there must be three headings of three.
 3. The model is asked three times how many of 100 people would start each way. A way needs 10. Without a model, each field that is left counts as 25.
 4. The model also writes the heading of the branch. Code refuses one that breaks the rules for headings or repeats one of the main menu, and then uses the name of the field or level. Without a model it is always that name. Tekmor adds no words of its own.
@@ -142,7 +142,7 @@ What the models are told is written in English, whatever the language.
 
 ### Each item
 
-`id` and `text` are required. `name`, `fields` and `variant_of` are optional. `fields["category"]` settles a name that could mean two things, and `fields["hint"]` is shown after the name. Every other field may become a way to look.
+`id` and `text` are required. `name`, `fields` and `variant_of` are optional. `fields["category"]` settles a name that could mean two things, and `fields["hint"]` is shown after the name. Every other field may become a way to look. All of them are text.
 
 ### `menu.screen(context, tekmor.Layout(...))`
 
@@ -191,6 +191,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | **Hard rules** | | |
 | Fewest things in a category | `menu.py` `MIN_CATEGORY_SIZE` | 3 |
 | Most categories in one menu | `menu.py` `LARGEST_MENU` | 20 |
+| Lists that are never divided | `effort.py` `SMALLEST_MENU` | 5 things or fewer |
 | How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/5 |
 | Openings, each with a step back, that one wrong heading costs | `effort.py` `lost` | 2.9 |
 | Whether another home pays for itself | `effort.py` `pays` | Wrong turns spared must cost more than the lines added |
@@ -207,9 +208,12 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | Times the model is asked | `wayfinder.py` `ASKED` | 3 |
 | Visits its answer is worth | `wayfinder.py` `CAUTION` | 50 |
 | Share assumed for a field without a model | `wayfinder.py` `UNASKED` | 1/4 |
+| Searches a model may read, when the app allows it | `wayfinder.py` `SHOWN` | 40 |
+| Lines in one stretch of the alphabet, about | `ways.py` `COMFORTABLE` | 14 |
 | **Search and screens** | | |
 | Weight of meaning, words, visits, and likes | `place.py` `MEANING`, `WORDS`, `VISITS`, `LIKES` | 15, 3, 8, 2 |
 | Lines on a start screen | `place.py` `SHORTEST`, `LONGEST` | 5, 20 |
+| Choices after which a person is taken to have given up | `place.py` `MOVES` | 15 |
 | How often someone is taken to pick a wrong heading, when a start screen is laid out | `place.py` `MISS_RATE` | 1/2 |
 | How far to distrust meaning when no word matches, and how sure visits must be to count as a match | `place.py` `DOUBT`, `SURE` | 0.8, 0.5 |
 | Weight of the model's guess, when an app waits for it | `recommend.py` `TRUST` | 1/2 |
@@ -217,6 +221,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | Questions that may wait on the model at once | `recommend.py` `WAITING` | 8 |
 | When the fourth and fifth results show | `layout.py` `CLOSE` | a tenth of the first one's chance |
 | Items that choose the headings | `layout.py` `BEYOND` | 50 |
+| Lines for an app's own search, unless told otherwise | `layout.py` `EXTRA` | 2 |
 | What a result still counts for in choosing headings | `layout.py` `SEEN` | 1/10 |
 | **Memory of visits** | | |
 | Visits kept in mind | `memory.py` `KEEP` | 20,000 |
@@ -227,6 +232,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | **Quality checks while building** | | |
 | Items that may stray before headings are rewritten | `fit.py` `STRAYS_ALLOWED` | 5% |
 | Tries at a valid heading | `titles.py` `TRIES` | 3 |
+| Without a model: room for a lopsided category, pull of the headings, and rounds | `fit.py` `SLACK`, `PULL`, `ROUNDS` | 1.6, 0.5, 3 |
 | Extra headings a full menu may get | `mend.py` `SPARE` | 2 |
 | **Health** | | |
 | Weak fits before a retrain is suggested | `health.py` `WEAK_SHARE` | 5% |
@@ -234,7 +240,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 
 What the models are told is in the capitalized strings of the modules above, such as `ModelFiler.PLAN`. Changing one asks the model again for everything that uses it, because replies are kept by the exact text of the question.
 
-The benchmark has its own: `tekmor_bench/ready.py` picks its models, `score.py` the screens it compares, and `spend.py` holds the spending cap of $80 for the whole project.
+The benchmark has its own: `tekmor_bench/ready.py` picks its models, `score.py` the screens it compares, and `spend.py` holds the spending cap of $85 for the whole project.
 
 ## Where things are
 
@@ -243,11 +249,15 @@ Everything is in `src/tekmor`, one job to a file.
 | Job | Files |
 | --- | --- |
 | What an app calls | `api.py` and `view.py`, with `changes.py` for adding, updating and removing, `retrain.py`, `draft.py` and `health.py` |
-| Building a menu | `build.py` puts the steps above together. `fit.py` divides the entries, one menu at a time |
+| Building a menu | `build.py` puts the steps above together. `fit.py` divides the entries, one menu at a time, with `tree.py`, `split.py`, `filing.py` and `titles.py`. `misfits.py`, `mend.py`, `settle.py` and `editor.py` repair it, and `homes.py` and `crowd.py` add homes |
+| Changing one that exists | `branches.py` reads and refills categories, and keeps their IDs at a retrain |
 | Other ways to look | `wayfinder.py` finds them, `ways.py` builds their branches, `evidence.py` counts what visits say |
-| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py`. `likes.py` reads what a recommender says. `visible.py` makes one person's part of it |
+| Opening it | `engine.py` holds what is worked out from a menu: `place.py`, `layout.py`, `signposts.py`, `discover.py`, `recommend.py`, and `reader.py` for contexts that a model reads. `wordsearch.py` and `stem.py` compare words. `likes.py` reads what a recommender says. `visible.py` makes one person's part of it |
+| Learning from visits | `memory.py` for what people open, `habits.py` for where they look, `evidence.py` for the ways they look |
 | Talking to models | `models.py` and `embedders.py`. `asking.py` and `shapes.py` ask the questions and check the replies |
 | Describing the items | `describe.py`, with `glossary.py`, `unclear.py`, `lookalikes.py` and `names.py` |
 | What everything is made of | `language.py`, `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
 | Input from outside | `catalog.py` checks items, `words.py` what people type and models write, `vectors.py` what an embedder returns |
+| Trying and scoring | `lab/`: `samples.py` has the public catalogs, `cases.py` what people look for, `people.py` the simulated people, `scoring.py` the scores |
 | Files on disk | `saved.py` checks a whole menu when it is loaded |
+| What can go wrong | `errors.py` |

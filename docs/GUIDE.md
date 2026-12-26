@@ -1,0 +1,452 @@
+# Guide
+
+How to do each thing with Tekmor. [HOW_IT_WORKS](HOW_IT_WORKS.md) explains what happens inside and lists every setting.
+
+- **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
+- **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages)
+- **Keep it going:** [Save and load](#save-and-load) · [Add, update and remove](#add-update-and-remove) · [Learn from visits](#learn-from-visits) · [Retrain](#retrain) · [Errors](#errors)
+- **Check it:** [Try it and score it](#try-it-and-score-it) · [Not built](#not-built)
+
+The code here follows on from block to block. It uses the 70 items of [`examples/quickstart.py`](../examples/quickstart.py), so start Python in the `examples` folder. Blocks that need a language model or a server say so.
+
+## Build a menu
+
+```python
+import tekmor
+from quickstart import items
+
+menu = tekmor.fit(items)
+```
+
+An item is a dictionary or a `tekmor.Item`:
+
+| Key | Needed? | What it is |
+| --- | --- | --- |
+| `id` | Yes | Text, and different for every item |
+| `text` | Yes | What the thing is, in a sentence or more |
+| `name` | No | The official name. It is never changed. Without one, the text is shown |
+| `fields` | No | Anything else you know, as text: `{"author": "Jane Austen"}`. Each may become [another way to look](#more-than-one-way-to-look) |
+| `variant_of` | No | The ID of the main item, when this is a version of it. They share one entry in the menu, and `entry.item_ids` lists them. It may not point to another variant |
+
+Two fields have a job of their own. `hint` is shown after the name. `category` is where you keep the thing, and settles names that could mean two things.
+
+**Names.** Menu headings have one or two words. A `name` longer than four words or 36 letters gets a short name when there is a language model. `entry.label` is what to show, and `entry.name` stays the official one.
+
+**Short lists stay flat.** A menu of categories needs about 50 things or more. The largest catalog tested has 4,687.
+
+**`fit` starts over, so use it once.** Every description is kept until its item changes. Later, use `add`, `update` and `retrain`, which pay only for what is new.
+
+### Unclear names
+
+An item called only "Meal" could be a dinner or cornmeal. Give such items a fuller `text`, or say where you keep them:
+
+```python
+meal = {"id": "7", "text": "Meal", "fields": {"category": "Baking Ingredients"}}
+```
+
+The model only sees the category when the name alone is unclear. `menu.health().unclear` lists the items that still need this, and [`update`](#add-update-and-remove) takes in the better version. It takes a language model to notice them.
+
+### Several places for one thing
+
+With a language model, an item also stands in other categories when simulated visitors, who see only the headings, look for it there first, or when the model thinks enough people would. There is no fixed limit. Each extra place has to save people more steps than it costs them.
+
+`fit(items, multiple_homes=False)` starts everything with one home. So does a menu made without a language model. [Visits](#learn-from-visits) can add more either way.
+
+### More than one way to look
+
+One person wants a book about whales, another wants whatever Jane Austen wrote. Besides the main menu by kind of thing, `fit` adds a branch for each other way people would really start, such as "Authors" or "Uses". Nobody has to name them.
+
+The model picks them from the items' `fields` and its own descriptions, and writes their headings. Without a model they come from `fields` alone, and each goes by the name of its field, such as "Occasion" in the example. A field is used only when it narrows things down: at least half of the items have a value, no value holds more than half of them, and at least three values are shared by three items or more.
+
+## Search with menus beside it
+
+```python
+screen = menu.screen("put up a shelf")
+
+for entry in screen.results:       # the 3 to 5 closest items
+    print(entry.id, entry.label)
+for heading in screen.menus:       # up to 3 headings with more of what fits
+    print(heading.id, heading.label, len(heading.distinct()))
+```
+
+`screen.options` has all parts as one list. An option is an `Entry` to pick, or a `Category` to open.
+
+Choose how long each part is with a `Layout`:
+
+```python
+menu.screen("put up a shelf", tekmor.Layout(results=5, fewest=3, menus=2))
+```
+
+`fewest` results always show, and the others only when they are close behind the first. `above=2` also offers the headings one level further up, for deep menus.
+
+For a plain list without menus, use `search`:
+
+```python
+menu.search("put up a shelf", limit=10)
+```
+
+**Searching never asks a language model.** `search`, `screen`, `open`, `beside` and `place` use the small embedding model on your machine, which takes a few milliseconds. The one exception is [`place` with `seconds`](#open-the-menu-for-someone).
+
+## Before anyone types
+
+Fill the empty search box with what you know, and replace it with their words when they start:
+
+```python
+screen = menu.screen({"page": "party checklist", "person": "has two children"})    # most important first
+screen = menu.screen("bake a cake")                                               # they typed
+```
+
+A word or two is enough. The names of the layers are up to you. When `screen.matched` is false, nothing fits. Show `screen.menus` then, and leave the results out.
+
+## Open the menu for someone
+
+`place` makes a longer start screen, of 20 lines at most. It mixes likely items with the best branches, and its last line opens the whole menu.
+
+```python
+start = menu.place(tekmor.context(now="baking for a birthday", person="has two children"))
+
+for option in start.menu.options:
+    print(option.label, start.paths[option.id])    # the headings above it in the whole menu
+
+print(start.confidence, start.reason)
+```
+
+`context` takes any names, the most important first. A plain string works too.
+
+**Things nobody asked for.** `start.related` holds up to five items that serve the same need but are not what was asked for. Show them under their own heading. It needs a language model at `fit`, and is empty without one.
+
+**With a language model's guess.** `place(context, seconds=2)` helps with contexts that take some thought. It asks the model, waits that long, and then goes by meaning alone. `seconds=None` waits as long as needed. In tests this put the right thing on the first screen 8 to 10 points more often. It never fails because of a model. The context then goes to that model, and it can describe a person.
+
+## Browse and open
+
+```python
+heading = menu.screen("bake a cake").menus[0]
+opened = menu.open(heading.id, "bake a cake", limit=5)
+
+opened.items       # the best 5
+opened.rest        # the others, for a line such as "25 more"
+opened.headings    # the categories inside it, always all of them and in the same order
+```
+
+Without words or likes, things keep the order of the menu. Without a limit, all of them show.
+
+- `menu.top` is the whole menu. `menu.top.options` holds its first level.
+- `menu.path(item_id)` gives the headings above an item.
+- `menu.beside(item_id)` gives what to show next to one item, in groups: similar ones, others with the same author, maker or purpose, and one each by similar authors.
+
+```python
+for group in menu.beside("thing-1", limit=3):
+    print(group.title, [entry.label for entry in group.options])
+```
+
+## Your own search
+
+Give the menu any function that takes the words and how many results are wanted, and returns item IDs, best first. It can call Elasticsearch, a database or a web API. This one needs a server of yours:
+
+```python
+import requests
+
+def our_search(text: str, count: int) -> list[str]:
+    reply = requests.get("https://example.com/search", params={"q": text, "size": count}, timeout=1)
+    return [hit["id"] for hit in reply.json()["hits"]]
+
+menu = tekmor.fit(items, search=our_search)      # or Menu.load(path, search=our_search)
+menu.screen("whale hunting").more                # what yours found that Tekmor's did not
+```
+
+- Things both found are shown once, and the headings follow what is on the screen from either.
+- IDs the menu does not have are skipped.
+- If your search fails, the failure is logged and the screen opens without it. Tekmor sets no time limit, so set one of your own.
+- `Layout(more=4)` sets how many lines it gets. Otherwise it is 2. `Layout(results=0, more=10)` shows yours alone, with our menus around it.
+- With several [layers](#before-anyone-types), yours gets the first one.
+- If you have already searched, pass the IDs instead:
+
+```python
+menu.screen("drill", also=["thing-30", "thing-31"]).more
+```
+
+## A recommender's ranking
+
+Tekmor finds things, and a recommender knows what someone likes. Give `likes` what yours says: a score for each item ID on any scale, or only the IDs, best first.
+
+```python
+scores = {"thing-48": 0.9, "thing-46": 0.7, "thing-1": 0.1}
+
+menu.screen("cake", likes=scores)       # reorders results, and picks which menus show
+menu.screen(None, likes=scores)         # with nothing typed it decides alone
+menu.search("cake", likes=scores)
+menu.open(heading.id, "cake", limit=5, likes=scores)
+menu.place("baking for a birthday", likes=["thing-48", "thing-46"])
+```
+
+Some recommenders need to know where someone is. Then pass a function instead. It gets a `Spot` and returns either form:
+
+```python
+def for_this_basket(spot: tekmor.Spot) -> dict[str, float]:
+    aisle = spot.path[-1].title if spot.path else None      # the categories that lead here
+    return {key: scores.get(key, 0.0) for key in spot.items}    # call your model here, with the aisle
+
+menu.open(heading.id, limit=5, likes=for_this_basket)
+```
+
+`spot.texts` holds what was typed, and `spot.items` the item IDs to put in order. What you know yourself, such as who it is and what is in the basket, goes in through your function, so Tekmor never sees it.
+
+- **The recommender is yours to get right.** A good one puts what people want nearer. A bad one makes the menu worse than having none: in our tests, random scores cost a few points. Compare yours with no `likes` before you ship it.
+- **One that only repeats what someone bought before** finds the next purchase best, and new things less often.
+- **Pass as many scores as you have.** With only the 20 best, a search gained half as much.
+- **The IDs must be text,** as in your items.
+- **If your function fails,** the failure is logged and the menu opens without it. Scores passed directly that cannot be right raise an error.
+
+## Only what someone may see
+
+Pass the IDs of the items this person has access to, or a function that answers for one ID:
+
+```python
+mine = menu.seen_by(["thing-1", "thing-2", "thing-3", "thing-46", "thing-47"])
+mine.screen("drill")      # and mine.search, mine.top, mine.place, mine.open, mine.beside, mine.path
+```
+
+Hidden items show in no result, menu or count, and a menu with nothing left in it is gone. Keep `mine` while the permissions hold, and make a new one when they change. A function must answer `True` or `False`. Anything else is an error, never a yes.
+
+**Your app must still check access when an item is opened.** [What it cannot hide](HOW_IT_WORKS.md#showing-only-what-someone-may-see-seen_by) matters if even a hint is too much.
+
+## Use a language model
+
+Tekmor works without one, with rougher headings. With one, it describes every item, plans the categories from those descriptions, files the items and writes the headings. The scores are for menus made with one. These blocks need a model:
+
+```python
+# Claude, with the [claude] extra. Sign in with `ant auth login`, or set ANTHROPIC_API_KEY.
+# ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+llm = tekmor.CachedModel(tekmor.ClaudeModel(), "replies.sqlite")
+planner = tekmor.CachedModel(tekmor.ClaudeModel(effort="medium", max_tokens=16_000), "replies.sqlite")
+menu = tekmor.fit(items, llm=llm, planner=planner)
+```
+
+```python
+# Or anything that speaks the OpenAI chat format, such as Ollama, LM Studio or llama.cpp.
+llm = tekmor.ServerModel("http://localhost:11434/v1", "qwen3")
+menu = tekmor.fit(items, llm=llm, workers=2)
+```
+
+`planner` is optional. It is a more thoughtful model for the few calls that plan and check. Any object with a `name` and `complete(system, user, schema)` works as a model.
+
+**Privacy.** Item text goes to the model you pass. So do the contexts you give `place` with `seconds`. With no model, or a local one, nothing leaves your machine.
+
+**What it costs.** Only `fit`, `add`, `update` and `retrain` ask the model, and `place` with `seconds`.
+
+- A `fit` takes about 200 calls for 300 groceries, 480 for 754 Census tables and 770 for 1,205 books. There is no estimate before you start.
+- A `retrain` keeps every description. It asks the model to file items and check headings again, which takes about 60% as many calls as the first `fit`.
+- `CachedModel` keeps every reply on disk. An interrupted `fit` picks up where it stopped and pays for nothing twice.
+- `workers` is how many questions the model gets at once. The default is 16. Use 1 or 2 for a model on your own computer.
+
+**When it goes wrong.** If the model declines some items, they are filed by meaning instead. If it will not even plan how to describe the catalog, `fit` stops with that error. If it cannot be reached, `fit` and `retrain` stop with `ModelError`. `add` and `update` go on without a description, and the next `retrain` writes it.
+
+## Use another embedder
+
+The embedder turns text into vectors, for every search. There are two built in:
+
+| Embedder | Extra | Download |
+| --- | --- | --- |
+| `small_embedder()`, the default | `[embed]` | 30 MB, once |
+| `sentence_embedder(file="vectors.sqlite")` | `[sentence]` | 90 MB, once. Searches a little better, and slower. Without a `file`, a large menu takes a minute to open |
+
+Any object with a `name` and `vectors(texts)` works too. It must return one unit vector for each text. `RememberingEmbedder` makes one from a function, scales the vectors, and remembers them. This toy only counts letters:
+
+```python
+import numpy as np
+
+def encode(texts: list[str]) -> np.ndarray:
+    return np.array([[text.lower().count(letter) for letter in "abcdefghijklmnopqrstuvwxyz"] for text in texts])
+
+letters = tekmor.RememberingEmbedder("letters", encode)
+toy = tekmor.fit(items, embedder=letters)
+```
+
+A menu remembers the name of its embedder, because vectors from two models cannot be compared.
+
+## Other languages
+
+Nothing in the engine needs English. Three things do by default, and you can replace each: the embedder, the language model, and a `Language` with the words, limits and labels. Both built-in embedders were trained on English, so bring your own. The one from the last section stands in for it here:
+
+```python
+welsh = tekmor.Language(
+    "Welsh",
+    words=tekmor.plain_words,                # or your own function from a text to its words
+    note="Write everything in Welsh.",       # the models are told this every time
+    heading_words=3,
+    similar="Tebyg",                         # what is close to the item that is open
+)
+menu_cy = tekmor.fit(items, embedder=letters, language=welsh)      # and llm=, for headings in Welsh
+menu_cy.save("welsh.tekmor.json")
+menu_cy = tekmor.Menu.load("welsh.tekmor.json", embedder=letters, language=welsh)
+```
+
+Without a `note`, a model may write English headings for a catalog in another language. A language without spaces between words needs a `words` function of its own. [Every setting](HOW_IT_WORKS.md#tekmorlanguagename-) is listed with its default.
+
+This was tried on a small scale, with 96 groceries in Japanese and Spanish. Nobody has judged those menus.
+
+## Save and load
+
+```python
+menu.save("catalog.tekmor.json")
+menu = tekmor.Menu.load("catalog.tekmor.json")
+```
+
+The file is readable JSON. It holds the items, the menu, the descriptions and the recorded visits, with the words people typed. It is written whole or not at all, so a crash cannot leave half a menu.
+
+Models, your own search, your own embedder and a `Language` are not saved. Pass `llm=`, `planner=`, `search=`, `embedder=` and `language=` again. The built-in embedders come back by themselves.
+
+`load` checks the whole file, and raises `SavedMenuError` when something in it is wrong.
+
+One menu can be read and changed from several threads. Readers never wait for a change.
+
+## Add, update and remove
+
+None of these ever makes a category.
+
+```python
+for filed in menu.add([{"id": "new-1", "name": "Belt sander", "text": "Sands floors and doors"}]):
+    print(filed.item_id, filed.path, filed.fit)
+
+menu.update([{"id": "new-1", "name": "Belt sander", "text": "Sands wooden floors"}])
+menu.remove(["new-1"])
+```
+
+- **`add`** files each item in the category that suits it best. A `weak` fit is still filed, so nobody loses it.
+- **`update`** leaves items where they are, and returns the entries that changed. Only those are described again, so you can pass the whole catalog. It cannot change `variant_of`. Remove the item and add it for that.
+- **`remove`** drops categories that are left empty, and leaves short ones for `health` to report.
+
+`health` says how the menu is holding up:
+
+```python
+health = menu.health()
+health.retrain      # whether a retrain is worth looking at
+health.weak         # entries that do not suit their place well
+health.crowded      # categories that have grown too long
+health.thin         # categories with fewer than three options left
+health.moved        # entries whose closest lookalikes have changed
+```
+
+## Learn from visits
+
+Tell the menu what people typed and which item they opened:
+
+```python
+menu.record(tekmor.Visit(chosen=(), found="thing-10", context="hang a picture"))       # searched
+menu.record(tekmor.Visit(chosen=(heading.id,), found="thing-46"))                      # browsed
+```
+
+**What people open moves up at once.** `search`, `screen` and `place` rank that item higher for words like those, also after a retrain. One visit moves it a little, and more visits move it more. Visits without a `context` do not change what a search finds.
+
+**`context` is saved in the menu file,** so leave out anything about the person.
+
+**Where people look changes the menu at the next retrain.** `chosen` holds the IDs of the categories they opened, in order. When at least 20 people browsed to an item and a tenth of them or more, beyond luck, first looked in the same other category, the next `retrain()` puts it there too, if that saves more reading than it costs.
+
+**Visits also correct the other ways to look,** such as by author. That is counted on your machine. `retrain(show_searches=True)` also lets the model read up to 40 of the searches people typed, which helps with catalogs it knows little about. Searches can be personal, so that is off unless you ask.
+
+## Retrain
+
+A retrain builds the menu again from the items it holds now. Nothing changes until you accept it.
+
+```python
+draft = menu.retrain()
+changes = draft.diff()
+changes.added, changes.removed, changes.renamed      # categories
+changes.moved                                        # entries that get another home
+changes.learned                                      # homes that visits earned
+
+draft.accept()
+menu.undo()        # goes back, until the next change
+```
+
+- `draft.top` is the new menu, to look through first.
+- A category that keeps at least half of its items keeps its ID, so links to it go on working.
+- If the menu changes while you look at a draft, `accept` raises an error. Retrain again.
+
+**Lookalikes.** With a language model, one sentence of each description says what sets the item apart from its five closest lookalikes. Those rarely change. `health().moved` lists the items where they did, and `retrain(refresh_lookalikes=True)` writes that sentence again for them.
+
+## Errors
+
+Every error Tekmor raises about your catalog, a saved file or a model is a `tekmor.TekmorError`:
+
+| Error | What happened |
+| --- | --- |
+| `CatalogError` | The items cannot be used, such as two with one ID, or there is no item or category with this ID |
+| `SavedMenuError` | The file is damaged, has another format, or was made with another embedder or language |
+| `ModelError` | The model could not be reached or did not answer |
+| `RefusalError`, `TooLongError`, `ContextFullError`, `GarbledReplyError` | The model gave nothing usable. All four are a `ModelError`. Tekmor asks about fewer things at a time first, so apps rarely see them. A model of your own should raise the first three |
+
+```python
+try:
+    menu.add([{"id": "thing-1", "text": "There is one already"}])
+except tekmor.CatalogError as error:
+    print(error)
+```
+
+A value of the wrong kind, such as a number where text belongs, raises Python's own `TypeError` or `ValueError`.
+
+A failing search or recommender of yours raises nothing. Look for it in the log, under `tekmor`.
+
+## Try it and score it
+
+`tekmor.lab` has the parts of our own benchmark that are useful to anyone.
+
+**Look around.** This builds a menu and lets you search and open headings in the terminal:
+
+```bash
+python -m tekmor.lab groceries                          # a sample
+python -m tekmor.lab my-things.csv --menu mine.json     # your own, and keep the menu
+```
+
+A file of items needs the columns `id` and `text`. `name` and `variant_of` are used too, and any other column becomes one of the item's `fields`. A JSONL file, with one JSON object on each line, works as well.
+
+**The samples.** `lab.catalog(name)` downloads one from its owner the first time and keeps it in `~/.cache/tekmor/samples`, or in the folder that `TEKMOR_DATA` names. Each owner has their own terms of use.
+
+| Name | Things | From |
+| --- | --- | --- |
+| `groceries` | 300 | Part of Google's product categories |
+| `census` | 754 | Tables of the American Community Survey |
+| `books` | 1,205 | Project Gutenberg |
+| `movies` | 1,500 | The CMU Movie Summary Corpus |
+| `store` | 4,687 | All of Google's product categories, without adult products |
+
+`.items` is what to give to `fit`, and `.human_menu` is the menu its owner made, to compare with.
+
+**Score a menu.** A case is what someone types, and the IDs of the things that would do:
+
+```python
+from tekmor import lab
+
+cases = [
+    lab.Case("shelf", "thing-10"),
+    lab.Case(typed=["camping", "sleep outside"], answers=["thing-16", "thing-23"], need="a night in the woods"),
+]
+result = lab.score(menu, cases)
+print(result)
+```
+
+It says how often the right thing is the first result, any result, and on the screen or one click away. No model is asked. `lab.read_cases("searches.csv")` reads cases from a file with the columns `typed`, `answers` and perhaps `need`, with `|` between several. `lab.searches("groceries")` has ours, for every sample except the movies. Tekmor was improved on those, so it does a little better on them than it would on new ones.
+
+**Compare two setups** on the same cases. The range shows what luck in the cases could explain:
+
+```python
+fewer = lab.score(menu, cases, layout=tekmor.Layout(menus=1))
+print(fewer.against(result))
+```
+
+A menu that is built again comes out a little different, and that can matter more than the change you are testing. Build each way two or three times before you trust a small difference.
+
+**Send simulated people** by passing a language model. This one costs money when the model does:
+
+```python
+llm = tekmor.CachedModel(tekmor.ClaudeModel(), "people.sqlite")
+print(lab.score(menu, cases, llm=llm, people=50))
+```
+
+Each person has one `need`, types one search and looks around the screen, then looks for the same thing in the menu without typing. They see what a person would see, and give up after two wrong things. You also get what was found and how much they had to read. They are no real people, so use them to compare menus and not to promise anything.
+
+How Tekmor itself is scored is in [BENCHMARK](BENCHMARK.md), and the results are in [VERSIONS](VERSIONS.md).
+
+## Not built
+
+Locks on categories, retraining a single branch, titles for different audiences, and an estimate of the calls before a `fit`.

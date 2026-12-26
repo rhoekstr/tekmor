@@ -1,8 +1,10 @@
 # The Tekmor benchmark
 
-**Question:** do people find and discover more with a Tekmor menu beside the results than with the same search alone? And, still to be tested: is that menu better than one from an LLM that is simply asked for it?
+**Question:** do people find and discover more with a Tekmor menu beside the results than with the same search alone? And is that menu better than one from an LLM that is simply asked for it?
 
-The benchmark is how the algorithm gets better, not a gate. `docs/VERSIONS.md` has the scores.
+The benchmark is how the algorithm gets better, not a gate. [VERSIONS](VERSIONS.md) has the scores.
+
+**What it cannot say.** The people are simulated, by Claude Haiku, which also builds the menus. The checks that would settle this have not been done for 1.0.0: real people, a model from another company as the judge, and the held-out goals of Census, Books and Store.
 
 ## 1. Catalogs
 
@@ -10,20 +12,18 @@ The benchmark is how the algorithm gets better, not a gate. `docs/VERSIONS.md` h
 | --- | --- | --- | --- |
 | Groceries | 300, sampled | Small and familiar. A plain LLM should do well | Google's own category tree |
 | Store | 4,687 | Large and familiar | Google's own category tree |
-| Movies | 1,500 plots | No single right answer. Tests multiple homes | Genres |
+| Movies | 1,500 plots | No single right answer. Meant to test multiple homes. Not scored now | Genres |
 | Books | 1,205 | A real library catalog, from Project Gutenberg. People want the same subject and the same author | Gutenberg's 67 categories, where a book can be in several |
 | Census ACS | 1,199 tables, 754 entries once race groups are combined | The real job: "which ACS table do I need?" | Subject codes in the table numbers |
-| Unfamiliar | 400 | Written from scratch, so no model has memorized it | None |
+| Unfamiliar | 400 | Written from scratch, so no model has memorized it. Not scored yet | None |
 
 **Where they come from**
 - **Groceries and Store:** the end categories in Google's product taxonomy, using only the last part of each name. It holds 5,595 categories up to seven levels deep, and the tree above them is the human menu. Groceries is a sample of the food and household part. Store leaves out Google's 32 adult categories, because these tests are public.
 - **Movies:** a sample of the CMU Movie Summary Corpus, 42,306 plots under a Creative Commons share-alike license.
 - **Census ACS:** the 2024 five-year detailed table list, https://api.census.gov/data/2024/acs/acs5/groups.html. Set `variant_of` for tables repeated by race group. Tekmor organizes the tables. The variables inside each table already have the Census Bureau's own structure, so leave it alone. The data calls need a free Census key.
-- **Unfamiliar:** measures for an invented agency with an invented mission, in `benchmark/unfamiliar.csv`. Claude drafts it, Robert edits it by hand, and Claude stays out of the test.
+- **Unfamiliar:** measures for an invented agency with an invented mission, in `benchmark/unfamiliar.csv`. Claude drafted it, and Robert is to edit it by hand before it is used.
 
-Do not use the Instacart dataset. Its terms allow non-commercial use only. Download scripts go in the repository, and the data does not.
-
-**BLS** comes after ACS, using the same loader shape.
+Instacart is not a catalog here, because its terms allow non-commercial use only. Only `score_likes` reads its baskets, from a copy that you download yourself. Download scripts go in the repository, and the data does not.
 
 ### The files
 
@@ -42,16 +42,16 @@ Everything written for the tests is in `benchmark/`, one file for each catalog a
 
 A goal is what someone wants, in their words, without the item's own words. For the ACS table on commuting: "how long it takes people to get to their jobs".
 
-- Scores come from Groceries, Census, Books and Store. While the method is still changing, only Groceries and Census are run with a model, to save cost. Movies has no current menu, and Unfamiliar waits for Robert's edits.
-- Store, Movies and Census each have 500 held-out goals and about 215 for tuning. An item may have more than one goal, and the bootstrap then draws by item.
+- Scores come from Groceries, Census, Books and Store. While the method was changing, most runs with a model used only Groceries and Census, to save cost. Movies has no current menu, and Unfamiliar waits for Robert's edits.
+- Store, Movies and Census each have 500 held-out goals and 215 for tuning. An item may have more than one goal, and the bootstrap then draws by item.
 - Groceries and Unfamiliar: every item once, split 30% for tuning and 70% held out. For 19 of the 300 groceries no fair goal could be written, so there are 87 and 194.
 - 40 per catalog for people.
 - Haiku wrote one goal for each item drawn at random. A second pass saw the goal beside similar items, without being told the answer, and had to pick the right one. A third looked at each extra answer alone.
-- Claude writes the tests, and while we develop Claude Haiku also builds the menus. A builder from another company must confirm any win.
+- Claude writes the tests, and Claude Haiku also builds the menus. A builder from another company has yet to confirm any win.
 - Reject a goal that shares a distinctive word with the item name. A word found in at least 5% of the catalog's names is not distinctive, because it points to no one item **(default)**. Census goals may also use the ordinary names of racial and ethnic groups **(default)**.
 - A person reads all of the 40, and a sample of 50 from the rest.
 - A goal may have several right answers. List them.
-- Work on tuning goals. Score held-out goals only for a numbered version, and log each look in `docs/VERSIONS.md`.
+- Work on tuning goals. Score held-out goals only for a numbered version, and log each look in [VERSIONS](VERSIONS.md).
 
 ## 3. What a menu is compared with
 
@@ -61,9 +61,9 @@ A goal is what someone wants, in their words, without the item's own words. For 
 | The catalog's own menu, made by people | Yes |
 | Tekmor without an LLM | Yes, through the library |
 | **A plain LLM, best effort:** draft, criticize, revise, twice over | Yes, `plain_llm.py`. This is the real bar for the menu |
-| Toponymy, an existing topic tree | Not yet |
+| Toponymy, an existing topic tree | No |
 
-Both get the same limits (menu size, three or more in a category, every item placed), the same model, short names, descriptions and search. It makes fewer calls than Tekmor, because more drafts were not tried. If its menu drops or repeats items, report that, then repair it in code so its score is not a cheap loss.
+Tekmor and the plain LLM get the same limits (menu size, three or more in a category, every item placed), the same model, short names, descriptions and search. The plain LLM makes fewer calls than Tekmor, because more drafts were not tried. If its menu drops or repeats items, report that, then repair it in code so its score is not a cheap loss.
 
 ## 4. What a starting place is compared with
 
@@ -89,12 +89,12 @@ A finder gets a goal and one menu at a time. It sees only what a person would se
 
 | Finder | Role |
 | --- | --- |
-| Claude Haiku 5.5, without thinking | Main simulated finder for now |
+| Claude Haiku 5.5, without thinking | The simulated finder behind every score, unless a line says otherwise |
 | Apple `pcc` | To be looked at again once a macOS update has it |
-| A model from another company, not Anthropic | Before the release |
-| People | The check on all the others |
+| A model from another company, not Anthropic | Not done yet |
+| People | The check on all the others. Not done yet |
 
-**The builder never judges, with one exception for now:** Haiku builds and also plays the people, because Apple's model was too slow. It was checked first, and did not favor its own menus more than Apple's did. An outside judge scores everything again before the release.
+**The builder never judges, with one exception for now:** Haiku builds and also plays the people, because Apple's model was too slow. It was checked first, and did not favor its own menus more than Apple's did. An outside judge has not scored them.
 
 Menus are built and searched with the same sentence embedding model. An app that uses the small default model does a little worse on most catalogs.
 
@@ -121,11 +121,11 @@ Shuffle the order of options for every goal, so position does not decide it.
 | First choice right | Quality of the top titles |
 | Options seen | Reading load |
 
-A goal that is not found scores the effort of 15 moves. Only an open cost of 18 is scored for now. Before a release, check that the winner is the same at 9 and 28.
+A goal that is not found scores the effort of 15 moves. Only an open cost of 18 is scored. Whether the winner is the same at 9 and 28 has not been checked.
 
 **Statistics**
 - Compare in pairs: the same goal on both menus. Bootstrap over goals for a 95% interval.
-- Each menu is built once for now. Before a release, build it three times and let the bootstrap draw across builds, because one lucky build is not a result.
+- One lucky build is not a result. So for the comparison with a plain LLM's menu, Census and Groceries were built three times each way, and the bootstrap draws across builds where VERSIONS says so. The other menus were built once.
 - With 500 held-out goals the test can detect a difference of roughly 8 to 11%, so the 10% mark is near its limit. The measured gain itself must reach 10%, so a true gain of exactly 10% passes only about half the time. If the interval is wide, add goals. Do not move the mark.
 - Report every catalog, including losses.
 
@@ -143,7 +143,7 @@ A goal that is not found scores the effort of 15 moves. Only an open cost of 18 
 - *Pairs:* 627 cases of what someone typed, what they really care about, and which items would serve them better. Haiku wrote 567, checked by a second pass that was not told which item was meant. Claude Opus wrote 60 harder ones for Census from the list of table names alone. Search gets 8 lines, and the screens with menus 7 on average.
 - *Books:* how many of a book's fellows, by author and by Library of Congress subject, are in a list that also holds the book. This needs no judge.
 
-**Repeat placements.** Every menu is built twice, with one home for each item and with up to two, and both are scored.
+**Repeat placements.** Every menu is built twice, with one home for each item and with as many as pay for themselves, and both are scored. The tables call them "one home" and "repeats". Menus from before December 25, 2026 had at most two.
 
 ## 7. The people test (planned)
 
@@ -161,3 +161,19 @@ A single web page, no server. It shows a goal and a menu, records clicks and tim
 3. `health` points to the strain.
 4. `retrain`. A pet category appears, and at least 90% of other items stay where they were **(default)**.
 5. Do the same with the plain LLM, asked to update its own menu. Compare how much moves.
+
+## Running it
+
+The benchmark is in `src/tekmor_bench`, and only in the repository. It gets its catalogs and simulated people from `tekmor.lab`, which is part of the package and can score any menu: see [the guide](GUIDE.md#try-it-and-score-it). Set it up as the README says under Development, and run it from the top folder. It downloads its public catalogs into `data/`, about 50 MB.
+
+```bash
+python -m tekmor_bench.ready groceries               # builds the menus to score, with Claude Haiku
+python -m tekmor_bench.plain_llm groceries           # builds the menu a plain LLM makes, to compare
+python -m tekmor_bench.score groceries --luck-only   # counts what is on each screen, and asks no model
+python -m tekmor_bench.score groceries               # sends simulated people, played by Claude Haiku
+python -m tekmor_bench.score_discovery groceries     # the pairs, and the books test for books
+python -m tekmor_bench.score_places groceries        # where a menu opens for a context
+python -m tekmor_bench.score_likes <folder>          # a recommender's order, from your Instacart copy
+```
+
+`ready`, `plain_llm`, `score`, `score_discovery` and `score_places` ask Claude and cost money. `spend.py` counts it in `spend.sqlite`, and refuses any call that could pass the cap of $85. Replies are kept on disk, so running the same thing again is free.
