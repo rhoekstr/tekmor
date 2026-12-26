@@ -243,7 +243,8 @@ class _Inside:
 
     def sums(self, values: NDArray[np.float64]) -> NDArray[np.float64]:
         """For each branch, the total of its entries' values."""
-        return np.bincount(self._branch, values[self._rows], len(self.sizes))
+        totals = np.bincount(self._branch, values[self._rows], len(self.sizes))
+        return totals.astype(np.float64, copy=False)
 
 
 def _shared_out(pull: NDArray[np.float64]) -> NDArray[np.float64]:

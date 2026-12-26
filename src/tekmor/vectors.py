@@ -39,7 +39,7 @@ def checked(embed: Embed) -> Embed:
                 f"The embedder returned an array of shape {vectors.shape} for {len(texts)} texts. "
                 "It must return one row for each text."
             )
-        broken = ~np.isfinite(vectors).all(axis=1)
+        broken = np.asarray(~np.isfinite(vectors).all(axis=1))
         if broken.any():
             log.warning("The embedder gave no usable vector for %d texts.", broken.sum())
             vectors = np.where(broken[:, None], np.float32(0), vectors)
