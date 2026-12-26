@@ -3,7 +3,6 @@
 import pytest
 
 import tekmor
-from tekmor.layout import Arranger
 from tekmor.menu import Category
 from tekmor.signposts import Signposts
 from toys import WRITERS, Counting, books, embedder, entry
@@ -89,12 +88,15 @@ def test_an_apps_own_search_adds_what_ours_did_not_show():
     assert {entry.id for entry in theirs.more} <= held
 
 
-def test_only_results_close_behind_the_first_go_past_three(library, monkeypatch):
-    monkeypatch.setattr(Arranger, "CLOSE", 0)
-    assert len(library.screen("whales").results) == 5
-    assert len(library.screen("whales", tekmor.Layout(results=2)).results) == 2
-    monkeypatch.setattr(Arranger, "CLOSE", 1.1)
-    assert len(library.screen("whales").results) == 3
+def test_only_results_close_behind_the_first_go_past_three(library):
+    def shown(**layout):
+        return len(library.screen("whales", tekmor.Layout(**layout)).results)
+
+    assert shown(close=0) == 5
+    assert shown(close=0, results=2) == 2
+    assert shown(close=0, results=10) >= shown(results=10) >= shown(close=1, results=10) >= 3
+    with pytest.raises(ValueError, match="close"):
+        tekmor.Layout(close=2)
 
 
 def test_when_nothing_matches_there_are_no_more_results_than_needed(library):

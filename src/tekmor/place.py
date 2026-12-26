@@ -15,6 +15,7 @@ from tekmor.language import ENGLISH, Language
 from tekmor.likes import strengths
 from tekmor.memory import Memory
 from tekmor.menu import Category, Option
+from tekmor.tuning import Tuning
 from tekmor.vectors import Embed, Vectors
 from tekmor.wordsearch import Scores, WordIndex
 
@@ -22,28 +23,12 @@ from tekmor.wordsearch import Scores, WordIndex
 class Placer:
     """Fills a start screen one line at a time, each with the option that saves the most effort.
 
-    ``nearby`` holds more words for each entry, and ``memory`` knows what others opened.
+    ``nearby`` holds more words for each entry, ``memory`` knows what others opened, and ``tuning``
+    says what each of these counts for.
     """
-
-    MEANING, WORDS, VISITS, LIKES = 15.0, 3.0, 8.0, 2.0
-    """What each counts for: closeness in meaning, words in common, what others opened, and what a
-    recommender says this person likes."""
-
-    DOUBT = 0.8
-    """How far to distrust closeness in meaning when what was typed shares no word with anything.
-    In tests the right item was then among the 20 closest one time in five."""
 
     SURE = 0.5
     """The share of earlier visits that makes up for words nothing here shares."""
-
-    MISS_RATE = 0.5
-    """How often a person picks the wrong option of a start screen."""
-
-    FADE = 0.4
-    """How much each fact about a person counts, next to the one before it."""
-
-    SHORTEST, LONGEST = 5, 20
-    """Lines on a start screen, with the last one, which opens the whole menu."""
 
     MOVES = 15
     """After this many, a person has given up."""
@@ -57,7 +42,9 @@ class Placer:
         nearby: Mapping[str, Sequence[str]] | None = None,
         memory: Memory | None = None,
         language: Language = ENGLISH,
+        tuning: Tuning | None = None,
     ):
+        self._tuning = tuning = tuning or Tuning()
         self._top = top
         self._embed = embed
         self._language = language
@@ -78,14 +65,14 @@ class Placer:
         )
         effort = effort or EffortModel()
         # The rate was chosen for the start screen with one opening lost for each miss.
-        sizer = MenuSizer(effort, self.MISS_RATE, lost=1.0)
+        sizer = MenuSizer(effort, tuning.things, lost=1.0)
         # A line that helps saves going through the whole menu, so it must help this often to be read.
         self._least = effort.read_cost / max(sizer.cost(self.size), 1.0)
         # How much of the effort of a fruitless visit is saved when the item is in this branch.
         lost = effort.giving_up(self.MOVES)
         self._worth = np.array(
             [
-                max(0.0, 1 - sizer.cost(size) / lost) * (1 - self.MISS_RATE) ** depth(branch)
+                max(0.0, 1 - sizer.cost(size) / lost) * (1 - tuning.things) ** depth(branch)
                 for branch, size in zip(self._branches, self._inside.sizes, strict=True)
             ]
         )
@@ -98,14 +85,14 @@ class Placer:
         """
         if not self.size:
             return np.zeros(0)
-        liked = self.LIKES * strengths(likes or {}, self._row_of_item, self.size)
+        liked = self._tuning.likes * strengths(likes or {}, self._row_of_item, self.size)
         anyway = _shared_out(liked)
         if not texts:
             return anyway
         pull, sure = self._pull(texts)
         chances = _shared_out(pull + liked)
         # When it could be anything, the main headings are worth more than the least bad matches.
-        return chances if sure else (1 - self.DOUBT) * chances + self.DOUBT * anyway
+        return chances if sure else (1 - self._tuning.doubt) * chances + self._tuning.doubt * anyway
 
     def ordered(
         self, entries: Sequence[Entry], texts: Sequence[str], likes: Mapping[str, float]
@@ -115,14 +102,15 @@ class Placer:
         Only how they compare with each other counts, so a recommender may score these alone.
         """
         place = {key: n for n, entry in enumerate(entries) for key in (entry.id, *entry.item_ids)}
-        pull = self.LIKES * strengths(likes, place, len(entries))
+        pull = self._tuning.likes * strengths(likes, place, len(entries))
         if texts:
             pull += self._pull(texts)[0][[self._row_of_item[entry.id] for entry in entries]]
         return tuple(entries[int(n)] for n in np.argsort(-pull, kind="stable"))
 
     def _pull(self, texts: Sequence[str]) -> tuple[NDArray[np.float64], bool]:
         """How strongly these texts point to each entry, and whether they really match any."""
-        weights = [self.FADE**place for place in range(len(texts))]
+        tuning = self._tuning
+        weights = [tuning.fade**place for place in range(len(texts))]
         shares = np.asarray(weights, dtype=np.float64) / sum(weights)
         vectors = self._embed(list(texts))
         closeness = (self._vectors @ vectors.T).astype(np.float64) @ shares
@@ -137,7 +125,7 @@ class Placer:
             (share * self._opened(vector) for vector, share in zip(vectors, shares, strict=True)),
             np.zeros(self.size),
         )
-        pull = self.MEANING * closeness + self.WORDS * shared + self.VISITS * learned
+        pull = tuning.meaning * closeness + tuning.words * shared + tuning.visits * learned
         return pull, bool(shared.any() or learned.max() >= self.SURE)
 
     def likes_any(self, likes: Mapping[str, float]) -> bool:
@@ -153,7 +141,7 @@ class Placer:
 
     def _opened(self, vector: Vectors) -> NDArray[np.float64]:
         """For each entry, how often people who typed something like this opened it."""
-        return self._memory.shares(vector, self._row_of_item, self.size)
+        return self._memory.shares(vector, self._row_of_item, self.size, self._tuning)
 
     def search(
         self, text: str, limit: int, likes: Mapping[str, float] | None = None
@@ -209,12 +197,12 @@ class Placer:
         items: list[Entry] = []
         branches: list[Option] = []
         worth = self._worth.copy()
-        for _ in range(self.LONGEST - 1):
+        for _ in range(self._tuning.longest - 1):
             best_item = int(unmet.argmax())
             gains = worth * self._inside.sums(unmet)
             best_branch = int(gains.argmax()) if len(gains) else -1
             best = max(float(unmet[best_item]), float(gains.max(initial=0.0)))
-            if best < self._least and len(items) + len(branches) >= self.SHORTEST:
+            if best < self._least and len(items) + len(branches) >= self._tuning.shortest:
                 break
             if best_branch >= 0 and gains[best_branch] > unmet[best_item]:
                 branches.append(self._branches[best_branch])

@@ -15,6 +15,7 @@ from tekmor.menu import MIN_CATEGORY_SIZE, Category, rule_breaks
 from tekmor.place import Placer
 from tekmor.split import absorb_small, nearest_with_room
 from tekmor.titles import ExampleTitler
+from tekmor.tuning import Tuning
 from toys import embed, entry
 
 
@@ -95,7 +96,7 @@ def test_a_start_screen_has_no_repeats_and_always_leads_to_everything():
     menu = fitter().fit(entries)
     placer = Placer(menu, embed)
     start = placer.screen(placer.chances("kind3 thing3"))
-    assert len(start.options) <= Placer.LONGEST
+    assert len(start.options) <= Tuning().longest
     assert len({option.id for option in start.options}) == len(start.options)
     assert {entry.id for entry in start.options[-1].entries()} == {entry.id for entry in entries}
     assert "3" in {option.id for option in start.options}

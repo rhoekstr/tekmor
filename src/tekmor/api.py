@@ -26,6 +26,7 @@ from tekmor.models import LanguageModel
 from tekmor.recommend import layers_of
 from tekmor.retrain import retrained
 from tekmor.saved import State
+from tekmor.tuning import Tuning
 from tekmor.vectors import checked
 from tekmor.view import Readable, View
 from tekmor.visible import CanSee
@@ -59,7 +60,7 @@ class Menu(Readable):
         self._changing = threading.RLock()
         """Held while the menu changes, so that two changes at once are both kept."""
         self._recording = threading.Lock()
-        self._memory = Memory(checked(embedder.vectors), self._visits)
+        self._memory = self._memory_for(state.tuning)
         self._now = self._engine_for(state)
 
     @property
@@ -121,6 +122,22 @@ class Menu(Readable):
         engine = self._engine  # Read once, so that a change halfway cannot mix two menus.
         return health(engine.state, engine.unclear, engine.moved)
 
+    @property
+    def tuning(self) -> Tuning:
+        """How this menu ranks things, opens and learns. Change it with ``tune``."""
+        return self._state.tuning
+
+    def tune(self, tuning: Tuning) -> None:
+        """Rank, open and learn by these settings from now on. They are saved with the menu.
+
+        The menu itself stays as it is, and no model is asked. ``way`` and ``guess``, ``people`` and
+        ``share`` have their effect at the next retrain.
+        """
+        with self._changing, self._recording:
+            if tuning.remembered != self._memory.keep:
+                self._memory = self._memory_for(tuning)
+            self._now = self._engine_for(replace(self._state, tuning=tuning), self._engine)
+
     def record(self, visit: Visit) -> None:
         """Remember one person's path.
 
@@ -173,7 +190,8 @@ class Menu(Readable):
             if self._earlier is None:
                 raise TekmorError("There is no earlier version to go back to.")
             # The count goes on, so that the IDs of the menu that is dropped are never given again.
-            earlier = replace(self._earlier, generation=self._state.generation)
+            now = self._state
+            earlier = replace(self._earlier, generation=now.generation, tuning=now.tuning)
             self._now, self._earlier = self._engine_for(earlier), None
 
     def save(self, path: str | Path) -> None:
@@ -189,7 +207,9 @@ class Menu(Readable):
         embedder: Embedder | None = None,
         search: Search | None = None,
         language: Language = ENGLISH,
+        tuning: Tuning | None = None,
     ) -> Menu:
+        """Read a saved menu. ``tuning`` takes the place of the settings it was saved with."""
         state, name, spoken, visits = saved.load(Path(path))
         embedder = embedder or embedder_named(name)
         if embedder.name != name:
@@ -199,7 +219,7 @@ class Menu(Readable):
                 f"This menu was made with the language {spoken}, not {language.name}. Pass that one."
             )
         return cls(
-            state,
+            replace(state, tuning=tuning) if tuning else state,
             embedder,
             llm=llm,
             planner=planner,
@@ -213,7 +233,12 @@ class Menu(Readable):
         return Changes(self._engine, self._builder())
 
     def _builder(self, workers: int = WORKERS) -> Builder:
-        return Builder(self._embedder, self._llm, self._planner, workers, self._language)
+        return Builder(
+            self._embedder, self._llm, self._planner, workers, self._language, self.tuning
+        )
+
+    def _memory_for(self, tuning: Tuning) -> Memory:
+        return Memory(checked(self._embedder.vectors), self._visits, tuning.remembered)
 
     def _change(self, state: State) -> None:
         if state.items == self._state.items and state.top is self._state.top:
@@ -250,6 +275,7 @@ def fit(
     multiple_homes: bool = True,
     search: Search | None = None,
     language: Language = ENGLISH,
+    tuning: Tuning | None = None,
     workers: int = WORKERS,
 ) -> Menu:
     """Build a menu. Each item needs an ``id`` and a ``text``, and may have a ``name``.
@@ -269,6 +295,8 @@ def fit(
     ``language`` holds the words, limits and labels of a catalog that is not in English. Its embedder
     and its model must know that language too.
 
+    ``tuning`` says how the menu ranks things, opens and learns. ``Menu.tune`` changes it later.
+
     ``workers`` is how many questions ``llm`` and ``planner`` get at once, together.
     """
     catalog = check_items(items)
@@ -277,7 +305,7 @@ def fit(
     check_variants(catalog)
     embedder = embedder or small_embedder()
     effort = effort or EffortModel()
-    builder = Builder(embedder, llm, planner, workers, language)
+    builder = Builder(embedder, llm, planner, workers, language, tuning)
     entries = group(catalog)
     described = builder.describe(entries)
     top = builder.menu(entries, described, effort, multiple_homes)
@@ -286,6 +314,7 @@ def fit(
         top,
         described,
         effort,
+        tuning=tuning or Tuning(),
         multiple_homes=multiple_homes,
         ways=builder.ways(top, catalog, described),
     )

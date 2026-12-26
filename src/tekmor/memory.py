@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping
 import numpy as np
 from numpy.typing import NDArray
 
+from tekmor.tuning import Tuning
 from tekmor.vectors import Embed, Vectors
 from tekmor.visits import Visit
 
@@ -17,17 +18,8 @@ class Memory:
     It remembers items, not categories, so what it learned still holds after a retrain.
     """
 
-    KEEP = 20_000
-    """The latest visits count. Older ones make room for them."""
-
-    ALIKE = 0.3
-    """Words less close in meaning than this have nothing to do with each other."""
-
-    CAUTION = 2.0
-    """Counts as this many visits that opened nothing, so that one or two do not decide.
-    In tests 0.5 helped a little more, but pushed down things that nobody had opened yet."""
-
-    def __init__(self, embed: Embed, visits: Iterable[Visit] = ()):
+    def __init__(self, embed: Embed, visits: Iterable[Visit] = (), keep: int = Tuning.remembered):
+        self.keep = keep
         self._embed = embed
         self._count = 0
         self._opened: list[str] = []
@@ -39,28 +31,39 @@ class Memory:
             (visit.context, visit.found)
             for visit in visits
             if visit.found and visit.context and visit.context.strip()
-        ][-self.KEEP :]
+        ][-self.keep :]
         if not useful:
             return
         for vector, (_, found) in zip(
             self._embed([text for text, _ in useful]), useful, strict=True
         ):
-            row = self._count % self.KEEP
-            if row == len(self._typed) < self.KEEP:
+            row = self._count % self.keep
+            if row == len(self._typed) < self.keep:
                 room = np.zeros((max(64, len(self._typed)), len(vector)), dtype=np.float32)
                 self._typed = np.vstack([self._typed, room]) if row else room
             self._typed[row] = vector
             self._opened[row : row + 1] = [found]
             self._count += 1
 
-    def shares(self, typed: Vectors, row_of: Mapping[str, int], size: int) -> NDArray[np.float64]:
-        """For each entry, its share of the earlier visits that began with something like this."""
+    def shares(
+        self, typed: Vectors, row_of: Mapping[str, int], size: int, tuning: Tuning | None = None
+    ) -> NDArray[np.float64]:
+        """For each entry, its share of the earlier visits that began with something like this.
+
+        When visits are split, ``tuning.split`` raises them, so together they can be more than one.
+        """
+        tuning = tuning or Tuning()
         total = np.zeros(size, dtype=np.float64)
-        if not self._opened:
+        if not self._opened or not tuning.visits:
             return total
-        near = (self._typed[: len(self._opened)] @ typed - self.ALIKE) / (1 - self.ALIKE)
+        near = (self._typed[: len(self._opened)] @ typed - tuning.alike) / (1 - tuning.alike)
         for visit in np.flatnonzero(near > 0):
             row = row_of.get(self._opened[visit])
             if row is not None:
                 total[row] += float(near[visit]) ** 2
-        return np.asarray(total / (total.sum() + self.CAUTION), dtype=np.float64)
+        visits = total.sum()
+        if not visits:
+            return total
+        most = total.max() / visits
+        shares = total / (visits + tuning.caution) / most**tuning.split
+        return np.asarray(shares, dtype=np.float64)

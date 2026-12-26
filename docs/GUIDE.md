@@ -3,7 +3,7 @@
 How to do each thing with Tekmor. [HOW_IT_WORKS](HOW_IT_WORKS.md) explains what happens inside and lists every setting.
 
 - **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
-- **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages)
+- **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages) · [Tune it](#tune-it)
 - **Keep it going:** [Save and load](#save-and-load) · [Add, update and remove](#add-update-and-remove) · [Learn from visits](#learn-from-visits) · [Retrain](#retrain) · [Errors](#errors)
 - **Check it:** [Try it and score it](#try-it-and-score-it) · [Not built](#not-built)
 
@@ -77,7 +77,7 @@ Choose how long each part is with a `Layout`:
 menu.screen("put up a shelf", tekmor.Layout(results=5, fewest=3, menus=2))
 ```
 
-`fewest` results always show, and the others only when they are close behind the first. `above=2` also offers the headings one level further up, for deep menus.
+`fewest` results always show, and the others only when they are close behind the first. `close` says how close. `above=2` also offers the headings one level further up, for deep menus.
 
 For a plain list without menus, use `search`:
 
@@ -100,7 +100,7 @@ A word or two is enough. The names of the layers are up to you. When `screen.mat
 
 ## Open the menu for someone
 
-`place` makes a longer start screen, of 20 lines at most. It mixes likely items with the best branches, and its last line opens the whole menu.
+`place` makes a longer start screen, of 20 lines at most unless you [set another length](#tune-it). It mixes likely items with the best branches, and its last line opens the whole menu.
 
 ```python
 start = menu.place(tekmor.context(now="baking for a birthday", person="has two children"))
@@ -285,6 +285,44 @@ Without a `note`, a model may write English headings for a catalog in another la
 
 Menus have been built this way in Japanese and Spanish.
 
+## Tune it
+
+The defaults are strong, and most apps never touch them. When yours has a reason to differ, name only what should change:
+
+```python
+menu.tune(tekmor.Tuning(visits=12, longest=10))    # past visits count for more, and shorter start screens
+menu.tuning                                        # what is set now
+menu.tune(tekmor.Tuning())                         # back to the defaults
+```
+
+It works at once, without a rebuild or a model, and it is saved with the menu. `fit` and `Menu.load` take a `tuning` too.
+
+| You want | Set |
+| --- | --- |
+| Past visits to count for more, less, or nothing | `visits`: 8 is the default, 0 turns them off |
+| Popular things to share the top, or new things to keep their chance | `split`: toward 1 every popular answer moves up, toward 0 only a clear favorite does |
+| A few visits to be enough, or many to be needed | `caution`: lower for people you trust, higher for noisy traffic |
+| Last season's visits to stop counting sooner | `remembered` |
+| Your recommender to have more say | `likes` |
+| Exact words to win over meaning, as with part numbers | `words` up, or `meaning` down |
+| A shorter start screen, or one with more things or more headings | `longest`, `things` |
+| More, fewer or no suggestions | `suggestions`, `related` |
+| Visits to change the menu sooner at a retrain | `people`, `share`, `way` |
+
+[HOW_IT_WORKS](HOW_IT_WORKS.md#tekmortuning) lists them all. After a change, [score it](#try-it-and-score-it) on searches of your own:
+
+```python
+from tekmor import lab
+
+cases = [lab.Case("shelf", "thing-10"), lab.Case("camping", "thing-16")]
+before = lab.score(menu, cases)
+menu.tune(tekmor.Tuning(words=6))
+print(lab.score(menu, cases).against(before))
+menu.tune(tekmor.Tuning())
+```
+
+How many results and headings a screen has is set with a [`Layout`](#search-with-menus-beside-it), and how big menus get with an `EffortModel` at `fit`.
+
 ## Save and load
 
 ```python
@@ -336,11 +374,11 @@ menu.record(tekmor.Visit(chosen=(), found="thing-10", context="hang a picture"))
 menu.record(tekmor.Visit(chosen=(heading.id,), found="thing-46"))                      # browsed
 ```
 
-**What people open moves up at once.** `search`, `screen` and `place` rank that item higher for words like those, also after a retrain. One visit moves it a little, and more visits move it more. Visits without a `context` do not change what a search finds.
+**What people open moves up at once.** `search`, `screen` and `place` rank that item higher for words like those, also after a retrain. One visit moves it a little, and more visits move it more. When people open different things for the same words, all of those move up. [Tune it](#tune-it) to make visits count for more or less. Visits without a `context` do not change what a search finds.
 
 **`context` is saved in the menu file,** so leave out anything about the person.
 
-**Where people look changes the menu at the next retrain.** `chosen` holds the IDs of the categories they opened, in order. When at least 20 people browsed to an item and a tenth of them or more, beyond luck, first looked in the same other category, the next `retrain()` puts it there too, if that saves more reading than it costs.
+**Where people look changes the menu at the next retrain.** `chosen` holds the IDs of the categories they opened, in order. Unless you set other numbers, when at least 20 people browsed to an item and a tenth of them or more, beyond luck, first looked in the same other category, the next `retrain()` puts it there too, if that saves more reading than it costs.
 
 **Visits also correct the other ways to look,** such as by author. That is counted on your machine. `retrain(show_searches=True)` also lets the model read up to 40 of the searches people typed, which helps with catalogs it knows little about. Searches can be personal, so that is off unless you ask.
 

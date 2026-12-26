@@ -108,6 +108,7 @@ For better headings, give `fit` a [language model](https://github.com/rhoekstr/t
 | `update(items)` | Takes in new versions of items. Only what changed is described again | No |
 | `remove(ids)` | Takes items out | Drops ones left empty |
 | `record(visit)` | Remembers what someone typed and opened, so that others find it sooner | No |
+| `tune(tuning)` | Changes how much meaning, words, visits and likes count, and more. The defaults are strong | No |
 | `health()` | Shows what is straining, which names are unclear, and whether to look at a retrain | No |
 | `retrain()` | Makes a draft. See `draft.diff()`, then `draft.accept()`. `undo()` goes back, until the next change | Only after `accept` |
 | `save(path)`, `Menu.load(path)` | One readable file. Models are not saved, so pass them again | No |

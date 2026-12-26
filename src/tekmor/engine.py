@@ -149,7 +149,9 @@ class Engine:
 
     @cached_property
     def discoverer(self) -> Discoverer:
-        return Discoverer(self.state.top.distinct(), self._nearby, self._embed, self._language)
+        return Discoverer(
+            self.state.top.distinct(), self._nearby, self._embed, self._language, self.state.tuning
+        )
 
     @cached_property
     def placer(self) -> Placer:
@@ -160,6 +162,7 @@ class Engine:
             nearby=self._searchable,
             memory=self._memory,
             language=self._language,
+            tuning=self.state.tuning,
         )
 
     @cached_property
@@ -169,7 +172,7 @@ class Engine:
     @cached_property
     def recommender(self) -> Recommender:
         reader = Reader(told(self._llm, self._language), self.top) if self._llm else None
-        return Recommender(self.top, self.placer, reader, self._language)
+        return Recommender(self.top, self.placer, reader, self._language, self.state.tuning)
 
     @cached_property
     def _shelves(self) -> list[_Shelf]:

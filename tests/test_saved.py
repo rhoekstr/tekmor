@@ -85,6 +85,8 @@ def test_a_file_that_is_no_menu_is_refused(path, text):
         {"menu": {"id": "menu:", "title": "Top", "options": ["i0"]}},
         {"menu": {"id": "menu:", "title": "Top", "options": ["nobody"]}},
         {"effort": {"wrong": 1}},
+        {"tuning": {"split": 2}},
+        {"tuning": {"wrong": 1}},
         {"embedder": "another"},
     ],
 )

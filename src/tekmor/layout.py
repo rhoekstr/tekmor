@@ -36,10 +36,14 @@ class Layout:
     """Headings that hold what the results do not show."""
     above: int = 1
     """How far up to look from each place a result stands in: 1 is only the heading it is under."""
+    close: float = 0.1
+    """What "close behind" means: at least this much as likely as the first result. 0 shows them all."""
 
     def __post_init__(self) -> None:
         if min(self.results, self.fewest, self.more or 0, self.menus) < 0 or self.above < 1:
             raise ValueError("A layout needs counts of zero or more, and above of one or more.")
+        if not 0 <= self.close <= 1:
+            raise ValueError("In a layout, close must be from 0 to 1.")
 
 
 @dataclass(frozen=True)
@@ -83,9 +87,6 @@ class Arranger:
 
     EXTRA = 2
     """Lines for the app's own search when the layout does not say."""
-
-    CLOSE = 0.1
-    """A result this much less likely than the first is not worth a line of its own."""
 
     BEYOND = 50
     """How many of the likeliest entries say which headings to show."""
@@ -156,7 +157,7 @@ class Arranger:
         count = min(layout.fewest, layout.results)
         if knows:
             for entry in likely[count : layout.results]:
-                if chance[entry.id] < self.CLOSE * chance[likely[0].id]:
+                if chance[entry.id] < layout.close * chance[likely[0].id]:
                     break
                 count += 1
         return tuple(likely[:count])

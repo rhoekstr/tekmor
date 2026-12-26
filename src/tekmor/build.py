@@ -26,6 +26,7 @@ from tekmor.models import LanguageModel
 from tekmor.settle import Settler
 from tekmor.titles import ExampleTitler, ModelTitler
 from tekmor.tree import TreeFiler
+from tekmor.tuning import Tuning
 from tekmor.vectors import checked
 from tekmor.visits import Visit
 from tekmor.wayfinder import WayFinder, evidence_of, searches_of
@@ -49,7 +50,9 @@ class Builder:
         planner: LanguageModel | None = None,
         workers: int = WORKERS,
         language: Language = ENGLISH,
+        tuning: Tuning | None = None,
     ):
+        self._tuning = tuning
         self._language = language
         self._embed = checked(embedder.vectors)
         self._write = self._plan = self._describer = None
@@ -154,7 +157,7 @@ class Builder:
         show_searches: bool = False,
     ) -> tuple[Way, ...]:
         """The other ways people look, judged by the model and corrected by what ``visits`` show."""
-        found = WayFinder(self._plan, self._language).find(
+        found = WayFinder(self._plan, self._language, self._tuning).find(
             top,
             items,
             described,

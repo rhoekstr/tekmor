@@ -18,6 +18,7 @@ from tekmor.effort import EffortModel
 from tekmor.errors import SavedMenuError
 from tekmor.items import Entry, Item
 from tekmor.menu import ROOT, Category, Option
+from tekmor.tuning import Tuning
 from tekmor.visits import Visit
 from tekmor.ways import FIELD, LEVEL, Way
 from tekmor.words import whole
@@ -37,6 +38,7 @@ class State:
     top: Category
     described: Described | None = None
     effort: EffortModel = field(default_factory=EffortModel)
+    tuning: Tuning = field(default_factory=Tuning)
     added: frozenset[str] = frozenset()
     """Entries filed since the last fit."""
     weak: frozenset[str] = frozenset()
@@ -56,6 +58,7 @@ def save(path: Path, state: State, embedder: str, language: str, visits: tuple[V
         "embedder": embedder,
         "language": language,
         "effort": asdict(state.effort),
+        "tuning": state.tuning.changed(),
         "generation": state.generation,
         "multiple_homes": state.multiple_homes,
         "learned": {key: list(places) for key, places in sorted(state.learned.items())},
@@ -102,6 +105,7 @@ def load(path: Path) -> tuple[State, str, str, tuple[Visit, ...]]:
             top=_read_tree(body["menu"], entries),
             described=described,
             effort=EffortModel(**body["effort"]),
+            tuning=Tuning(**body.get("tuning", {})),
             added=frozenset(body["added"]),
             weak=frozenset(body["weak"]),
             generation=body["generation"],

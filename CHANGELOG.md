@@ -14,7 +14,8 @@ The first full version.
 - **Shows only what someone may see,** with `seen_by`.
 - **Works with any model.** Claude, any server that speaks the OpenAI chat format, or none. The embedder and the language can be replaced too.
 - **Keeps up with a catalog.** `add`, `update` and `remove` never make a category. `health` says when a retrain is worth a look, and `retrain` changes nothing until you accept it.
-- **Learns from visits.** What people open moves up in search at once. Where they look changes the menu at the next retrain.
+- **Learns from visits.** What people open moves up in search at once, also when they open several different things for the same words. Where they look changes the menu at the next retrain.
+- **Can be tuned.** `Tuning` sets how much meaning, words, visits and a recommender count, how long and how mixed a start screen is, and how soon visits change the menu. Every setting has a tested default, and `menu.tune` changes them on a running menu.
 - **Can be tried and tested.** `tekmor.lab` has five public catalogs, scores any menu on your own searches, and can send simulated people through it. The full benchmark is in the repository, with its goals, searches and all the scores.
 
 **Good to know**

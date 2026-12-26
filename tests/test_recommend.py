@@ -11,6 +11,7 @@ from tekmor.menu import Category
 from tekmor.place import Placer
 from tekmor.reader import Reader, outline
 from tekmor.recommend import Recommender
+from tekmor.tuning import Tuning
 from toys import embed
 
 KINDS = ("apple", "hammer", "violin", "tulip")
@@ -32,12 +33,12 @@ def shop(each=30):
     return Category("top", "Top", tuple(branch(n, kind) for n, kind in enumerate(KINDS, 1)))
 
 
-def engine(reply=None):
+def engine(reply=None, tuning=None):
     top = shop()
     reader = None
     if reply is not None:
         reader = Reader(reply if callable(reply) else lambda *_: json.dumps(reply), top)
-    return Recommender(top, Placer(top, embed), reader)
+    return Recommender(top, Placer(top, embed), reader, tuning=tuning)
 
 
 def says(*guesses, reason="Because."):
@@ -70,10 +71,10 @@ def test_two_meanings_open_both_branches():
     assert {"tulip", "apple"} <= kinds_shown(start)
 
 
-def test_confidence_falls_as_guesses_spread_out(monkeypatch):
-    monkeypatch.setattr(Recommender, "TRUST", 1.0)
-    clear = engine(says(("hammer model3", 90, [4]))).place("x", seconds=None)
-    spread = engine(says(*((kind, 25, []) for kind in KINDS))).place("x", seconds=None)
+def test_confidence_falls_as_guesses_spread_out():
+    trusting = Tuning(trust=1)
+    clear = engine(says(("hammer model3", 90, [4])), trusting).place("x", seconds=None)
+    spread = engine(says(*((kind, 25, []) for kind in KINDS)), trusting).place("x", seconds=None)
     assert clear.confidence != "low"
     assert spread.confidence == "low"
 

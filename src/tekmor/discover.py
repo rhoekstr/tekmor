@@ -9,6 +9,7 @@ import numpy as np
 from tekmor.items import Entry
 from tekmor.language import ENGLISH, Language
 from tekmor.menu import Category
+from tekmor.tuning import Tuning
 from tekmor.vectors import Embed
 
 
@@ -19,19 +20,15 @@ class Discoverer:
     would not think to ask for it.
     """
 
-    ALIKE = 0.85
-    """Entries closer than this say the same thing twice, so only the first is shown."""
-
-    LEAST = 0.35
-    """Needs less close than this to what was typed have nothing to do with it."""
-
     def __init__(
         self,
         entries: Sequence[Entry],
         nearby: Mapping[str, Sequence[str]],
         embed: Embed,
         language: Language = ENGLISH,
+        tuning: Tuning | None = None,
     ):
+        self._tuning = tuning or Tuning()
         self._language = language
         pairs = [(row, need) for row, e in enumerate(entries) for need in nearby.get(e.id, ())]
         self._entries = entries
@@ -41,19 +38,20 @@ class Discoverer:
         self._vectors = embed([entry.embedded for entry in entries])
         self._place = {entry.id: row for row, entry in enumerate(entries)}
 
-    def related(self, text: str, shown: Collection[str], limit: int = 5) -> tuple[Entry, ...]:
+    def related(self, text: str, shown: Collection[str]) -> tuple[Entry, ...]:
         """Entries that serve this need, without those already ``shown`` and without near copies."""
         if self._needs is None or not text.strip():
             return ()
         close = self._needs @ self._embed([text])[0]
         best = np.full(len(self._entries), -1.0, dtype=np.float32)
         np.maximum.at(best, self._row, close)
+        tuning = self._tuning
         picked: list[int] = []
         for row in np.argsort(-best, kind="stable"):
-            if len(picked) == limit or best[row] < self.LEAST:
+            if len(picked) == tuning.suggestions or best[row] < tuning.related:
                 break
-            alike = float((self._vectors[picked] @ self._vectors[row]).max()) if picked else 0.0
-            if self._entries[int(row)].id not in shown and alike < self.ALIKE:
+            copied = picked and (self._vectors[picked] @ self._vectors[row]).max() >= tuning.copies
+            if self._entries[int(row)].id not in shown and not copied:
                 picked.append(int(row))
         return tuple(self._entries[row] for row in picked)
 

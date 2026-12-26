@@ -28,6 +28,7 @@ from tekmor.models import (
     ServerModel,
 )
 from tekmor.recommend import Start
+from tekmor.tuning import Tuning
 from tekmor.view import View
 from tekmor.visits import Visit
 from tekmor.wordsearch import english_words, plain_words
@@ -65,6 +66,7 @@ __all__ = [
     "Start",
     "TekmorError",
     "TooLongError",
+    "Tuning",
     "View",
     "Visit",
     "context",

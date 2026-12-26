@@ -64,7 +64,7 @@ When nothing in the catalog shares a word with what was typed, the results are d
 Finding and liking are two questions. Tekmor answers the first, and a recommender of your own can answer the second (`likes.py`). `screen`, `search`, `place` and `open` all take `likes`: a score for each item, a list of IDs, or a function that gives either.
 
 - **Only the order of the scores counts.** Each item gets the share of the menu that scores lower, from 0 to 1. So any recommender fits, whatever its scale. Items without a score come last, and so do those scored minus infinity.
-- **It is one more reason beside meaning, words and visits,** with a weight of 2. That decides between things that fit about equally well, such as twenty kinds of milk. It does not bring up bread for someone who typed "milk".
+- **It is one more reason beside meaning, words and visits,** with a weight of 2 unless you [set another](#tekmortuning). That decides between things that fit about equally well, such as twenty kinds of milk. It does not bring up bread for someone who typed "milk".
 - **With nothing typed it decides alone.** The results are what the person likes most, and the headings are the ones that save the most effort if they want something like it.
 - **`open(category_id, context, limit, likes)`** puts the things in one category in order, by what was typed and by likes. Those past the limit are in `rest`, so nothing is lost. Without either, they keep the order of the menu.
 - **Headings inside a category never move or drop out,** because people learn where they stand.
@@ -99,9 +99,11 @@ Making a view took 5 to 22 milliseconds on catalogs of 300 to 754 items, and abo
 | Look for an item in another category first | The item gets a home there too. If it already had several, it gives up those where hardly anyone looks | At a retrain |
 | Look by author, purpose or the like | That way gets a branch, or its headings count for more or less | At a retrain |
 
+When people who type the same open different things, each of those things moves up. How much is set by [`split`](#tekmortuning), and how much visits count at all by `visits`.
+
 A new home takes all of this (`habits.py`):
 
-- At least 20 people browsed to the item.
+- At least 20 people browsed to the item, or the number you set.
 - At least a tenth of them looked first in that other category, and luck cannot explain it. That is 5 of 20 people, or 10 of 50.
 - It saves more reading than one more line costs everyone who opens that category.
 
@@ -119,10 +121,41 @@ An item can earn several at once. It then gives up a home where fewer than a ten
 | `multiple_homes` | on | Gives items more homes where visitors played by the model look first, or where the model thinks enough people would. Saved with the menu: only a new `fit` changes it. Visits can add homes either way |
 | `effort` | `EffortModel()` | What opening, reading and stepping back cost. Decides how big menus get |
 | `search` | none | Your own search, shown beside ours |
+| `tuning` | `Tuning()` | How the menu ranks things, opens and learns. See below |
 | `language` | English | The words, limits and labels of the catalog's language. Saved with the menu by name, so pass it again to `load` |
 | `workers` | 16 | Questions the models get at once, together. Use 1 or 2 for a model on your own computer. 32 makes a large build about twice as fast, if your account allows that many |
 
 `EffortModel(open_cost=18, read_cost=1, back_in_opens=2)` is saved with the menu.
+
+### `tekmor.Tuning(...)`
+
+The defaults did well on every catalog we tried, so most apps never need this. Name only what should differ. It can be passed to `fit` and `Menu.load`, and `menu.tune(...)` changes a menu that is running. It is saved with the menu, and only what differs from the default is written down (`tuning.py`).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **The order of things** | | |
+| `meaning`, `words` | 15, 3 | Weight of closeness in meaning, and of words in common |
+| `visits` | 8 | Weight of what others opened. 0 leaves earlier visits out |
+| `likes` | 2 | Weight of a recommender's ranking |
+| `fade` | 0.4 | What each further layer of a context counts for, next to the one before it |
+| `doubt` | 0.8 | How far to distrust meaning when no word matches |
+| **What earlier visits say** | | |
+| `split` | 0.5 | What several good answers to one search get. At 0 they divide the weight of `visits`. At 1 each one that is opened as often as the first gets all of it |
+| `caution` | 2 | How many visits it takes before they count for much. It is a number of visits that opened nothing, added to every search |
+| `alike` | 0.3 | How close in meaning two searches must be for one to say something about the other |
+| `remembered` | 20,000 | The latest visits that count. Lower it when what people want changes quickly |
+| **The start screen of `place`** | | |
+| `shortest`, `longest` | 5, 20 | Its lines, with the last one, which opens the whole menu |
+| `things` | 0.5 | Things against headings: 0 shows headings only, 1 things only |
+| `trust` | 0.5 | Weight of the model's guess, when an app waits for it |
+| `suggestions` | 5 | The most things in `start.related`. 0 turns them off |
+| `related`, `copies` | 0.35, 0.85 | How close a suggestion must be to the need, and when two are so alike that only one shows |
+| **What a retrain learns** | | |
+| `people`, `share` | 20, 0.1 | How many must have browsed to an item, and the share of them who looked elsewhere first, before it gets a home there |
+| `way` | 0.1 | The share of people another way to look needs to get a branch. Counts at `fit` too |
+| `guess` | 50 | How many visits the model's guess at that share is worth |
+
+`meaning`, `alike`, `related` and `copies` go by the scale of the embedder. Look at them first when you bring your own.
 
 ### `tekmor.Language(name, ...)`
 
@@ -152,6 +185,7 @@ What the models are told is written in English, whatever the language.
 | `fewest` | 3 | Results that always show |
 | `menus` | 3 | Headings |
 | `above` | 1 | How far up to look for headings. 2 also offers the one above, for deep menus |
+| `close` | 0.1 | When results past `fewest` show: at least this much as likely as the first |
 | `more` | 2 with a search of your own | Lines for what yours found and ours did not |
 
 ### Other calls
@@ -184,7 +218,7 @@ What the models are told is written in English, whatever the language.
 
 ## Settings in the code
 
-These were chosen by testing and cannot be passed in. Each has a name in the file shown, as a constant or as a default of its class, with a note on why. After changing one, score it again.
+These cannot be passed in. They are the hard rules, and values that belong to how the method works. They were chosen by testing. Each has a name in the file shown, as a constant or as a default of its class, with a note on why. After changing one, score it again.
 
 | What it decides | Where | Now |
 | --- | --- | --- |
@@ -200,35 +234,19 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | Words asked about at most, and names shown with each | `glossary.py` `WORDS`, `SHOWN` | 90, 8 |
 | Times the model is asked. Every answer must list the word | `glossary.py` `READINGS` | 3 |
 | **Homes that visits earn** | | |
-| People who must have browsed to it | `habits.py` `MANY` | 20 |
-| Share who looked there first | `habits.py` `SHARE` | 1/10 |
 | How sure to be that it is not luck | `habits.py` `CERTAINTY` | 1.96, which is 95% |
 | **Ways to look** | | |
-| Share of people a way needs | `wayfinder.py` `LEAST` | 1/10 |
 | Times the model is asked | `wayfinder.py` `ASKED` | 3 |
-| Visits its answer is worth | `wayfinder.py` `CAUTION` | 50 |
 | Share assumed for a field without a model | `wayfinder.py` `UNASKED` | 1/4 |
 | Searches a model may read, when the app allows it | `wayfinder.py` `SHOWN` | 40 |
 | Lines in one stretch of the alphabet, about | `ways.py` `COMFORTABLE` | 14 |
 | **Search and screens** | | |
-| Weight of meaning, words, visits, and likes | `place.py` `MEANING`, `WORDS`, `VISITS`, `LIKES` | 15, 3, 8, 2 |
-| Lines on a start screen | `place.py` `SHORTEST`, `LONGEST` | 5, 20 |
 | Choices after which a person is taken to have given up | `place.py` `MOVES` | 15 |
-| How often someone is taken to pick a wrong heading, when a start screen is laid out | `place.py` `MISS_RATE` | 1/2 |
-| How far to distrust meaning when no word matches, and how sure visits must be to count as a match | `place.py` `DOUBT`, `SURE` | 0.8, 0.5 |
-| Weight of the model's guess, when an app waits for it | `recommend.py` `TRUST` | 1/2 |
-| What each further layer of a context counts for | `place.py` `FADE` | 0.4 of the one before |
+| How sure visits must be to count as a match when no word matches | `place.py` `SURE` | 0.5 |
 | Questions that may wait on the model at once | `recommend.py` `WAITING` | 8 |
-| When the fourth and fifth results show | `layout.py` `CLOSE` | a tenth of the first one's chance |
 | Items that choose the headings | `layout.py` `BEYOND` | 50 |
 | Lines for an app's own search, unless told otherwise | `layout.py` `EXTRA` | 2 |
 | What a result still counts for in choosing headings | `layout.py` `SEEN` | 1/10 |
-| **Memory of visits** | | |
-| Visits kept in mind | `memory.py` `KEEP` | 20,000 |
-| How alike two searches must be | `memory.py` `ALIKE` | 0.3 |
-| Doubt always added, in visits | `memory.py` `CAUTION` | 2 |
-| **Suggestions** | | |
-| Least closeness, and when two are near copies | `discover.py` `LEAST`, `ALIKE` | 0.35, 0.85 |
 | **Quality checks while building** | | |
 | Items that may stray before headings are rewritten | `fit.py` `STRAYS_ALLOWED` | 5% |
 | Tries at a valid heading | `titles.py` `TRIES` | 3 |
@@ -256,7 +274,7 @@ Everything is in `src/tekmor`, one job to a file.
 | Learning from visits | `memory.py` for what people open, `habits.py` for where they look, `evidence.py` for the ways they look |
 | Talking to models | `models.py` and `embedders.py`. `asking.py` and `shapes.py` ask the questions and check the replies |
 | Describing the items | `describe.py`, with `glossary.py`, `unclear.py`, `lookalikes.py` and `names.py` |
-| What everything is made of | `language.py`, `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py` |
+| What everything is made of | `language.py`, `items.py`, `menu.py`, `described.py`, `visits.py`, `vectors.py`, `effort.py`, `tuning.py` |
 | Input from outside | `catalog.py` checks items, `words.py` what people type and models write, `vectors.py` what an embedder returns |
 | Trying and scoring | `lab/`: `samples.py` has the public catalogs, `cases.py` what people look for, `people.py` the simulated people, `scoring.py` the scores |
 | Files on disk | `saved.py` checks a whole menu when it is loaded |

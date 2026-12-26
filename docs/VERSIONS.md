@@ -138,6 +138,17 @@ In a trial on Books, the same rule with a limit of two took more effort (+10 [+2
 | Opened before | 81% to 90% | 39% to 49% | 71% to 78% | 72% to 81% |
 | Never opened | 83% to 82% | 32% to 30% | 60% to 60% | 65% to 64% |
 
+**When visits split across several good answers,** each used to get only a part of the push. Now `Tuning.split` decides how much, with 0.5 as the default. Tuning searches, simulated visits with one in five on the wrong thing:
+
+| `split` | Groceries: 0, 0.5, 1 | Census: 0, 0.5, 1 | Books: 0, 0.5, 1 |
+| --- | --- | --- | --- |
+| Three equal answers with 10 visits each: share of them in the top 5 | 72%, 84%, 91% | 69%, 79%, 87% | 68%, 78%, 83% |
+| Opened before, 30 visits each: right item first | 91%, 91%, 93% | 53%, 56%, 54% | 74%, 78%, 78% |
+| Never opened, same traffic: right item first | 66%, 61%, 50% | 28%, 22%, 9% | 66%, 64%, 58% |
+| Never opened, same traffic: right item in the top 5 | 86%, 86%, 86% | 61%, 60%, 52% | 82%, 82%, 79% |
+
+At 1, things nobody has opened yet fall too far back. At 0.5 they lose some first places to things with visits and hardly any places in the top 5, which is what a screen shows. With one clear answer all three are the same. Counting only very similar searches, to protect new things in another way, cost more than it gave.
+
 **Second homes: from the model, from visits, or both.** 240 items on four catalogs, 10 new people each. Learned homes come from 60 items per catalog, with traffic as uneven as real traffic. "Light" means at least a tenth looked there first, beyond luck, and "strong" at least a third. Points found and effort, against one home for everything:
 
 | Visits to those 60 items | Learned only, strong | Learned only, light | Model only | Model and learned, strong | Model and learned, light |

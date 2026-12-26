@@ -11,6 +11,7 @@ from tekmor.branches import places
 from tekmor.effort import EffortModel
 from tekmor.items import Entry
 from tekmor.menu import MIN_CATEGORY_SIZE, Category, Option
+from tekmor.tuning import Tuning
 from tekmor.visits import Visit
 
 
@@ -31,21 +32,20 @@ class Habits:
     How the menu was organized stands unless the evidence against it is more than luck. So an entry
     gets a home where people look only when all of this holds:
 
-    - It is popular: at least ``MANY`` people browsed to it, those who went straight to it included.
-    - The habit is real: even at the low end of what the visits allow, ``SHARE`` of those people
-      looked in the same other category first.
+    - It is popular: at least ``tuning.people`` people browsed to it, those who went straight to it included.
+    - The habit is real: even at the low end of what the visits allow, ``tuning.share`` of those
+      people looked in the same other category first.
     - It pays: the steps it saves them outweigh one more line for everyone who opens that category.
 
     There is no limit to the homes of an entry. One that gets a new home gives up those of several
-    where fewer than ``SHARE`` of the people look.
+    where fewer than ``tuning.share`` of the people look.
     """
 
-    MANY = 20
-    SHARE = 1 / 10
     CERTAINTY = 1.96
     """How many standard errors to allow for luck. This many is 95% sure."""
 
-    def __init__(self, visits: Iterable[Visit], effort: EffortModel):
+    def __init__(self, visits: Iterable[Visit], effort: EffortModel, tuning: Tuning | None = None):
+        self._tuning = tuning or Tuning()
         self._visits = tuple(visits)
         self._effort = effort
 
@@ -57,7 +57,7 @@ class Habits:
         found = []
         for entry_id, looks in sorted(first.items()):
             total = looks.total()
-            if total < self.MANY:
+            if total < self._tuning.people:
                 continue
             now = homes[entry_id]
             wrong_turn = self._effort.back_cost + self._effort.opening(len(now[0].options))
@@ -66,14 +66,17 @@ class Habits:
                 place
                 for place, people in looks.most_common()
                 if place not in at_home
-                and self._at_least(people, total) >= self.SHARE
+                and self._at_least(people, total) >= self._tuning.share
                 and people * wrong_turn > opened[place] * self._effort.read_cost
             )
             if not to:
                 continue
             out_of = []
             for home in now if len(now) > 1 else ():
-                if looks[home.id] < self.SHARE * total and left[home.id] > MIN_CATEGORY_SIZE:
+                if (
+                    looks[home.id] < self._tuning.share * total
+                    and left[home.id] > MIN_CATEGORY_SIZE
+                ):
                     left[home.id] -= 1
                     out_of.append(home.id)
             found.append(Move(entry_id, to, tuple(out_of)))

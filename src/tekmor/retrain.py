@@ -33,7 +33,7 @@ def retrained(
     generation = before.generation + 1
     built = builder.menu(entries, described, before.effort, before.multiple_homes)
     top = keep_ids(before.top, built, generation)
-    moves = Habits(visits, before.effort).moves(top)
+    moves = Habits(visits, before.effort, before.tuning).moves(top)
     return replace(
         before,
         top=give(top, moves),

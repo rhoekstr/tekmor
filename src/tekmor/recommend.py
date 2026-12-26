@@ -17,6 +17,7 @@ from tekmor.language import ENGLISH, Language
 from tekmor.menu import Category
 from tekmor.place import Placer
 from tekmor.reader import Reader, Reading
+from tekmor.tuning import Tuning
 from tekmor.words import typed
 
 log = logging.getLogger(__name__)
@@ -47,8 +48,6 @@ class Recommender:
     When it takes longer or fails, closeness alone decides.
     """
 
-    TRUST = 0.5
-    """How much the reader's guesses count, against plain closeness in meaning."""
     WAITING = 8
     """Readers at work at once. Past that, a caller with limited time goes by closeness alone."""
 
@@ -58,7 +57,9 @@ class Recommender:
         placer: Placer,
         reader: Reader | None = None,
         language: Language = ENGLISH,
+        tuning: Tuning | None = None,
     ):
+        self._trust = (tuning or Tuning()).trust
         self._language = language
         self._placer = placer
         self._reader = reader
@@ -97,7 +98,7 @@ class Recommender:
         chances = self._placer.chances(*(words for _, words in layers), likes=likes)
         reading = self._read(layers, seconds)
         if reading:
-            chances = self.TRUST * self.guessed(reading, likes) + (1 - self.TRUST) * chances
+            chances = self._trust * self.guessed(reading, likes) + (1 - self._trust) * chances
         return chances, reading
 
     def guessed(self, reading: Reading, likes: Mapping[str, float] | None = None) -> Chances:
