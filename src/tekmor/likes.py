@@ -54,7 +54,7 @@ def scored(likes: Scored | None) -> dict[str, float]:
     if isinstance(likes, str) or not isinstance(likes, Iterable):
         raise TypeError("likes must be a score for each item ID, or item IDs, best first.")
     if isinstance(likes, Mapping):
-        found = {key: float(score) for key, score in likes.items()}
+        found = {key: _number(key, score) for key, score in likes.items()}
     else:
         found = {}
         for place, key in enumerate(likes):
@@ -65,6 +65,13 @@ def scored(likes: Scored | None) -> dict[str, float]:
         if math.isnan(score):
             raise ValueError(f"The score of item {key!r} is not a number.")
     return found
+
+
+def _number(key: object, score: object) -> float:
+    try:
+        return float(score)  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError) as error:
+        raise TypeError(f"The score of item {key!r:.60} must be a number.") from error
 
 
 def strengths(

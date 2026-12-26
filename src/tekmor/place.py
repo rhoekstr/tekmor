@@ -15,7 +15,7 @@ from tekmor.language import ENGLISH, Language
 from tekmor.likes import strengths
 from tekmor.memory import Memory
 from tekmor.menu import Category, Option
-from tekmor.vectors import Embed
+from tekmor.vectors import Embed, Vectors
 from tekmor.wordsearch import Scores, WordIndex
 
 
@@ -124,7 +124,8 @@ class Placer:
         """How strongly these texts point to each entry, and whether they really match any."""
         weights = [self.FADE**place for place in range(len(texts))]
         shares = np.asarray(weights, dtype=np.float64) / sum(weights)
-        closeness = (self._vectors @ self._embed(list(texts)).T).astype(np.float64) @ shares
+        vectors = self._embed(list(texts))
+        closeness = (self._vectors @ vectors.T).astype(np.float64) @ shares
         shared = sum(
             (
                 share * _full_scale(self._words.scores(text))
@@ -133,7 +134,7 @@ class Placer:
             np.zeros(self.size),
         )
         learned = sum(
-            (share * self._opened(text) for text, share in zip(texts, shares, strict=True)),
+            (share * self._opened(vector) for vector, share in zip(vectors, shares, strict=True)),
             np.zeros(self.size),
         )
         pull = self.MEANING * closeness + self.WORDS * shared + self.VISITS * learned
@@ -146,12 +147,13 @@ class Placer:
     def knows(self, text: str) -> bool:
         """Whether anything here shares a word with this text, or others found something with it."""
         return bool(
-            self._words.scores(text).any() or self._opened(text).max(initial=0.0) >= self.SURE
+            self._words.scores(text).any()
+            or self._opened(self._embed([text])[0]).max(initial=0.0) >= self.SURE
         )
 
-    def _opened(self, text: str) -> NDArray[np.float64]:
+    def _opened(self, vector: Vectors) -> NDArray[np.float64]:
         """For each entry, how often people who typed something like this opened it."""
-        return self._memory.shares(self._embed([text])[0], self._row_of_item, self.size)
+        return self._memory.shares(vector, self._row_of_item, self.size)
 
     def search(
         self, text: str, limit: int, likes: Mapping[str, float] | None = None

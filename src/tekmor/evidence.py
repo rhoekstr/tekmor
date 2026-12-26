@@ -13,8 +13,8 @@ class Evidence:
     """Counts how many people looked each way.
 
     Someone who types "austen" and opens "Emma" looked by author: the word is in the author's name,
-    and not in what the book is called or in the kind of book it is. Someone who opens a heading
-    below "Authors" did so too.
+    and not in what the book is called or in the kind of book it is. Someone who opens "Authors", or
+    a heading below it, did so too.
     """
 
     def __init__(
@@ -50,8 +50,11 @@ class Evidence:
                 self._looked[way] += 1 / len(looked)
 
     def _way_of(self, key: str) -> str | None:
-        """The way whose branch holds this category."""
-        inside = (way for way, branch in self._branches.items() if key.startswith(f"{branch}/"))
+        """The way whose branch this category is, or is in."""
+        # The slash tells the branch of "price" from the one of "price.range".
+        inside = (
+            way for way, branch in self._branches.items() if f"{key}/".startswith(f"{branch}/")
+        )
         return next(inside, None)
 
     def settle(self, way: str, first: float, caution: float) -> float:

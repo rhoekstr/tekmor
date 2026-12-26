@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -14,6 +15,8 @@ ROOT = "menu:"
 """Every category ID starts with this, and no item ID may, so the two never clash."""
 ODD = "other"
 """The end of the ID of a category for what fits under no heading. Only code makes one."""
+_ODD_ID = re.compile(rf"{ROOT}(g\d+:)?([\d.]+\.)?{ODD}")
+"""Such an ID, perhaps from a retrain, and not the one of a branch for a field called "other"."""
 
 
 @dataclass(frozen=True)
@@ -35,7 +38,7 @@ class Category:
     @property
     def is_other(self) -> bool:
         """Whether this holds what fits under no heading of its menu."""
-        return self.id == f"{ROOT}{ODD}" or self.id.endswith(f".{ODD}")
+        return _ODD_ID.fullmatch(self.id) is not None
 
     def categories(self) -> Iterator[Category]:
         """This category and every category below it, top first."""

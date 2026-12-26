@@ -171,7 +171,7 @@ class Arranger:
         if layout.more == 0 or (also is None and not (self._search and text)):
             return ()
         count = self.EXTRA if layout.more is None else layout.more
-        ids = also if also is not None else self._ask(text, len(shown) + count)
+        ids = _listed(also) if also is not None else self._ask(text, len(shown) + count)
         found = (self._entry_of[key] for key in ids if key in self._entry_of)
         have = {entry.id for entry in shown}
         fresh = {entry.id: entry for entry in found if entry.id not in have}
@@ -180,7 +180,14 @@ class Arranger:
     def _ask(self, text: str, count: int) -> list[str]:
         assert self._search is not None
         try:
-            return [key for key in self._search(text, count) if key in self._entry_of]
+            return [key for key in _listed(self._search(text, count)) if key in self._entry_of]
         except Exception:  # Any failure of an outside search must still open the screen.
             log.warning("The app's own search failed, so the screen goes without.", exc_info=True)
             return []
+
+
+def _listed(ids: Iterable[str]) -> Iterable[str]:
+    """These IDs, unless they are one text, of which every letter would pass for an ID."""
+    if isinstance(ids, str):
+        raise TypeError("Item IDs must come as a list, best first, not as one text.")
+    return ids

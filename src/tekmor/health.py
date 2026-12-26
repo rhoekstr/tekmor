@@ -29,7 +29,7 @@ class Health:
     """Categories that removals have left with fewer than three options."""
     unclear: tuple[str, ...] = ()
     """Entries whose name could mean two things, with nothing to settle it. Give them a fuller text
-    or a ``category`` field, and fit again."""
+    or a ``category`` field with ``update``."""
     moved: tuple[str, ...] = ()
     """Entries whose closest lookalikes have changed a good deal since they were described. When
     there are many, ``retrain(refresh_lookalikes=True)`` describes those again."""

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import sqlite3
 import threading
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -12,7 +11,8 @@ from typing import Protocol
 import numpy as np
 
 from tekmor.errors import SavedMenuError, TekmorError
-from tekmor.vectors import Vectors
+from tekmor.models import database
+from tekmor.vectors import Vectors, checked
 
 
 class Embedder(Protocol):
@@ -30,12 +30,8 @@ class _VectorFile:
     """Vectors on disk, so that a menu opened again does not have to embed its catalog again."""
 
     def __init__(self, path: str | Path, model: str):
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
         self._model = model
-        self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=30)
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.execute("CREATE TABLE IF NOT EXISTS vectors (key BLOB PRIMARY KEY, vector BLOB)")
+        self._db = database(path, "vectors (key BLOB PRIMARY KEY, vector BLOB)")
 
     def read(self, texts: Sequence[str]) -> dict[str, Vectors]:
         text_of = {self._key(text): text for text in texts}
@@ -73,7 +69,7 @@ class RememberingEmbedder:
         file: str | Path | None = None,
     ):
         self.name = name
-        self._encode = encode
+        self._encode = checked(lambda texts: encode(list(texts)))
         self._remember = remember
         self._known: dict[str, Vectors] = {}
         self._file = _VectorFile(file, name) if file else None
@@ -88,13 +84,19 @@ class RememberingEmbedder:
                 self._known.update(self._file.read(new))
                 new = [text for text in new if text not in self._known]
             if new:
-                raw = np.asarray(self._encode(new), dtype=np.float32)
+                raw = self._encode(new)
                 lengths = np.linalg.norm(raw, axis=1, keepdims=True)
                 made = dict(zip(new, raw / np.maximum(lengths, 1e-12), strict=True))
                 self._known.update(made)
                 if self._file:
                     self._file.write(made)
-            found = np.stack([self._known[text] for text in texts])
+            try:
+                found = np.stack([self._known[text] for text in texts])
+            except ValueError as error:
+                raise TekmorError(
+                    f"Not all vectors by {self.name} have the same length. Were some kept in a file "
+                    "by another model with that name?"
+                ) from error
             for text in list(self._known)[: max(0, len(self._known) - self._remember)]:
                 del self._known[text]
         return found

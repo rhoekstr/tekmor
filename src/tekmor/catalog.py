@@ -39,8 +39,9 @@ def check_items(items: Iterable[Item | Mapping[str, Any]]) -> tuple[Item, ...]:
         texts = (item.id, item.text, item.name, item.variant_of or "")
         if any(whole(text) != text for text in (*texts, *item.fields, *item.fields.values())):
             raise CatalogError(f"Item {number} has half a character in it, such as a cut emoji.")
+        # On one line, because the model gets names in numbered lists, one to a line.
+        name = " ".join(item.name.splitlines()) if item.name.strip() else ""
         # A copy, so that an app can go on changing its own.
-        name = item.name if item.name.strip() else ""
         made.append(replace(item, name=name, fields=dict(item.fields)))
     group(made)
     return tuple(made)

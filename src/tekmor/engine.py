@@ -80,6 +80,10 @@ class Engine:
 
     @cached_property
     def top(self) -> Category:
+        return self._with_ways()
+
+    def _with_ways(self) -> Category:
+        """The main menu, and a branch for each other way people look."""
         top = self.state.top
         branches = [branch(way, self.ways[way.title], top) for way in self.state.ways]
         return replace(top, options=(*top.options, *(found for found in branches if found)))

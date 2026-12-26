@@ -112,7 +112,9 @@ class Recommender:
         return np.asarray(total / total.sum(), dtype=np.float64)
 
     def _read(self, layers: Sequence[tuple[str, str]], seconds: float | None) -> Reading | None:
-        if self._reader is None or not layers or seconds == 0:
+        if self._reader is None or not layers or not self._placer.size:
+            return None
+        if seconds is not None and not seconds > 0:  # An app may have used up its time already.
             return None
         if not self._free.acquire(blocking=seconds is None):
             return None
@@ -128,7 +130,12 @@ class Recommender:
             answer.set_result(reading)
 
         # A daemon, so that a model that never answers cannot keep the app from closing.
-        threading.Thread(target=ask_reader, daemon=True).start()
+        try:
+            threading.Thread(target=ask_reader, daemon=True).start()
+        except RuntimeError:  # The system has no thread to spare.
+            self._free.release()
+            log.warning("The model could not be asked about a context.", exc_info=True)
+            return None
         try:
             reading = answer.result(
                 None if seconds is None else min(seconds, threading.TIMEOUT_MAX)

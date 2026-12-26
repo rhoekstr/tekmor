@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import uuid
 from collections import Counter
 from collections.abc import Mapping
@@ -16,9 +17,10 @@ from tekmor.described import Described, Description, Level
 from tekmor.effort import EffortModel
 from tekmor.errors import SavedMenuError
 from tekmor.items import Entry, Item
-from tekmor.menu import Category, Option
+from tekmor.menu import ROOT, Category, Option
 from tekmor.visits import Visit
 from tekmor.ways import FIELD, LEVEL, Way
+from tekmor.words import whole
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +73,8 @@ def save(path: Path, state: State, embedder: str, language: str, visits: tuple[V
     try:
         with draft.open("x", encoding="utf-8") as file:
             file.write(text + "\n")
+            file.flush()
+            os.fsync(file.fileno())  # On the disk before it takes the place of the old one.
         draft.replace(path)
     except BaseException:
         draft.unlink(missing_ok=True)
@@ -110,19 +114,29 @@ def load(path: Path) -> tuple[State, str, str, tuple[Visit, ...]]:
         )
         visits = _read_visits(body["visits"])
         embedder, language = str(body["embedder"]), str(body["language"])
+        problem = _problem(state, entries)
     except (KeyError, TypeError, ValueError, AttributeError, RecursionError) as error:
         raise SavedMenuError(f"{path} is damaged: {error!r}") from error
+    if problem:
+        raise SavedMenuError(f"{path} is damaged: {problem}")
+    return state, embedder, language, visits
+
+
+def _problem(state: State, entries: Mapping[str, Entry]) -> str:
+    """Why this cannot be a menu that was saved, or nothing when it can."""
     if not _sound(state):
-        raise SavedMenuError(f"{path} is damaged: a value in it is of the wrong kind.")
+        return "a value in it is of the wrong kind."
     ids = [category.id for category in state.top.categories()]
     placed = Counter(entry.id for entry in state.top.entries())
     crowded = {key for key, homes in placed.items() if homes > 1}
     allowed = placed.keys() if state.multiple_homes else state.learned.keys()
     if placed.keys() != entries.keys() or not crowded <= allowed or _twice_in_one(state.top):
-        raise SavedMenuError(f"{path} is damaged: its menu and its items do not match.")
+        return "its menu and its items do not match."
     if len(ids) != len(set(ids)):
-        raise SavedMenuError(f"{path} is damaged: two of its categories share an ID.")
-    return state, embedder, language, visits
+        return "two of its categories share an ID."
+    if not all(key.startswith(ROOT) for key in ids):
+        return f"the ID of a category in it does not start with {ROOT!r}."
+    return ""
 
 
 def _twice_in_one(top: Category) -> bool:
@@ -176,13 +190,19 @@ def _sound(state: State) -> bool:
     abouts = state.described.by_id.values() if state.described else ()
     for a in abouts:
         texts += [*a.levels, *a.also, *a.sentences, a.short, *a.nearby, *a.lookalikes]
+    flags = [
+        state.multiple_homes,
+        *(level.closed for level in levels),
+        *(a.unclear for a in abouts),
+    ]
     shares: list[float] = []
     for way in state.ways:
         shares += [way.share, way.judged]
         texts += [way.title, way.source, *way.headings, *way.menus]
     known = {f"{LEVEL}{n}" for n in range(len(levels))}
     return (
-        all(isinstance(text, str) for text in texts)
+        all(isinstance(text, str) and whole(text) == text for text in texts)
+        and all(isinstance(flag, bool) for flag in flags)
         and all(isinstance(share, int | float) and 0 <= share <= 1 for share in shares)
         and isinstance(state.generation, int)
         and all(len(about.levels) == len(levels) for about in abouts)

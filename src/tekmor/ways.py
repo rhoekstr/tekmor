@@ -63,7 +63,7 @@ def branch_id(source: str) -> str:
 def sources_of(items: Sequence[Item], described: Described | None) -> list[str]:
     """Everything that could be a way to look."""
     fields = {name for item in items for name in item.fields} - KEPT_ASIDE
-    # The first two levels are the ones the main menu is built from.
+    # The first two levels say what kind of thing it is, and the main menu already follows that.
     levels = range(2, len(described.levels) if described else 0)
     return [*(f"{FIELD}{name}" for name in sorted(fields)), *(f"{LEVEL}{n}" for n in levels)]
 

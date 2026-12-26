@@ -27,7 +27,13 @@ def checked(embed: Embed) -> Embed:
     def embed_checked(texts: Sequence[str]) -> Vectors:
         if not len(texts):
             return np.empty((0, 0), dtype=np.float32)
-        vectors = np.asarray(embed(texts), dtype=np.float32)
+        made = embed(texts)
+        try:
+            vectors = np.asarray(made, dtype=np.float32)
+        except (TypeError, ValueError) as error:
+            raise TekmorError(
+                f"The embedder must return one row of numbers for each text, all equally long: {error}"
+            ) from error
         if vectors.ndim != 2 or len(vectors) != len(texts):
             raise TekmorError(
                 f"The embedder returned an array of shape {vectors.shape} for {len(texts)} texts. "

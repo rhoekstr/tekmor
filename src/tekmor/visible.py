@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Set
+from collections.abc import Callable, Iterable, Mapping, Set
 from dataclasses import replace
-from functools import cached_property
 
 import numpy as np
 
@@ -32,7 +31,8 @@ def checked_sight(can_see: CanSee) -> Callable[[str], bool]:
             return bool(answer)
 
         return asked
-    if isinstance(can_see, str) or not isinstance(can_see, Iterable):
+    # Of a mapping only the keys would count, so {"a": False} would pass for a yes.
+    if isinstance(can_see, str | Mapping) or not isinstance(can_see, Iterable):
         raise TypeError("can_see must be the IDs of items, or a function that takes one ID.")
     return frozenset(can_see).__contains__
 
@@ -91,10 +91,9 @@ class VisibleEngine(Engine):
             language=whole._language,
         )
 
-    @cached_property
-    def top(self) -> Category:
+    def _with_ways(self) -> Category:
         main = self.state.top
-        ways = super().top.options[len(main.options) :]
+        ways = super()._with_ways().options[len(main.options) :]
         thin = [tidied(way) for way in ways if isinstance(way, Category)]
         # With one line left a way sorts nothing, and what it holds is in the main menu too.
         kept = (way for way in thin if len(way.options) > 1)

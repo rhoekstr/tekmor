@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import http.client
 import json
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from tekmor.errors import ContextFullError, ModelError, RefusalError, TekmorError, TooLongError
+from tekmor.words import whole
 
 Schema = dict[str, Any]
 
@@ -44,9 +46,20 @@ class ServerModel:
         tries: int = 3,
         max_tokens: int = 12_000,
     ):
+        if not url.lower().startswith(("http://", "https://")):
+            raise ValueError(
+                f"The address of a server starts with http:// or https://, not {url!r}."
+            )
+        if tries < 1:
+            raise ValueError("A server needs at least one try to answer anything.")
         self.name = model
         self._url = f"{url.rstrip('/')}/chat/completions"
-        self._key = key.strip() if key else None
+        self._key = key.strip() if key else ""
+        if not (self._key.isascii() and self._key.isprintable()):
+            # Said here, because Python's own error would show the key.
+            raise ValueError(
+                "The key has a character in it that no key can have, such as a new line."
+            )
         self._seconds = seconds
         self._tries = tries
         self._max_tokens = max_tokens
@@ -84,16 +97,17 @@ class ServerModel:
 
     def _send(self, body: dict[str, Any]) -> dict[str, Any]:
         headers = {"Content-Type": "application/json"}
-        if self._key:
-            headers["Authorization"] = f"Bearer {self._key}"
         request = urllib.request.Request(self._url, json.dumps(body).encode(), headers)
+        if self._key:
+            # Not passed on when the server sends us to another address, which may be anyone's.
+            request.add_unredirected_header("Authorization", f"Bearer {self._key}")
         for attempt in range(1, self._tries + 1):
             try:
                 with urllib.request.urlopen(request, timeout=self._seconds) as reply:
                     answer: dict[str, Any] = json.load(reply)
                     return answer
             except urllib.error.HTTPError as error:
-                problem = self._explain(error.code, error.read().decode("utf-8", "replace"))
+                problem = self._explain(error.code, _detail(error))
                 if attempt == self._tries or not (error.code == 429 or error.code >= 500):
                     raise problem from error
                 if isinstance(problem, RefusalError | ContextFullError):
@@ -101,7 +115,7 @@ class ServerModel:
             except (OSError, http.client.HTTPException) as error:
                 if attempt == self._tries:
                     raise ModelError(f"No answer from {self._url}. Is it running?") from error
-            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as error:
                 raise ModelError(f"{self._url} did not reply with JSON.") from error
             time.sleep(0.5 * 2**attempt)
         raise AssertionError("unreachable")
@@ -113,6 +127,8 @@ class ServerModel:
             return ContextFullError(f"The prompt is too long for {self.name}.")
         if any(word in text for word in ("refus", "guardrail", "unsafe")):
             return RefusalError(f"{self.name} declined to answer.")
+        if self._key:  # Some servers repeat a key that they do not accept.
+            detail = detail.replace(self._key, "(key)")
         return ModelError(f"{self.name} failed with {code}: {detail[:200]}")
 
 
@@ -159,6 +175,8 @@ class ClaudeModel:
             raise RefusalError(f"{self.name} declined to answer.")
         if reply.stop_reason == "max_tokens":
             raise TooLongError(f"{self.name} stopped early: its reply was too long.")
+        if reply.stop_reason == "model_context_window_exceeded":
+            raise ContextFullError(f"The prompt left {self.name} too little room to reply.")
         if reply.stop_reason != "end_turn":
             raise ModelError(f"{self.name} stopped early: {reply.stop_reason}.")
         return "".join(block.text for block in reply.content if block.type == "text")
@@ -170,15 +188,11 @@ class CachedModel:
     def __init__(self, inner: LanguageModel, path: Path | str):
         self._inner = inner
         self.name = inner.name
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._asking: dict[str, threading.Lock] = {}
         """One lock for each question on its way, so that asking it twice at once pays once."""
-        self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=30)
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.execute(
-            "CREATE TABLE IF NOT EXISTS replies (key TEXT PRIMARY KEY, model TEXT, reply TEXT, refused INTEGER)"
+        self._db = database(
+            path, "replies (key TEXT PRIMARY KEY, model TEXT, reply TEXT, refused INTEGER)"
         )
         self.asked = 0
 
@@ -208,7 +222,7 @@ class CachedModel:
             if row := self._kept(key):
                 return row
         try:
-            row = (self._inner.complete(system, user, schema), 0)
+            row = (whole(self._inner.complete(system, user, schema)), 0)
         except RefusalError as refusal:
             row = (str(refusal), 1)
         with self._lock:
@@ -218,6 +232,29 @@ class CachedModel:
                 "INSERT OR REPLACE INTO replies VALUES (?, ?, ?, ?)", (key, self.name, *row)
             )
         return row
+
+
+def database(path: Path | str, table: str) -> sqlite3.Connection:
+    """A file with one table, made when it is not there. Several programs can use it at once."""
+    path = Path(path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        db = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=30)
+        # This fails at once when another program is doing the same, and once is enough for a file.
+        with contextlib.suppress(sqlite3.OperationalError):
+            db.execute("PRAGMA journal_mode=WAL")
+        db.execute(f"CREATE TABLE IF NOT EXISTS {table}")
+    except (OSError, sqlite3.Error) as error:
+        raise TekmorError(f"Nothing can be kept in {path}: {error}") from error
+    return db
+
+
+def _detail(error: urllib.error.HTTPError) -> str:
+    """What the server said about its error, or nothing when that breaks off."""
+    try:
+        return error.read().decode("utf-8", "replace")
+    except (OSError, http.client.HTTPException):
+        return ""
 
 
 def _without_fence(text: str) -> str:

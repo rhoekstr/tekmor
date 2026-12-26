@@ -34,7 +34,7 @@ _TYPES: dict[str, type] = {
 
 def ask(complete: Complete, system: str, prompt: str, shape: Mapping[str, Any]) -> dict[str, Any]:
     """The reply as JSON, checked against the shape. Not every model keeps to the shape it is given."""
-    reply = complete(system, prompt, dict(shape))
+    reply = whole(complete(system, prompt, dict(shape)))
     try:
         value = json.loads(reply)
         if "\\ud" in reply.lower():  # Half an emoji may be hidden in an escape.

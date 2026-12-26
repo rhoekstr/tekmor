@@ -118,7 +118,8 @@ class Menu(Readable):
             self._change(self._changes.remove(item_ids))
 
     def health(self) -> Health:
-        return health(self._state, self._engine.unclear, self._engine.moved)
+        engine = self._engine  # Read once, so that a change halfway cannot mix two menus.
+        return health(engine.state, engine.unclear, engine.moved)
 
     def record(self, visit: Visit) -> None:
         """Remember one person's path.
@@ -160,7 +161,7 @@ class Menu(Readable):
         after = retrained(
             before,
             self._builder(workers),
-            self._visits,
+            self.visits,
             refresh_lookalikes=refresh_lookalikes,
             show_searches=show_searches,
         )
