@@ -1,4 +1,4 @@
-"""New homes for popular things that many people first look for somewhere else."""
+"""More homes for popular things that many people first look for somewhere else."""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from tekmor.visits import Visit
 
 @dataclass(frozen=True)
 class Move:
-    """An entry that people have earned a better home for."""
+    """An entry that people have earned better homes for."""
 
     entry: str
-    to: str
-    """The category to add it to."""
-    out_of: str | None = None
-    """The category it leaves, when it already had two."""
+    to: tuple[str, ...]
+    """The categories to add it to, the one where most people look first."""
+    out_of: tuple[str, ...] = ()
+    """The categories it leaves, because hardly anyone looks there."""
 
 
 class Habits:
@@ -36,8 +36,8 @@ class Habits:
       looked in the same other category first.
     - It pays: the steps it saves them outweigh one more line for everyone who opens that category.
 
-    An entry that has two homes already gives up the one where fewer people look, and only for a
-    place where more do.
+    There is no limit to the homes of an entry. One that gets a new home gives up those of several
+    where fewer than ``SHARE`` of the people look.
     """
 
     MANY = 20
@@ -56,25 +56,27 @@ class Habits:
         left = {category.id: len(category.options) for category in top.categories()}
         found = []
         for entry_id, looks in sorted(first.items()):
+            total = looks.total()
+            if total < self.MANY:
+                continue
             now = homes[entry_id]
-            elsewhere = [(n, key) for key, n in looks.items() if all(key != c.id for c in now)]
-            if not elsewhere:
-                continue
-            people, place = max(elsewhere)
             wrong_turn = self._effort.back_cost + self._effort.opening(len(now[0].options))
-            if (
-                looks.total() < self.MANY
-                or self._at_least(people, looks.total()) < self.SHARE
-                or people * wrong_turn <= opened[place] * self._effort.read_cost
-            ):
+            at_home = {home.id for home in now}
+            to = tuple(
+                place
+                for place, people in looks.most_common()
+                if place not in at_home
+                and self._at_least(people, total) >= self.SHARE
+                and people * wrong_turn > opened[place] * self._effort.read_cost
+            )
+            if not to:
                 continue
-            out_of = None
-            if len(now) > 1:
-                out_of = min(reversed(now), key=lambda home: looks[home.id]).id
-                if looks[out_of] >= people or left[out_of] <= MIN_CATEGORY_SIZE:
-                    continue
-                left[out_of] -= 1
-            found.append(Move(entry_id, place, out_of))
+            out_of = []
+            for home in now if len(now) > 1 else ():
+                if looks[home.id] < self.SHARE * total and left[home.id] > MIN_CATEGORY_SIZE:
+                    left[home.id] -= 1
+                    out_of.append(home.id)
+            found.append(Move(entry_id, to, tuple(out_of)))
         return tuple(found)
 
     def _looks(
@@ -116,9 +118,9 @@ def give(top: Category, moves: Iterable[Move]) -> Category:
     arriving: dict[str, list[Option]] = defaultdict(list)
     leaving: set[tuple[str, str]] = set()
     for move in moves:
-        arriving[move.to].append(entries[move.entry])
-        if move.out_of:
-            leaving.add((move.out_of, move.entry))
+        for place in move.to:
+            arriving[place].append(entries[move.entry])
+        leaving |= {(place, move.entry) for place in move.out_of}
 
     def rebuild(category: Category) -> Category:
         inside = (

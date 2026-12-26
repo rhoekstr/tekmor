@@ -1,15 +1,16 @@
-"""Second homes, where readers who see only the headings open another list first."""
+"""More homes, where people who see only the headings open another list first."""
 
 import json
 import re
 from collections import Counter
 
 import tekmor
+from tekmor.crowd import Crowd
 from tekmor.describe import Describer
 from tekmor.described import Described, Description
-from tekmor.effort import EffortModel
+from tekmor.effort import EffortModel, MenuSizer
 from tekmor.errors import RefusalError
-from tekmor.homes import SecondHomes
+from tekmor.homes import MoreHomes
 from tekmor.menu import ROOT, Category, rule_breaks
 from toys import embedder, entry
 
@@ -59,13 +60,24 @@ class Adviser:
         return {(n, e.id) for n, group in enumerate(members) for e in group if e.id in self.wrong}
 
 
-def readers(adviser=None, **said):
+class Opinion:
+    """Stands in for the crowd, with the share of people who look for each thing in each list."""
+
+    def __init__(self, **shares):
+        self.given = shares
+
+    def shares(self, top):
+        ids = {one.title: one.id for one in top.categories()}
+        return {key: {ids[t]: n for t, n in at.items()} for key, at in self.given.items()}
+
+
+def readers(adviser=None, crowd=None, **said):
     """Gives each named thing its sentences. A sentence is the headings its reader opens."""
     prompts = []
     adviser = adviser or Adviser()
 
     def complete(system, prompt, shape):
-        assert system == SecondHomes.SYSTEM
+        assert system == MoreHomes.SYSTEM
         prompts.append(prompt)
         menu, wants = prompt.split("People want:\n")
         number = {title: int(n) for n, title in re.findall(r"^(\d+)\. (.+)$", menu, re.M)}
@@ -77,7 +89,9 @@ def readers(adviser=None, **said):
         return json.dumps({"people": rows})
 
     about = {key: Description((), sentences=tuple(told)) for key, told in said.items()}
-    return SecondHomes(complete, adviser, adviser).add(TOP, Described((), about)), prompts
+    sizer = MenuSizer(EffortModel())
+    more = MoreHomes(complete, adviser, adviser, crowd or Opinion(), sizer)
+    return more.add(TOP, Described((), about)), prompts
 
 
 def homes(top):
@@ -98,7 +112,7 @@ def test_a_thing_is_repeated_where_its_reader_looked():
     assert not rule_breaks(top, TOP.distinct(), max_homes=2).total()
 
 
-def test_two_homes_are_the_most_and_the_first_reader_counts():
+def test_the_first_reader_who_goes_astray_counts():
     top, _ = readers(hammer0=["Living then Food", "Living then Pets"])
     assert homes(top)["hammer0"] == ["Tools", "Food"]
 
@@ -120,7 +134,7 @@ def test_readers_see_no_other_and_no_names():
 def test_a_menu_without_headings_or_sentences_stays_as_it_is():
     flat = Category(ROOT, "Top", tuple(things("hammer")))
     about = Described((), {"hammer0": Description((), sentences=("Tools",))})
-    assert SecondHomes(None, Adviser(), Adviser()).add(flat, about) == flat
+    assert MoreHomes(None, Adviser(), Adviser(), Opinion(), None).add(flat, about) == flat
     assert readers()[0] == TOP
 
 
@@ -147,6 +161,57 @@ def test_the_filer_gives_second_homes_deeper_down_too_and_the_checker_can_refuse
     assert not rule_breaks(top, TOP.distinct(), max_homes=2).total()
 
 
+def test_a_thing_stands_in_every_list_where_that_pays():
+    crowd = Opinion(hammer0={"Tools": 0.4, "Clothes": 0.3, "Food": 0.29, "Pets": 0.01})
+    top, _ = readers(crowd=crowd)
+    assert homes(top)["hammer0"] == ["Tools", "Clothes", "Food"]
+    top, _ = readers(crowd=crowd, hammer0=["Tools", "Living then Pets"])
+    assert homes(top)["hammer0"] == ["Tools", "Clothes", "Food", "Pets"]
+
+
+def test_the_crowd_counts_for_half_so_it_must_be_twice_as_sure():
+    # In a list of three, a home pays from about one person in fifty.
+    assert homes(readers(crowd=Opinion(hammer0={"Food": 0.05}))[0])["hammer0"] == ["Tools", "Food"]
+    assert homes(readers(crowd=Opinion(hammer0={"Food": 0.03}))[0])["hammer0"] == ["Tools"]
+
+
+def test_a_longer_list_takes_more_people_to_pay():
+    sizer = MenuSizer(EffortModel())
+    assert sizer.pays(0.1, 10)
+    assert not sizer.pays(0.1, 60)
+    assert sizer.pays(0.5, 60)
+    slow = MenuSizer(EffortModel(read_cost=10))
+    assert not slow.pays(0.1, 40)
+
+
+def asked_crowd(answer, top=TOP):
+    prompts = []
+
+    def complete(system, prompt, shape):
+        prompts.append(prompt)
+        things = prompt.split("Things:\n")[1].splitlines()
+        return json.dumps(
+            {"things": [{"thing": n + 1, "lists": answer} for n in range(len(things))]}
+        )
+
+    return Crowd(complete).shares(top), prompts
+
+
+def test_the_crowd_sees_every_list_but_other_and_its_answers_become_shares():
+    answer = [{"list": 1, "people": 6}, {"list": 3, "people": 2}, {"list": 9, "people": 5}]
+    shares, prompts = asked_crowd(answer)
+    assert shares["apple0"] == {f"{ROOT}1": 0.75, f"{ROOT}2.2": 0.25}
+    assert "3. Living > Food" in prompts[0]
+    assert "Other" not in prompts[0]
+    assert re.search(r"apple0.* \[is in 3\]", prompts[0])
+    assert "kite0" not in shares
+
+
+def test_a_crowd_that_names_no_list_is_left_out_and_one_list_needs_no_crowd():
+    assert asked_crowd([{"list": 0, "people": 10}, {"list": 2, "people": 0}])[0] == {}
+    assert asked_crowd([], Category(ROOT, "Top", TOP.options[:1])) == ({}, [])
+
+
 def kinds(size=120):
     return [tekmor.Item(str(n), f"kind{n % 6} thing{n}") for n in range(size)]
 
@@ -170,7 +235,7 @@ class Model:
             return json.dumps({"levels": [level]})
         if "headings" in wanted:
             return json.dumps({"headings": []})
-        if system == SecondHomes.SYSTEM:
+        if system == MoreHomes.SYSTEM:
             count = len(prompt.split("People want:\n")[1].splitlines())
             return json.dumps({"people": [{"person": n + 1, "heading": 1} for n in range(count)]})
         if system in (Describer.PLAIN, Describer.APART):

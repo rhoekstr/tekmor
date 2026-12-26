@@ -53,7 +53,7 @@ class Category:
                 yield option
 
     def distinct(self) -> list[Entry]:
-        """Every entry below this category once, in menu order, even when it has two homes."""
+        """Every entry below this category once, in menu order, even when it has several homes."""
         return list({entry.id: entry for entry in self.entries()}.values())
 
     def by_item(self) -> dict[str, Entry]:

@@ -84,7 +84,7 @@ Starting values **(default)**: opening a menu costs as much as reading 18 option
 A menu gets at most 20 categories. The research leans wider than 5 to 7. In Larson and Czerwinski's 1998 web study, more depth hurt, and a middle condition beat the broadest one [1].
 
 ### Multiple homes
-Two homes are natural for some things. The LLM plays visitors who see only the headings, and an item is repeated where they look for it first. For the others it judges whether one person in four would look elsewhere. Visits by real people add what both missed. Both together did best, so both are on **(Robert, December 25, 2026)**. The limit is two **(default)**. Without an LLM every item starts with one, because second homes chosen by closeness alone helped nowhere.
+Two homes are natural for some things, and three or four for a few. The LLM plays visitors who see only the headings, and an item is repeated where they look for it first. For the others it judges whether one person in four would look elsewhere. Visits by real people add what both missed. Both together did best, so both are on **(Robert, December 25, 2026)**. There is no limit: each further home has to spare more steps than it costs **(Robert, December 25, 2026)**. Without an LLM every item starts with one, because second homes chosen by closeness alone helped nowhere.
 
 ### Discovery
 The LLM writes a few short searches for each item, by people who would be glad to find it but would not think to ask for it. `place` compares what was typed with those, and offers up to five more things.

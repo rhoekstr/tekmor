@@ -86,13 +86,20 @@ class MenuSizer:
     def expected(self, sizes: Sequence[int], miss_rate: float) -> float:
         """Expected effort through a menu whose categories have these sizes and mislead this often."""
         below = sum(size * self.cost(size) for size in sizes) / sum(sizes)
-        return self.effort.opening(len(sizes)) + miss_rate * self._wasted() + below
+        return self.effort.opening(len(sizes)) + miss_rate * self.wasted + below
 
-    def _wasted(self) -> float:
+    def pays(self, share: float, size: int) -> bool:
+        """Whether a list of ``size`` things should also hold one that ``share`` of the people who want
+        it look for there first. It spares them a wrong turn, and everyone who opens the list reads one
+        more line. When all things are wanted alike, that is as many people as there are things."""
+        return share * self.wasted > (size + 1) * self.effort.read_cost
+
+    @property
+    def wasted(self) -> float:
         """What one wrong turn costs."""
         once = self.effort.opening(round(self.effort.best_size())) + self.effort.back_cost
         return self.lost * once
 
     def _layered(self, items: int, ways: int) -> float:
         below = self.cost(math.ceil(items / ways))
-        return self.effort.opening(ways) + self.miss_rate * self._wasted() + below
+        return self.effort.opening(ways) + self.miss_rate * self.wasted + below

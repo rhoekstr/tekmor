@@ -24,7 +24,7 @@ items ─► describe ─► build the menu ─► other ways to look ─► sav
 5. **Repair** (`misfits.py`, `mend.py`). Each heading is checked against what is under it. That and the test in step 4 show what is out of place. A repair is kept only when it leaves less of that.
 6. **Leftovers** (`settle.py`) are offered the closest categories anywhere in the menu. What still fits nowhere stands under its own name, or in "Other" when there are three or more.
 7. **Main headings** (`editor.py`) are read once more, all together. One that leaves out part of what it holds gets a wider one, such as "Income & Earnings".
-8. **Second homes** (`homes.py`). Simulated visitors go through the finished menu, two for each item. Each sees only the headings and one sentence about what they want, without its name, and opens the heading they would try first. An item is repeated in the list where a visitor ended up, if that is not its own. When both went astray, the first one counts. For items that no visitor went astray for, the model is asked whether at least one person in four would open another heading first. No item gets a third home.
+8. **More homes** (`homes.py`, `crowd.py`). Simulated visitors go through the finished menu, two for each item. Each sees only the headings and one sentence about what they want, without its name, and opens the heading they would try first. An item is repeated in the list where a visitor ended up, if that is not its own. When both went astray, the first one counts. For items that no visitor went astray for, the model is asked whether at least one person in four would open another heading first. Then the model says how many people in ten would open each list first, and an item goes into every other list where that pays: the wrong turns it spares must cost more than one more line for everyone who opens the list. So there is no limit to the homes of an item, but a long list takes only what many people look for there.
 9. **Other ways to look** (`wayfinder.py`, `ways.py`). See below.
 
 Steps 2 to 5 repeat for each branch, from the top down. **Without a model,** items are grouped by meaning, headings are made from words the items share, and every item starts with one home.
@@ -96,16 +96,16 @@ Making a view took 5 to 22 milliseconds on catalogs of 300 to 754 items, and abo
 | What people do | What changes | When |
 | --- | --- | --- |
 | Type something and open an item | That item moves up for words like those | At once |
-| Look for an item in another category first | The item gets a home there too. If it already had two, it gives up the one where fewer people look | At a retrain |
+| Look for an item in another category first | The item gets a home there too. If it already had several, it gives up those where hardly anyone looks | At a retrain |
 | Look by author, purpose or the like | That way gets a branch, or its headings count for more or less | At a retrain |
 
 A new home takes all of this (`habits.py`):
 
 - At least 20 people browsed to the item.
-- At least a tenth of them looked first in the same other category, and luck cannot explain it. That is 5 of 20 people, or 10 of 50.
+- At least a tenth of them looked first in that other category, and luck cannot explain it. That is 5 of 20 people, or 10 of 50.
 - It saves more reading than one more line costs everyone who opens that category.
 
-All of this is counted on the device. `draft.diff().learned` lists the new homes before you accept.
+An item can earn several at once. It then gives up a home where fewer than a tenth looked. All of this is counted on the device. `draft.diff().learned` lists the new homes before you accept.
 
 ## Settings you can pass
 
@@ -116,7 +116,7 @@ All of this is counted on the device. `draft.diff().learned` lists the new homes
 | `llm` | none | Describes and files the items, and reads contexts for `place` |
 | `planner` | same as `llm` | A more thoughtful model for the few calls that plan levels and categories, write and check headings, place what is left over, and judge the ways people look. Without `llm` it is never asked |
 | `embedder` | `small_embedder()` | Turns text into vectors. Used by every search too |
-| `multiple_homes` | on | Gives items a second home where visitors played by the model look first, or where the model thinks many people would. Saved with the menu: only a new `fit` changes it. Visits can add second homes either way |
+| `multiple_homes` | on | Gives items more homes where visitors played by the model look first, or where the model thinks enough people would. Saved with the menu: only a new `fit` changes it. Visits can add homes either way |
 | `effort` | `EffortModel()` | What opening, reading and stepping back cost. Decides how big menus get |
 | `search` | none | Your own search, shown beside ours |
 | `language` | English | The words, limits and labels of the catalog's language. Saved with the menu by name, so pass it again to `load` |
@@ -193,6 +193,7 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | Most categories in one menu | `menu.py` `LARGEST_MENU` | 20 |
 | How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/5 |
 | Openings, each with a step back, that one wrong heading costs | `effort.py` `lost` | 2.9 |
+| Whether another home pays for itself | `effort.py` `pays` | Wrong turns spared must cost more than the lines added |
 | **Homes that visits earn** | | |
 | People who must have browsed to it | `habits.py` `MANY` | 20 |
 | Share who looked there first | `habits.py` `SHARE` | 1/10 |

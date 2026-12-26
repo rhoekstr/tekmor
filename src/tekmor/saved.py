@@ -43,8 +43,8 @@ class State:
     multiple_homes: bool = False
     ways: tuple[Way, ...] = ()
     """The other ways people look, each with a branch of its own, such as "Authors"."""
-    learned: Mapping[str, str] = field(default_factory=dict)
-    """Entries that stand in a category because many people looked for them there."""
+    learned: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    """Entries that stand in some categories because many people looked for them there."""
 
 
 def save(path: Path, state: State, embedder: str, language: str, visits: tuple[Visit, ...]) -> None:
@@ -56,7 +56,7 @@ def save(path: Path, state: State, embedder: str, language: str, visits: tuple[V
         "effort": asdict(state.effort),
         "generation": state.generation,
         "multiple_homes": state.multiple_homes,
-        "learned": dict(sorted(state.learned.items())),
+        "learned": {key: list(places) for key, places in sorted(state.learned.items())},
         "ways": [asdict(way) for way in state.ways],
         "items": [_item(item) for item in state.items],
         "described": _described(state.described),
@@ -106,7 +106,7 @@ def load(path: Path) -> tuple[State, str, str, tuple[Visit, ...]]:
                 Way(**{**row, "headings": tuple(row["headings"]), "menus": tuple(row["menus"])})
                 for row in body["ways"]
             ),
-            learned=dict(body["learned"]),
+            learned={key: tuple(places) for key, places in body["learned"].items()},
         )
         visits = _read_visits(body["visits"])
         embedder, language = str(body["embedder"]), str(body["language"])
@@ -118,12 +118,19 @@ def load(path: Path) -> tuple[State, str, str, tuple[Visit, ...]]:
     placed = Counter(entry.id for entry in state.top.entries())
     crowded = {key for key, homes in placed.items() if homes > 1}
     allowed = placed.keys() if state.multiple_homes else state.learned.keys()
-    most = max(placed.values(), default=0)
-    if placed.keys() != entries.keys() or most > 2 or not crowded <= allowed:
+    if placed.keys() != entries.keys() or not crowded <= allowed or _twice_in_one(state.top):
         raise SavedMenuError(f"{path} is damaged: its menu and its items do not match.")
     if len(ids) != len(set(ids)):
         raise SavedMenuError(f"{path} is damaged: two of its categories share an ID.")
     return state, embedder, language, visits
+
+
+def _twice_in_one(top: Category) -> bool:
+    """Whether some category lists the same thing twice."""
+    return any(
+        len({option.id for option in category.options}) < len(category.options)
+        for category in top.categories()
+    )
 
 
 def _readable(value: Any, indent: str = "") -> str:
@@ -156,7 +163,9 @@ def _read_visits(rows: list[dict[str, Any]]) -> tuple[Visit, ...]:
 
 def _sound(state: State) -> bool:
     """Whether every value that is only used later is of the kind it should be."""
-    texts: list[Any] = [*state.added, *state.weak, *state.learned.values()]
+    texts: list[Any] = [*state.added, *state.weak]
+    for places in state.learned.values():
+        texts += places
     for category in state.top.categories():
         texts += [category.id, category.title]
     levels = state.described.levels if state.described else ()

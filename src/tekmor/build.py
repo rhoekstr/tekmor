@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from tekmor.asking import Turns, told
+from tekmor.crowd import Crowd
 from tekmor.describe import Describer
 from tekmor.described import Described
 from tekmor.editor import Editor
@@ -14,7 +15,7 @@ from tekmor.embedders import Embedder
 from tekmor.errors import ModelError
 from tekmor.filing import ModelFiler
 from tekmor.fit import Fitter
-from tekmor.homes import SecondHomes
+from tekmor.homes import MoreHomes
 from tekmor.items import Entry, Item
 from tekmor.language import ENGLISH, Language
 from tekmor.lookalikes import Neighborhood
@@ -140,7 +141,8 @@ class Builder:
         top = Editor(self._plan, language).edit(top)
         if not multiple_homes:
             return top
-        return SecondHomes(self._write, filer, checker).add(top, described)
+        crowd = Crowd(self._write)
+        return MoreHomes(self._write, filer, checker, crowd, MenuSizer(effort)).add(top, described)
 
     def ways(
         self,

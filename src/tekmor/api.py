@@ -257,8 +257,8 @@ def fit(
     for the few calls that plan categories and titles. Without either, the embeddings do it all, with
     coarser headings.
 
-    An item that many people would look for in a second place is in both, unless ``multiple_homes``
-    is off. Visits can still give it a second home then.
+    An item that many people would look for in other places is in all of them, unless ``multiple_homes``
+    is off. Visits can still give it more homes then.
     When people also look in other ways, such as by author or by what a thing is for, each of those gets
     a branch of its own. ``llm`` judges that from the items' fields and descriptions.
 

@@ -1,4 +1,4 @@
-"""Second homes for popular things that many people first look for somewhere else."""
+"""More homes for popular things that many people first look for somewhere else."""
 
 import pytest
 
@@ -25,7 +25,7 @@ def earned(menu, *visits):
 
 def test_a_popular_thing_that_most_people_look_for_elsewhere_gets_a_home_there(menu):
     moves = earned(menu, people(20, "baking", "pantry"), people(5, "pantry"))
-    assert moves == (Move("pantry0", "baking"),)
+    assert moves == (Move("pantry0", ("baking",)),)
     after = held(give(menu, moves))
     assert "pantry0" in after["baking"] & after["pantry"]
 
@@ -34,11 +34,11 @@ def held(menu):
     return {category.id: {entry.id for entry in category.entries()} for category in menu.options}
 
 
-def test_strong_evidence_overrides_the_home_where_fewer_people_look(menu):
-    twice = give(menu, [Move("pantry0", "pets")])
+def test_a_new_home_replaces_one_where_hardly_anyone_looks(menu):
+    twice = give(menu, [Move("pantry0", ("pets",))])
     visits = [people(8, "pantry"), people(2, "pets"), people(20, "baking", "pantry")]
     moves = earned(twice, *visits)
-    assert moves == (Move("pantry0", "baking", "pets"),)
+    assert moves == (Move("pantry0", ("baking",), ("pets",)),)
     after = held(give(twice, moves))
     assert "pantry0" in after["baking"] & after["pantry"]
     assert "pantry0" not in after["pets"]
@@ -48,16 +48,25 @@ def test_a_real_minority_earns_a_home_too(menu):
     assert earned(menu, people(10, "baking", "pantry"), people(30, "pantry"))
 
 
-def test_a_home_is_given_up_only_for_a_place_where_more_people_look(menu):
-    twice = give(menu, [Move("pantry0", "pets")])
+def test_a_home_where_people_look_stays_and_there_can_be_three(menu):
+    twice = give(menu, [Move("pantry0", ("pets",))])
     visits = [people(20, "pantry"), people(12, "pets"), people(10, "baking", "pantry")]
-    assert not earned(twice, *visits)
+    moves = earned(twice, *visits)
+    assert moves == (Move("pantry0", ("baking",)),)
+    assert all("pantry0" in inside for inside in held(give(twice, moves)).values())
 
 
-def test_an_override_never_leaves_a_menu_with_fewer_than_three():
+def test_one_thing_can_earn_two_homes_at_once(menu):
+    visits = [people(15, "pets", "pantry"), people(20, "baking", "pantry"), people(15, "pantry")]
+    assert earned(menu, *visits) == (Move("pantry0", ("baking", "pets")),)
+
+
+def test_a_menu_is_never_left_with_fewer_than_three():
     small = Category("small", "Small", tuple(map(entry, ("small0", "small1", "pantry0"))))
     top = Category("top", "Top", (shelf("pantry"), shelf("baking"), small))
-    assert not earned(top, people(30, "baking", "pantry"))
+    assert earned(top, people(30, "baking", "pantry")) == (
+        Move("pantry0", ("baking",), ("pantry",)),
+    )
 
 
 @pytest.mark.parametrize(
@@ -76,12 +85,12 @@ def test_only_the_first_place_people_look_counts(menu):
 def test_a_menu_that_people_pass_through_is_no_place_to_look():
     top = nested()
     assert not earned(top, people(40, "outer", "pantry"))
-    assert earned(top, people(40, "outer", "pets", "pantry")) == (Move("pantry0", "pets"),)
+    assert earned(top, people(40, "outer", "pets", "pantry")) == (Move("pantry0", ("pets",)),)
 
 
 def test_a_thing_beside_menus_earns_a_home_in_one_where_people_look():
     visits = [Visit(("outer", "pantry"), "loose0")] * 100
-    assert earned(nested(), visits) == (Move("loose0", "pantry"),)
+    assert earned(nested(), visits) == (Move("loose0", ("pantry",)),)
 
 
 LOOSE = shelf("loose", 3).options

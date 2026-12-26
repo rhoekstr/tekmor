@@ -58,8 +58,9 @@ class Draft:
             described=now_described.differing(self._before.described) if now_described else (),
             learned=tuple(
                 (key, where[place])
-                for key, place in self._after.learned.items()
-                if self._before.learned.get(key) != place
+                for key, places in self._after.learned.items()
+                for place in places
+                if place not in self._before.learned.get(key, ())
             ),
         )
 
