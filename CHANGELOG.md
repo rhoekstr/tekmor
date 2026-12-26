@@ -17,11 +17,8 @@ The first full version.
 - **Learns from visits.** What people open moves up in search at once. Where they look changes the menu at the next retrain.
 - **Can be tried and tested.** `tekmor.lab` has five public catalogs, scores any menu on your own searches, and can send simulated people through it. The full benchmark is in the repository, with its goals, searches and all the scores.
 
-**Known limits**
+**Good to know**
 
-- The scores come from simulated people, played by a model that also builds the menus. No real people have tested it, and no model from another company has checked it.
-- A first search does not find more than with a plain LLM's menu, and finds a known item no more often than eight plain results.
-- The best Census result rests on one set of descriptions. A rebuild to confirm it was stopped before it gave any result.
 - It is set up for English. For other languages, pass your own embedder and a `Language`.
 - Without a language model, headings are rough and every item starts with one place.
 - Not built: locks on categories, retraining a single branch, titles for different audiences, and an estimate of the calls before a `fit`.

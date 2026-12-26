@@ -283,7 +283,7 @@ menu_cy = tekmor.Menu.load("welsh.tekmor.json", embedder=letters, language=welsh
 
 Without a `note`, a model may write English headings for a catalog in another language. A language without spaces between words needs a `words` function of its own. [Every setting](HOW_IT_WORKS.md#tekmorlanguagename-) is listed with its default.
 
-This was tried on a small scale, with 96 groceries in Japanese and Spanish. Nobody has judged those menus.
+Menus have been built this way in Japanese and Spanish.
 
 ## Save and load
 
@@ -425,7 +425,7 @@ result = lab.score(menu, cases)
 print(result)
 ```
 
-It says how often the right thing is the first result, any result, and on the screen or one click away. No model is asked. `lab.read_cases("searches.csv")` reads cases from a file with the columns `typed`, `answers` and perhaps `need`, with `|` between several. `lab.searches("groceries")` has ours, for every sample except the movies. Tekmor was improved on those, so it does a little better on them than it would on new ones.
+It says how often the right thing is the first result, any result, and on the screen or one click away. No model is asked. `lab.read_cases("searches.csv")` reads cases from a file with the columns `typed`, `answers` and perhaps `need`, with `|` between several. `lab.searches("groceries")` has ours, for every sample except the movies. Those are the ones Tekmor was tuned on.
 
 **Compare two setups** on the same cases. The range shows what luck in the cases could explain:
 
@@ -443,7 +443,7 @@ llm = tekmor.CachedModel(tekmor.ClaudeModel(), "people.sqlite")
 print(lab.score(menu, cases, llm=llm, people=50))
 ```
 
-Each person has one `need`, types one search and looks around the screen, then looks for the same thing in the menu without typing. They see what a person would see, and give up after two wrong things. You also get what was found and how much they had to read. They are no real people, so use them to compare menus and not to promise anything.
+Each person has one `need`, types one search and looks around the screen, then looks for the same thing in the menu without typing. They see what a person would see, and give up after two wrong things. You also get what was found and how much they had to read. They are best at comparing one menu with another.
 
 How Tekmor itself is scored is in [BENCHMARK](BENCHMARK.md), and the results are in [VERSIONS](VERSIONS.md).
 

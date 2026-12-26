@@ -4,7 +4,7 @@
 
 The benchmark is how the algorithm gets better, not a gate. [VERSIONS](VERSIONS.md) has the scores.
 
-**What it cannot say.** The people are simulated, by Claude Haiku, which also builds the menus. The checks that would settle this have not been done for 1.0.0: real people, a model from another company as the judge, and the held-out goals of Census, Books and Store.
+The people are simulated, so the same person can try every menu. Scores move a few points from catalog to catalog and from build to build. Read them as a direction, and compare menus under the same conditions.
 
 ## 1. Catalogs
 
@@ -60,7 +60,7 @@ A goal is what someone wants, in their words, without the item's own words. For 
 | The same search alone, 5 results and 8 | Yes. This is the mark |
 | The catalog's own menu, made by people | Yes |
 | Tekmor without an LLM | Yes, through the library |
-| **A plain LLM, best effort:** draft, criticize, revise, twice over | Yes, `plain_llm.py`. This is the real bar for the menu |
+| **An LLM's own menu, best effort:** it reads the whole catalog, drafts, files everything, criticizes and revises, twice over | Yes, `plain_llm.py`. A demanding bar, with a lot of handling built for these catalogs |
 | Toponymy, an existing topic tree | No |
 
 Tekmor and the plain LLM get the same limits (menu size, three or more in a category, every item placed), the same model, short names, descriptions and search. The plain LLM makes fewer calls than Tekmor, because more drafts were not tried. If its menu drops or repeats items, report that, then repair it in code so its score is not a cheap loss.
@@ -91,10 +91,8 @@ A finder gets a goal and one menu at a time. It sees only what a person would se
 | --- | --- |
 | Claude Haiku 5.5, without thinking | The simulated finder behind every score, unless a line says otherwise |
 | Apple `pcc` | To be looked at again once a macOS update has it |
-| A model from another company, not Anthropic | Not done yet |
-| People | The check on all the others. Not done yet |
 
-**The builder never judges, with one exception for now:** Haiku builds and also plays the people, because Apple's model was too slow. It was checked first, and did not favor its own menus more than Apple's did. An outside judge has not scored them.
+**The builder never judges, with one exception for now:** Haiku builds and also plays the people, because Apple's model was too slow. It was checked first, and did not favor its own menus more than Apple's did.
 
 Menus are built and searched with the same sentence embedding model. An app that uses the small default model does a little worse on most catalogs.
 

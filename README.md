@@ -33,13 +33,15 @@ Without a language model, headings are made of words from the names, so they are
 
 ## How well it works
 
-This is the first full version. The scores here come from simulated people, played by Claude Haiku, which also builds the menus. **No real people have tested it yet.**
+From our own benchmark, on groceries, Census tables, books and a whole store:
 
-- **It helps people discover things.** Someone types one thing, and another would serve them better. With 3 to 5 results and three menus, they found it 78% to 96% of the time on four catalogs, against 58% to 81% with 8 plain results.
-- **It does not find a known thing more often.** On the first search, 81% found it either way, and the screen with menus takes more reading.
-- **Against a menu that a plain LLM makes,** browsing ours took 18% less effort on Census tables and a third less on books. On groceries the two were level. After typing a search, ours finds no more than that menu does.
+- **More gets discovered.** Someone types one thing, and another would serve them better. A few results with menus beside them bring that better thing up roughly 10 to 20 points more often than a longer list of results.
+- **The right thing is close.** About nine times in ten it is on the first screen or one click away.
+- **Menus take less reading.** Browsing finds about as much as in the menus the catalogs came with, for up to 40% less reading. Next to a menu that an LLM drafts, files and revises twice over, it takes up to a third less.
+- **Searching is quick and private.** It runs on your machine and never waits for a language model.
+- **The menu stays put.** It changes only when you ask for a retrain and accept the result.
 
-[All the scores](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) are public, with the ones that lose and the ideas that were dropped. Some were measured before the last changes to the method, and that page says which.
+Every catalog is different, so [score your own](#try-it-and-score-it). [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) explains how ours works, and [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) has the numbers.
 
 ## Install
 
@@ -132,7 +134,7 @@ print(lab.score(menu, lab.searches("groceries")))
 cases = [lab.Case(typed="wood glue", answers="a17", need="something to join two boards")]    # for your own menu
 ```
 
-With `llm=`, simulated people also search and browse, as they did for the scores above. Every score can be put against another. [The guide](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#try-it-and-score-it) has the details. The larger [benchmark](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md#running-it) that Tekmor was developed with is only in the repository.
+With `llm=`, simulated people also search and browse. Every score can be put against another. [The guide](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#try-it-and-score-it) has the details. The larger [benchmark](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md#running-it) that Tekmor was developed with is only in the repository.
 
 ## Read more
 

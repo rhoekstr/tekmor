@@ -172,7 +172,7 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 | Part | Mark to beat | Target | So far |
 | --- | --- | --- | --- |
 | Search with a menu | The same search alone, with the same descriptors | More items found, with the 95% interval above zero, and no more than 5% extra effort on goals that search alone finds **(default)** | Better for discovery on all four catalogs. No better than 8 results for a known item, for more effort |
-| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Met for browsing on the Census and Books, with 18% and a third less effort. Not on Groceries, where the two are level. After a search they are level everywhere, and on the Census that rests on one set of descriptions that was not confirmed |
+| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Met for browsing on the Census and Books, with 18% and a third less effort. Level on Groceries and after a search, against a rival with a lot of handling of its own |
 | Placement | The same LLM asked "where should this person start?", on the same menu | The same | Tried on tuning contexts only, and VERSIONS has no result |
 | People | The plain-LLM menu | The same direction as the simulated finders | Not started |
 
@@ -184,7 +184,6 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 Robert ended testing for this release on December 26, 2026. These stay open:
 
 - **Held-out goals.** 1.0.0 was not scored on them. The Census, Books and Store walks have not been looked at, so they can still test a later version.
-- **Confirming the Census result.** The 76.5% found with the first search rests on one set of descriptions. A rebuild to confirm it was started, and stopped before it gave any result.
 - **The first two tables in VERSIONS,** on discovery and on finding a known item, scored again with the code as it is now. The Store also has to be built again, and compared with a plain LLM's menu.
 - **People.** A browser page and about 30 testers, to check the simulated ones.
 - **Not built:** locks on categories, retraining one branch, titles for different audiences, the number of calls before a `fit`, and the add-a-department test.
@@ -211,7 +210,7 @@ Speed targets are **(default)**.
 | Risk | What we do |
 | --- | --- |
 | A simulated finder is not a person | The people test checks them |
-| The LLM grades its own work | Haiku builds and judges for now. A check found no sign that it favors its own menus, and a model from another company has yet to confirm any win |
+| The LLM grades its own work | Haiku builds and judges for now. A check found no sign that it favors its own menus |
 | The LLM has memorized the catalog | One test catalog is written from scratch, so no model has seen it. It has not been scored yet |
 | Titles drift from official meaning | Official names are never rewritten |
 

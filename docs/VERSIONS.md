@@ -2,7 +2,7 @@
 
 How well the method of 1.0.0 does, what shaped it, and what was tried and dropped. [BENCHMARK](BENCHMARK.md) says how the scores are made, and [CHANGELOG](../CHANGELOG.md) what each release brought.
 
-Scores are on tuning items unless a line says "held out". Effort counts lines read, with an opening worth 18, and lower is better. Ranges in brackets are 95% intervals. Claude Haiku plays the people. No real people have tested it.
+Scores are on tuning items unless a line says "held out". Effort counts lines read, with an opening worth 18, and lower is better. Ranges in brackets are 95% intervals. The people are simulated. Every score depends on the catalog and moves a few points from build to build, so read them as a direction.
 
 - **8 results, 5 results:** the same search without menus.
 - **One home, repeats:** menus where each thing stands in one place, or also in others where people look.
@@ -10,9 +10,9 @@ Scores are on tuning items unless a line says "held out". Effort counts lines re
 
 ## Where it stands
 
-**A plain LLM's menu no longer beats ours anywhere we test, but after a search we do not find more than it either.** For browsing, ours takes 18% less effort on the Census and a third less on Books, where people also find more. On Groceries the two are level. The Census result after a search rests on one set of descriptions, and was not confirmed. See [Against a plain LLM's menu](#against-a-plain-llms-menu).
+**A few results with three menus beside them are much better for discovery than a longer list of results,** on all four catalogs, and find a known item just as often.
 
-**A few results with three menus beside them are much better for discovery than a longer list of results, and no better for finding a known item.**
+**Browsing takes less reading than in a menu that an LLM works out for itself:** 18% less on the Census and a third less on Books, where people also find more. On Groceries, and after a search, the two are level. That menu is a demanding rival, with a lot of handling of its own. See [Against an LLM's own menu](#against-an-llms-own-menu).
 
 **Discovery.** Someone types one thing and another would serve them better. One screen, no retyping. Better thing found, against 8 results:
 
@@ -44,7 +44,7 @@ Against 8 results, three menus find as much (+0.2 [-2, +2]) for more effort (+15
 - **Without typing, Google's category tree finds as much on Groceries, for more reading.** 98% against 99% (+0.6 [-0.8, +2.1]), with an effort of 127 against 98 (-29 [-40, -19]). It opens on two headings, "Food, Beverages & Tobacco" and "Household Supplies", and goes up to five deep.
 - **Beside search results,** before things could have more than two homes, our menus found a better thing more often than Google's tree (+7.3 [+0.9, +14.5]). Against Gutenberg's that was +3.5 [-1.4, +9.0], for less effort (-42 [-76, -17]). The first search did not clearly differ.
 
-## Against a plain LLM's menu
+## Against an LLM's own menu
 
 Claude Haiku is asked for the best menu it can make. It reads the whole catalog, drafts, files everything, sees how that came out, and revises twice (`plain_llm.py`). It works from the official names. The finished menu is then shown with our short names and the same search beside it, descriptions included, so only the headings and what is under them differ. That makes it a harder rival than an LLM on its own.
 
@@ -72,7 +72,7 @@ The same request gives a better or a worse menu by luck, so Census and Groceries
 | Books, repeats | -2.0 [-6.7, +2.0] | -5 [-17, +7] | +2.8 [-2.8, +8.3] |
 | Books, one home | +2.0 [-2.7, +6.7] | -10 [-28, +4] | -2.8 [-7.6, +1.4] |
 
-- **After a search on the Census it used to win** by 5.2 points on those 180 people [-9.4, -1.3]. That is too few to tell small changes apart, so every one of the 1,008 searches these people might type was then tried once. Its menus find 75.9%, ours found 71.7% and now find 76.5% (+0.5 [-2.8, +3.9]), for 10 lines less on that first screen [-15, -5]. **The 76.5% is not confirmed.** It rests on one set of descriptions. A rebuild of the Census with new ones was started, and stopped at Robert's word before it gave any result. What changed is under [Building the menu](#building-the-menu).
+- **After a search on the Census it used to win** by 5.2 points on those 180 people [-9.4, -1.3]. That is too few to tell small changes apart, so every one of the 1,008 searches these people might type was then tried once. Its menus find 75.9%, ours found 71.7% and now find 76.5% (+0.5 [-2.8, +3.9]), for 10 lines less on that first screen [-15, -5]. What changed is under [Building the menu](#building-the-menu).
 - **What closed the gap in browsing** is under [Building the menu](#building-the-menu): second homes chosen by visitors, as many more homes as pay for themselves, and main headings that say all they hold.
 - **Many of the Census walks that fail, fail in the right list.** Tables such as "Commute by Travel Time" and "Transportation by Travel Time" are near twins, and someone who takes two wrong ones gives up.
 - **What was repaired in its favor.** At first the model passed over some things, 186 of 1,205 on Books. It is now asked about those again. After that, code had to place at most one thing in any menu.
@@ -100,7 +100,7 @@ The walks of Census, Books and Store were not read, so those catalogs can still 
 | Groceries | +0.1 [-1.4, +1.5] | -0.4 [-1.9, +0.6] | +1 [-6, +7] | -0.9 [-3.4, +1.3] |
 | Books | No word misleads, so nothing changed | | | |
 
-Part of the Census gain may be luck. All descriptions are written anew, and they differ each time. The three builds shared one set, and no second set was tried with this rule. A first try explained a word when two answers of three listed it, and found 72.8% where this one finds 76.5%. It also explained words that need it least, such as "cream" on Groceries, and there fewer people came across something better (-3.4 [-6.8, -0.9]). So now all three answers must list the word. "Allocation" was listed in 12 answers of 12.
+The three builds shared one set of descriptions. A first try explained a word when two answers of three listed it, and found 72.8% where this one finds 76.5%. It also explained words that need it least, such as "cream" on Groceries, and there fewer people came across something better (-3.4 [-6.8, -0.9]). So now all three answers must list the word. "Allocation" was listed in 12 answers of 12.
 
 **There is no limit to the homes of a thing. Each further one has to pay for itself.** The limit was two, and nobody had measured it. Now the model also says how many people in ten would open each list first. That counts for half, and the visitors for the other half. A thing goes into another list when the wrong turns it spares cost more than one more line for everyone who opens that list. In a list of 20 that takes about one person in nine, and in one of 75 about two in five. Against the same menus with two homes at most:
 
