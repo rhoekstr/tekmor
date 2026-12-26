@@ -60,10 +60,10 @@ A goal is what someone wants, in their words, without the item's own words. For 
 | The same search alone, 5 results and 8 | Yes. This is the mark |
 | The catalog's own menu, made by people | Yes |
 | Tekmor without an LLM | Yes, through the library |
-| **A plain LLM, best effort:** draft, criticize, revise, with as many calls as Tekmor | Not yet. This is the real bar for the menu |
+| **A plain LLM, best effort:** draft, criticize, revise, twice over | Yes, `plain_llm.py`. This is the real bar for the menu |
 | Toponymy, an existing topic tree | Not yet |
 
-When the plain LLM is added, both get the same limits (menu size, three or more in a category, every item placed), the same model and the same number of rounds on tuning goals. If its menu drops or repeats items, report that, then repair it in code so its score is not a cheap loss.
+Both get the same limits (menu size, three or more in a category, every item placed), the same model, short names, descriptions and search. It makes fewer calls than Tekmor, because more drafts were not tried. If its menu drops or repeats items, report that, then repair it in code so its score is not a cheap loss.
 
 ## 4. What a starting place is compared with
 

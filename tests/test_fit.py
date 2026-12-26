@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 from tekmor.effort import EffortModel, MenuSizer
 from tekmor.filing import NOWHERE, ModelFiler
 from tekmor.fit import Fitter
-from tekmor.menu import MIN_CATEGORY_SIZE, rule_breaks
+from tekmor.menu import MIN_CATEGORY_SIZE, Category, rule_breaks
 from tekmor.place import Placer
 from tekmor.split import absorb_small, nearest_with_room
 from tekmor.titles import ExampleTitler
@@ -39,6 +39,21 @@ def test_the_same_catalog_gives_the_same_menu():
 
 def test_a_short_list_stays_flat():
     assert len(fitter().fit(catalog(10)).options) == 10
+
+
+def test_a_small_catalog_has_headings_but_a_category_of_that_size_is_one_list():
+    assert MenuSizer(EffortModel()).ways(60) == 0
+    assert any(isinstance(option, Category) for option in fitter().fit(catalog(60)).options)
+    for inner in fitter().fit(catalog(250)).options:
+        assert isinstance(inner, Category)
+        assert len(inner.options) == len(inner.distinct())
+
+
+def test_a_dearer_wrong_turn_calls_for_longer_lists():
+    cheap, dear = (MenuSizer(EffortModel(), lost=lost) for lost in (1.0, 3.4))
+    assert cheap.ways(60) > 0
+    assert dear.ways(60) == 0
+    assert dear.ways(100) > 0
 
 
 def levels(sizer, items):

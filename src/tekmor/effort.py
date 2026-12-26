@@ -58,12 +58,14 @@ class EffortModel:
 class MenuSizer:
     """Chooses how many options a menu should have, from the effort formula alone.
 
-    ``miss_rate`` is how often a person picks the wrong option. Each miss costs a wasted opening and a
-    step back, so the more often people miss, the fewer levels a menu should have.
+    ``miss_rate`` is how often a person picks the wrong heading. Whoever does looks around in there,
+    and often in the next one too, so one miss costs ``lost`` openings with a step back. The more that
+    is, the fewer levels a menu should have. Both were measured on simulated people.
     """
 
     effort: EffortModel
-    miss_rate: float = 0.25
+    miss_rate: float = 0.2
+    lost: float = 3.4
 
     @cache  # noqa: B019 - planners with the same settings are equal, so they share these answers
     def cost(self, items: int) -> float:
@@ -88,7 +90,8 @@ class MenuSizer:
 
     def _wasted(self) -> float:
         """What one wrong turn costs."""
-        return self.effort.opening(round(self.effort.best_size())) + self.effort.back_cost
+        once = self.effort.opening(round(self.effort.best_size())) + self.effort.back_cost
+        return self.lost * once
 
     def _layered(self, items: int, ways: int) -> float:
         below = self.cost(math.ceil(items / ways))

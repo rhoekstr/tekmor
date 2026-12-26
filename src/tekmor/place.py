@@ -77,7 +77,8 @@ class Placer:
             [{row[entry.id] for entry in branch.entries()} for branch in self._branches]
         )
         effort = effort or EffortModel()
-        sizer = MenuSizer(effort, self.MISS_RATE)
+        # The rate was chosen for the start screen with one opening lost for each miss.
+        sizer = MenuSizer(effort, self.MISS_RATE, lost=1.0)
         # A line that helps saves going through the whole menu, so it must help this often to be read.
         self._least = effort.read_cost / max(sizer.cost(self.size), 1.0)
         # How much of the effort of a fruitless visit is saved when the item is in this branch.

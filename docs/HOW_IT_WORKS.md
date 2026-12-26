@@ -30,7 +30,7 @@ Steps 2 to 6 repeat for each branch, from the top down. **Without a model,** ite
 
 ### Effort
 
-Everything is measured in lines read. Opening a menu costs 18, reading an option costs 1, and stepping back costs two openings. That makes menus of about 12 cheapest, and it is why a list of up to about 48 things may stay flat.
+Everything is measured in lines read. Opening a menu costs 18, reading an option costs 1, and stepping back costs two openings. That makes menus of about 12 cheapest, and it is why a list of up to 80 things may stay flat. A wrong heading costs more than one wasted opening, because people look around in there and often try another wrong one. At the top a menu is divided sooner, from 46 things, because search shows headings beside its results.
 
 ### Other ways to look
 
@@ -190,7 +190,8 @@ These were chosen by testing and cannot be passed in. Each has a name in the fil
 | **Hard rules** | | |
 | Fewest things in a category | `menu.py` `MIN_CATEGORY_SIZE` | 3 |
 | Most categories in one menu | `menu.py` `LARGEST_MENU` | 20 |
-| How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/4 |
+| How often someone is taken to pick a wrong heading, when menu sizes are chosen | `effort.py` `miss_rate` | 1/5 |
+| Openings, each with a step back, that one wrong heading costs | `effort.py` `lost` | 3.4 |
 | **Homes that visits earn** | | |
 | People who must have browsed to it | `habits.py` `MANY` | 20 |
 | Share who looked there first | `habits.py` `SHARE` | 1/10 |

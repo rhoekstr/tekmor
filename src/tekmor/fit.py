@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 import numpy as np
 
@@ -74,6 +75,9 @@ class Fitter:
         self, place: str, entries: list[Entry], above: tuple[str, ...]
     ) -> tuple[Option, ...]:
         ways = self._sizer.ways(len(entries))
+        if ways < 2 and place == ROOT:
+            # Search shows headings beside its results, so a small catalog needs them too.
+            ways = replace(self._sizer, lost=1.0).ways(len(entries))
         if ways < 2:
             return tuple(entries)
         members, titles, odd = self._divide(entries, ways, above)

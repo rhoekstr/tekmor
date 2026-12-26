@@ -209,6 +209,7 @@ Locks on categories, retraining a single branch, titles for different audiences,
 uv venv --python 3.13 && uv pip install -e '.[bench,dev]'
 pytest                                          # no model and no network needed
 python -m tekmor_bench.ready groceries               # builds the menus to score, with Claude Haiku
+python -m tekmor_bench.plain_llm groceries           # builds the menu a plain LLM makes, to compare
 python -m tekmor_bench.score groceries --luck-only   # counts what is on each screen
 python -m tekmor_bench.score groceries               # sends simulated people, played by Claude Haiku
 ```

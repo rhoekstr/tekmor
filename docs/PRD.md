@@ -173,7 +173,7 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 | Part | Mark to beat | Target | So far |
 | --- | --- | --- | --- |
 | Search with a menu | The same search alone, with the same descriptors | More items found, with the 95% interval above zero, and no more than 5% extra effort on goals that search alone finds **(default)** | Better for discovery on all four catalogs. No better than 8 results for a known item, for more effort |
-| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Not tested. That menu is not built |
+| Menu | The plain-LLM menu, on each catalog | 10% less effort, with the 95% interval above zero, and no fewer items found (within 2 points) | Not met. The LLM's menu wins on the Census. Ours takes 39% less effort on Books, and they are level on Groceries |
 | Placement | The same LLM asked "where should this person start?", on the same menu | The same | Done on tuning contexts |
 | People | The plain-LLM menu | The same direction as the simulated finders | Not started |
 
