@@ -1,7 +1,7 @@
 # Tekmor: product requirements
 
 **Status:** 1.0.0 is the first full version. Building menus, opening them and learning from visits all work. Section 10 says what is left.
-**Owner:** Robert Hoekstra, Awry Labs
+**Owner:** Robert Hoekstra, awryLabs
 **Read next:** [HOW_IT_WORKS](HOW_IT_WORKS.md) for the method and its settings, [BENCHMARK](BENCHMARK.md) for how it is scored, [VERSIONS](VERSIONS.md) for the scores.
 
 This says what Tekmor must do and what was decided. It does not repeat how the code does it.

@@ -11,8 +11,8 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
-maintainers = [{ name = "Awry Labs" }]
-keywords = ["menu", "navigation", "search", "discovery", "categories", "embeddings", "llm"]
+maintainers = [{ name = "awryLabs" }]
+keywords = ["menu", "navigation", "search", "semantic-search", "discovery", "categories", "taxonomy", "recommender", "embeddings", "llm"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
     "Topic :: Software Development :: Libraries",
     "Topic :: Software Development :: User Interfaces",
     "Typing :: Typed",
@@ -27,11 +28,12 @@ classifiers = [
 dependencies = ["numpy>=1.26"]
 
 [project.urls]
-Homepage = "https://github.com/rhoekstr/tekmor"
-Documentation = "https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md"
+Homepage = "https://awrylabs.com/tekmor.html"
+Repository = "https://github.com/rhoekstr/tekmor"
+Documentation = "https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md"
 Changelog = "https://github.com/rhoekstr/tekmor/blob/main/CHANGELOG.md"
 Issues = "https://github.com/rhoekstr/tekmor/issues"
-"Awry Labs" = "https://awrylabs.com"
+awryLabs = "https://awrylabs.com/"
 
 [project.optional-dependencies]
 embed = ["model2vec>=0.6"]

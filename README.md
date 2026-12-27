@@ -1,5 +1,7 @@
 # Tekmor
 
+[Project page](https://awrylabs.com/tekmor.html) · [Guide](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md) · [How it works](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md) · by [awryLabs](https://awrylabs.com/)
+
 Tekmor is a Python library that turns a list of things into a menu people can find things in. It also decides which part of that menu to show: a few results and the best headings for what someone typed, or a start screen before they type.
 
 Use it when you have some dozens to some thousands of things, such as products, books, reports or settings, and a search box alone leaves people guessing what else is there.
