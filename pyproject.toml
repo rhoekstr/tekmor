@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "tekmor"
 dynamic = ["version"]
-description = "Builds menus people can find things in, and opens them at the right place"
+description = "Python library that turns a catalog into browsable category menus, with semantic and keyword search built in"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
