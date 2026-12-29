@@ -109,5 +109,9 @@ fn told(entry: &Entry, about: &Description) -> String {
         parts.push(&entry.text);
     }
     parts.retain(|part| !part.is_empty());
-    if parts.is_empty() { entry.text.clone() } else { parts.join(". ") }
+    if parts.is_empty() {
+        entry.text.clone()
+    } else {
+        parts.join(". ")
+    }
 }

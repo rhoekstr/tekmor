@@ -34,8 +34,7 @@ pub fn checked(items: Vec<Item>) -> Result<Vec<Arc<Item>>> {
 
 /// A variant points to the item it is a variant of, never to another variant.
 pub fn check_variants<'a>(items: impl IntoIterator<Item = &'a Arc<Item>>) -> Result<()> {
-    let lead_of: IndexMap<&Id, &Id> =
-        items.into_iter().map(|item| (&item.id, item.entry_id())).collect();
+    let lead_of: IndexMap<&Id, &Id> = items.into_iter().map(|item| (&item.id, item.entry_id())).collect();
     for (id, lead) in &lead_of {
         let above = lead_of.get(*lead).unwrap_or(lead);
         if above != lead {
@@ -56,10 +55,7 @@ pub fn grouped(items: &[Arc<Item>]) -> Result<Vec<Arc<Entry>>> {
 }
 
 /// Every entry by ID, with its descriptors in the text.
-pub fn entries_of(
-    items: &[Arc<Item>],
-    described: Option<&Described>,
-) -> Result<IndexMap<Id, Arc<Entry>>> {
+pub fn entries_of(items: &[Arc<Item>], described: Option<&Described>) -> Result<IndexMap<Id, Arc<Entry>>> {
     let entries = grouped(items)?;
     let entries = described.map_or_else(|| entries.clone(), |described| described.enrich(&entries));
     Ok(entries.into_iter().map(|entry| (entry.id.clone(), entry)).collect())

@@ -77,7 +77,18 @@ impl Placer {
         });
         let worth = worth.collect();
         Ok(Self {
-            tools, tuning, memory, top, entries, vectors, words, row_of_item, branches, inside, least, worth,
+            tools,
+            tuning,
+            memory,
+            top,
+            entries,
+            vectors,
+            words,
+            row_of_item,
+            branches,
+            inside,
+            least,
+            worth,
         })
     }
 
@@ -159,8 +170,8 @@ impl Placer {
             let opened = self.memory.shares(vector, &self.row_of_item, self.size(), &self.tuning);
             for row in 0..self.size() {
                 learned[row] += share * opened[row];
-                pull[row] += share
-                    * (meaning * f64::from(close[row]) + self.tuning.words * (shared[row] / scale));
+                pull[row] +=
+                    share * (meaning * f64::from(close[row]) + self.tuning.words * (shared[row] / scale));
             }
         }
         pull.iter_mut().zip(&learned).for_each(|(pull, learned)| *pull += self.tuning.visits * learned);
@@ -231,9 +242,7 @@ impl Placer {
             let gains = self.gains(&worth, &unmet);
             let branch = largest(&gains);
             let gain = gains.get(branch).copied().unwrap_or(0.0);
-            if unmet[item].max(gain) < self.least
-                && items.len() + branches.len() >= self.tuning.shortest
-            {
+            if unmet[item].max(gain) < self.least && items.len() + branches.len() >= self.tuning.shortest {
                 break;
             }
             if gain > unmet[item] {

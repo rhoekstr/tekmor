@@ -58,3 +58,36 @@ pub async fn edit(model: &Model, top: Category) -> Result<Category> {
     });
     Ok(top.with(options.collect()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toys::{menu, with_model};
+    use serde_json::json;
+
+    fn edited(headings: Option<&'static [(i64, &'static str)]>) -> Vec<String> {
+        let reply = |_: &str| {
+            let rows: Vec<_> =
+                headings?.iter().map(|(n, title)| json!({"number": n, "title": title})).collect();
+            Some(json!({"headings": rows}))
+        };
+        let top = menu(&[("Income", &["1", "2", "3"]), ("Rent", &["4", "5", "6"])]);
+        let top = with_model(reply, |model| async move { edit(&model, top).await });
+        let titles = top.headings().map(|heading| heading.title.clone()).collect();
+        titles
+    }
+
+    #[test]
+    fn a_heading_is_widened_and_the_rest_stay() {
+        assert_eq!(
+            edited(Some(&[(1, "Income and earnings"), (7, "Nowhere")])),
+            ["Income & earnings", "Rent"]
+        );
+    }
+
+    #[test]
+    fn a_heading_that_breaks_a_rule_or_is_taken_is_left_out() {
+        assert_eq!(edited(Some(&[(1, "Rent"), (2, "All that people pay for homes")])), ["Income", "Rent"]);
+        assert_eq!(edited(None), ["Income", "Rent"]);
+    }
+}

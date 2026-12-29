@@ -42,7 +42,10 @@ pub async fn read(model: &Model, top: &Category, layers: &[(String, String)]) ->
     let guess = |row: &serde_json::Value| Guess {
         words: row.text("words").to_owned(),
         weight: row.number("weight").min(100) as f64,
-        branches: row.numbers("branches").filter_map(|n| Some(branches[place(n, branches.len())?].id.clone())).collect(),
+        branches: row
+            .numbers("branches")
+            .filter_map(|n| Some(branches[place(n, branches.len())?].id.clone()))
+            .collect(),
     };
     Ok(Reading { guesses: useful.map(guess).collect(), reason: trimmed(said.text("reason")).to_owned() })
 }

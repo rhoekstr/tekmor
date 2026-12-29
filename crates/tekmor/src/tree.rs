@@ -97,8 +97,7 @@ impl TreeFiler {
             split(&self.embedder.vectors(desk, &values).await?, ways, SLACK)
         };
         let of_value = having.values().zip(&grouped);
-        let groups: Vec<usize> =
-            of_value.flat_map(|(entries, &group)| vec![group; entries.len()]).collect();
+        let groups: Vec<usize> = of_value.flat_map(|(entries, &group)| vec![group; entries.len()]).collect();
         let (groups, used) = renumbered(&groups);
         let sizes: Vec<usize> = rows_of(&groups, used.len()).iter().map(Vec::len).collect();
         // A level with too few usable answers cannot fill a menu.

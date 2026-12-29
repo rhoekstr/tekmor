@@ -102,7 +102,9 @@ impl Discoverer {
         let shown = |rows: Vec<usize>| {
             rows.into_iter().take(limit).map(|row| self.entries[row].clone().into()).collect()
         };
-        groups.map(|(id, title, rows)| Category::new(format!("{ROOT}beside:{id}"), title, shown(rows))).collect()
+        groups
+            .map(|(id, title, rows)| Category::new(format!("{ROOT}beside:{id}"), title, shown(rows)))
+            .collect()
     }
 
     /// The values whose entries are, on the whole, closest in meaning to those with this one.
@@ -114,7 +116,8 @@ impl Discoverer {
             }
         }
         let Some(own) = rows.remove(mine) else { return Vec::new() };
-        let mut others: Vec<(&str, Vec<usize>)> = rows.into_iter().filter(|(_, rows)| rows.len() > 1).collect();
+        let mut others: Vec<(&str, Vec<usize>)> =
+            rows.into_iter().filter(|(_, rows)| rows.len() > 1).collect();
         others.sort();
         let middle = self.vectors.mean(own);
         let close = |(_, rows): &(&str, Vec<usize>)| {

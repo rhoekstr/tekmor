@@ -59,7 +59,11 @@ pub fn below(path: &[String], inside: &Category) -> Vec<String> {
 fn with_options(category: &Arc<Category>, options: Vec<Choice>) -> Arc<Category> {
     let same = options.len() == category.options.len()
         && options.iter().zip(&category.options).all(|(a, b)| a.is(b));
-    if same { category.clone() } else { Arc::new(category.with(options)) }
+    if same {
+        category.clone()
+    } else {
+        Arc::new(category.with(options))
+    }
 }
 
 /// The same categories with some entries changed, new or gone. Emptied categories are dropped.
@@ -109,7 +113,11 @@ pub fn tidied(category: &Category) -> Category {
         let option = match option {
             Choice::Category(inside) => {
                 let inside = tidied(inside);
-                if inside.options.len() == 1 { inside.options[0].clone() } else { inside.into() }
+                if inside.options.len() == 1 {
+                    inside.options[0].clone()
+                } else {
+                    inside.into()
+                }
             }
             Choice::Entry(_) => option.clone(),
         };

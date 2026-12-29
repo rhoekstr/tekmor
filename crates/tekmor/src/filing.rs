@@ -6,8 +6,7 @@ use std::sync::Arc;
 use indexmap::{IndexMap, IndexSet};
 
 use crate::asking::{
-    in_batches, listed, many, number, numbered, parts, path_above, place, prompt, words, Model, Row,
-    Shape,
+    in_batches, listed, many, number, numbered, parts, path_above, place, prompt, words, Model, Row, Shape,
 };
 use crate::chance::Shuffler;
 use crate::error::{Error, Kind, Result};
@@ -83,12 +82,7 @@ impl ModelFiler {
     }
 
     /// Where a person who reads only the titles would look for each entry.
-    pub async fn follow(
-        &self,
-        titles: &[String],
-        entries: &[Arc<Entry>],
-        above: &[String],
-    ) -> Result<Filed> {
+    pub async fn follow(&self, titles: &[String], entries: &[Arc<Entry>], above: &[String]) -> Result<Filed> {
         self.file_all(titles, entries, above, None).await
     }
 
@@ -162,7 +156,11 @@ impl ModelFiler {
 impl FirstDraft {
     fn shown(&self) -> Vec<String> {
         let some = |group: &[Arc<Entry>], seed: usize| {
-            let shown = if group.len() <= SAMPLE { group.to_vec() } else { Shuffler::new(seed).sample(group, SAMPLE) };
+            let shown = if group.len() <= SAMPLE {
+                group.to_vec()
+            } else {
+                Shuffler::new(seed).sample(group, SAMPLE)
+            };
             shown.into_iter().map(|entry| format!("- {}", entry.full())).collect::<Vec<_>>()
         };
         let mut lines = vec![

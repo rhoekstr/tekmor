@@ -234,14 +234,24 @@ mod tests {
         Job::new(1, |desk| async move { embedder.vectors(&desk, texts).await })
             .run(|need| {
                 let Need::Vectors(texts) = need else { panic!() };
-                Ok(Answer::Vectors(Matrix::new(2, texts.iter().flat_map(|t| [t.len() as f32, f32::NAN * (t.len() as f32 - 1.0)]).map(|n| if n.is_nan() && texts.len() == 1 { 0.0 } else { n }).collect())))
+                Ok(Answer::Vectors(Matrix::new(
+                    2,
+                    texts
+                        .iter()
+                        .flat_map(|t| [t.len() as f32, f32::NAN * (t.len() as f32 - 1.0)])
+                        .map(|n| if n.is_nan() && texts.len() == 1 { 0.0 } else { n })
+                        .collect(),
+                )))
             })
             .unwrap()
     }
 
     #[test]
     fn a_vector_with_numbers_that_are_none_becomes_zeros() {
-        assert_eq!(made(Embedder::host("own", 9), &["a", "bcd", "a"]).rows().map(|r| r.to_vec()).collect::<Vec<_>>(), vec![vec![0.0, 0.0]; 3]);
+        assert_eq!(
+            made(Embedder::host("own", 9), &["a", "bcd", "a"]).rows().map(|r| r.to_vec()).collect::<Vec<_>>(),
+            vec![vec![0.0, 0.0]; 3]
+        );
         assert_eq!(made(Embedder::host("own", 9), &["bcd"]).row(0), [1.0, 0.0]);
     }
 

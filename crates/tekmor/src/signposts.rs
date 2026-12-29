@@ -20,6 +20,9 @@ pub type Weights = IndexMap<Id, f64>;
 /// A heading, and the way of looking it belongs to.
 type Heading = (Id, Arc<Category>);
 
+/// One place of an entry: its way, and the headings above it, the closest first.
+type Place = (Id, Vec<Arc<Category>>);
+
 /// Finds the headings around some entries, whichever way of looking they belong to.
 ///
 /// A book stands under its topic, under its author, and perhaps under what it is good for. Every heading
@@ -28,8 +31,8 @@ type Heading = (Id, Arc<Category>);
 pub struct Signposts {
     /// How many people look in each branch that is another way in, next to those who use the main menu.
     shares: HashMap<Id, f64>,
-    /// For each entry, the way and the headings above it for each place it stands in, the closest first.
-    above: HashMap<Id, Vec<(Id, Vec<Arc<Category>>)>>,
+    /// For each entry, the places it stands in.
+    above: HashMap<Id, Vec<Place>>,
     size: HashMap<Id, usize>,
     /// The words of every heading in another way than the main menu.
     words: HashMap<Id, Vec<Arc<Counted>>>,
@@ -46,7 +49,8 @@ impl Signposts {
         let mut titles: Vec<(Id, String)> = Vec::new();
         for option in top.headings() {
             let other = made.shares.contains_key(&option.id);
-            let (way, start) = if other { (option.id.clone(), option.title.as_str()) } else { (MAIN.into(), "") };
+            let (way, start) =
+                if other { (option.id.clone(), option.title.as_str()) } else { (MAIN.into(), "") };
             made.walk(option, &way, &mut Vec::new(), start, &mut titles);
         }
         let texts: Vec<&str> = titles.iter().map(|(_, title)| title.as_str()).collect();
@@ -116,8 +120,10 @@ impl Signposts {
             }
         }
         let ways: HashSet<&Id> = headings.values().map(|(way, _)| way).collect();
-        let share: HashMap<Id, f64> = ways.iter().map(|way| ((*way).clone(), self.share(way, typed))).collect();
-        let mut open: HashMap<Id, Weights> = ways.into_iter().map(|way| (way.clone(), shown.clone())).collect();
+        let share: HashMap<Id, f64> =
+            ways.iter().map(|way| ((*way).clone(), self.share(way, typed))).collect();
+        let mut open: HashMap<Id, Weights> =
+            ways.into_iter().map(|way| (way.clone(), shown.clone())).collect();
 
         let mut picked = Vec::new();
         while picked.len() < count {
@@ -129,7 +135,8 @@ impl Signposts {
                 let votes: f64 = holds[id].iter().map(value).sum();
                 (share[way] * votes / (2.0 + self.size[id] as f64).log2(), id.clone())
             };
-            let best = headings.iter().map(worth).max_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+            let best =
+                headings.iter().map(worth).max_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
             let Some((_, best)) = best else { break };
             let (way, heading) = headings.swap_remove(&best).expect("it was just found there");
             for entry in &holds[&best] {

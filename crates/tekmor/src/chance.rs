@@ -24,9 +24,8 @@ impl Shuffler {
         }
         let (mut i, mut j) = (1, 0);
         for _ in 0..SIZE.max(key.len()) {
-            state[i] = (state[i] ^ mixed(state[i - 1], 1_664_525))
-                .wrapping_add(key[j])
-                .wrapping_add(j as u32);
+            state[i] =
+                (state[i] ^ mixed(state[i - 1], 1_664_525)).wrapping_add(key[j]).wrapping_add(j as u32);
             (i, j) = (i + 1, (j + 1) % key.len());
             if i == SIZE {
                 (state[0], i) = (state[SIZE - 1], 1);
@@ -118,13 +117,14 @@ pub struct Dice {
     half: Option<u32>,
 }
 
-impl Dice {
-    const STEP: u128 = 0x2360_ed05_1fc6_5da4_4385_df64_9fcc_f645;
-
-    pub fn new() -> Self {
+impl Default for Dice {
+    fn default() -> Self {
         Self { state: 35_399_562_948_360_463_058_890_781_895_381_311_971, half: None }
     }
+}
 
+impl Dice {
+    const STEP: u128 = 0x2360_ed05_1fc6_5da4_4385_df64_9fcc_f645;
     const ADD: u128 = 87_136_372_517_582_989_555_478_159_403_783_844_777;
 
     fn draw(&mut self) -> u64 {
@@ -196,10 +196,10 @@ mod tests {
 
     #[test]
     fn draws_are_those_of_numpy() {
-        let mut dice = Dice::new();
+        let mut dice = Dice::default();
         assert_eq!([dice.below(1000), dice.below(1000), dice.below(1000)], [850, 636, 511]);
         assert!((dice.fraction() - 0.040_973_523_936_194_69).abs() < 1e-15);
-        let mut dice = Dice::new();
+        let mut dice = Dice::default();
         assert_eq!(dice.below(77), 65);
         let drawn: Vec<usize> = (0..12).map(|_| dice.weighted(&[0.1, 0.2, 0.3, 0.4])).collect();
         assert_eq!(drawn, [1, 0, 0, 3, 3, 3, 3, 2, 3, 3, 0, 3]);

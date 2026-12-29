@@ -12,8 +12,8 @@ use pyo3::types::PyTuple;
 use tekmor::api::{self, Plan};
 use tekmor::desk::Desk;
 use tekmor::embed;
-use tekmor::error::{Error, Kind};
 use tekmor::engine::{self, Confidence, Layers};
+use tekmor::error::{Error, Kind};
 use tekmor::items::{group, Id, Item};
 use tekmor::language::{self, Splitter};
 use tekmor::layout::Layout;
@@ -148,7 +148,10 @@ impl Tuning {
     fn new(py: Python<'_>, settings: &str) -> PyResult<Self> {
         let settings = serde_json::from_str(settings)
             .map_err(|error| Error::new(Kind::Type, format!("These are not settings: {error}")));
-        settings.and_then(|settings| tuning::Tuning::from_settings(&settings)).map(Self).map_err(|error| raised(py, error))
+        settings
+            .and_then(|settings| tuning::Tuning::from_settings(&settings))
+            .map(Self)
+            .map_err(|error| raised(py, error))
     }
 
     fn settings(&self, only_changed: bool) -> String {
@@ -248,9 +251,8 @@ impl Engine {
     #[pyo3(signature = (category, layers, limit, liked))]
     fn open(&self, category: String, layers: Layers, limit: Option<usize>, liked: LikesParts) -> Job {
         let engine = self.0.clone();
-        let work = move |desk: Desk| async move {
-            engine.open(&desk, &category, layers, limit, likes(liked)).await
-        };
+        let work =
+            move |desk: Desk| async move { engine.open(&desk, &category, layers, limit, likes(liked)).await };
         Job::new(1, work, |py, made| {
             let (items, rest) = (entries(made.items), entries(made.rest));
             let made = (Category(made.category), items, categories(made.headings), rest);
@@ -269,8 +271,7 @@ impl Engine {
 
     fn search(&self, text: String, limit: usize, liked: LikesParts) -> Job {
         let engine = self.0.clone();
-        let work =
-            move |desk: Desk| async move { engine.search(&desk, &text, limit, likes(liked)).await };
+        let work = move |desk: Desk| async move { engine.search(&desk, &text, limit, likes(liked)).await };
         Job::new(1, work, |py, found| Ok(entries(found).into_pyobject(py)?.into_any().unbind()))
     }
 
@@ -335,9 +336,11 @@ impl Menu {
             multiple_homes,
         };
         let items = items.into_iter().map(item).collect();
-        Job::new(workers, |desk| api::Menu::fit(desk, tools, items, plan), |py, menu| {
-            Ok(Self(Arc::new(menu)).into_pyobject(py)?.into_any().unbind())
-        })
+        Job::new(
+            workers,
+            |desk| api::Menu::fit(desk, tools, items, plan),
+            |py, menu| Ok(Self(Arc::new(menu)).into_pyobject(py)?.into_any().unbind()),
+        )
     }
 
     #[staticmethod]

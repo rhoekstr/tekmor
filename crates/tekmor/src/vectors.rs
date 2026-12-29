@@ -37,7 +37,7 @@ impl Matrix {
     }
 
     pub fn len(&self) -> usize {
-        if self.width == 0 { 0 } else { self.numbers.len() / self.width }
+        self.numbers.len().checked_div(self.width).unwrap_or(0)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -90,12 +90,7 @@ impl Matrix {
 }
 
 /// Fills rows of `made`, each `width` long, on several threads when there is enough to do.
-fn in_shares<T: Send>(
-    made: &mut [T],
-    width: usize,
-    work: usize,
-    fill: impl Fn(usize, &mut [T]) + Sync,
-) {
+fn in_shares<T: Send>(made: &mut [T], width: usize, work: usize, fill: impl Fn(usize, &mut [T]) + Sync) {
     if width == 0 {
         return;
     }

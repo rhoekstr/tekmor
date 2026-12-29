@@ -32,8 +32,8 @@ const STEP_3: [(&str, &str); 7] = [
     ("ful", ""),
 ];
 const STEP_4: [&str; 19] = [
-    "ement", "ance", "ence", "able", "ible", "ment", "ant", "ent", "ion", "ism", "ate", "iti", "ous",
-    "ive", "ize", "al", "er", "ic", "ou",
+    "ement", "ance", "ence", "able", "ible", "ment", "ant", "ent", "ion", "ism", "ate", "iti", "ous", "ive",
+    "ize", "al", "er", "ic", "ou",
 ];
 
 /// Which letters are vowels. A "y" after a consonant is one.
@@ -58,7 +58,7 @@ fn has_vowel(stem: &str) -> bool {
 fn ends_double(word: &str) -> bool {
     let letters = word.as_bytes();
     let size = letters.len();
-    size > 1 && letters[size - 1] == letters[size - 2] && vowels(word)[size - 1] == false
+    size > 1 && letters[size - 1] == letters[size - 2] && !vowels(word)[size - 1]
 }
 
 /// Whether it ends as "hop" does: consonant, vowel, consonant.

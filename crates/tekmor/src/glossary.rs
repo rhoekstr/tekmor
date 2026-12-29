@@ -113,3 +113,47 @@ pub async fn explained(
     }
     Ok([vec!["About words in these names:".into()], notes, vec![String::new()]].concat())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toys::{entry, with_model};
+    use serde_json::json;
+
+    #[test]
+    fn a_word_counts_when_every_reading_says_that_it_misleads() {
+        let mut readings = 0;
+        let reply = |prompt: &str| {
+            readings += 1;
+            let row = |word: &str| {
+                let line = prompt.lines().find(|line| line.contains(&format!(". {word} (in")))?;
+                let number: i64 = line.split_once('.')?.0.parse().ok()?;
+                Some(json!({"thing": number, "meaning": format!("{word} is odd")}))
+            };
+            assert!(row("rare").is_none() && row("2024").is_none());
+            let odd = [Some("Worsted"), (readings < 3).then_some("Wool")];
+            Some(
+                json!({"words": odd.into_iter().flatten().map(|word| row(word).unwrap()).collect::<Vec<_>>()}),
+            )
+        };
+        let found = with_model(reply, |model| async move {
+            let mut yarns: Vec<_> = (0..9).map(|n| entry(&format!("Worsted Wool 2024 {n}"), "")).collect();
+            yarns.push(entry("rare", ""));
+            misleading(&model, &yarns).await
+        });
+        assert_eq!(found.values().collect::<Vec<_>>(), ["Worsted is odd"]);
+    }
+
+    #[test]
+    fn only_the_words_in_these_names_are_explained() {
+        let told = with_model(
+            |_| None,
+            |model| async move {
+                let words = [("sock", "Sock is a yarn"), ("lace", "Lace is a yarn")];
+                let words = words.map(|(word, meaning)| (word.to_owned(), meaning.to_owned())).into();
+                explained(&model, &words, &["Sock 5"]).await
+            },
+        );
+        assert_eq!(told, ["About words in these names:", "- Sock is a yarn", ""]);
+    }
+}

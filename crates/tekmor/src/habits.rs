@@ -55,7 +55,7 @@ pub fn moves(top: &Category, visits: &[Arc<Visit>], effort: &EffortModel, tuning
         let now = &homes[&entry];
         let wrong_turn = effort.back_cost() + effort.opening(now[0].options.len());
         let mut common: Vec<(&Id, usize)> = looks.iter().map(|(place, &people)| (place, people)).collect();
-        common.sort_by(|a, b| b.1.cmp(&a.1));
+        common.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
         let to: Vec<Id> = common
             .into_iter()
             .filter(|(place, people)| {
@@ -172,9 +172,7 @@ mod tests {
         let top = menu(&[("a", &["1", "2", "3", "4"]), ("b", &["5", "6", "7"])]);
         let mut visits = vec![went(&["menu:b", "menu:a"], "1"); 15];
         visits.extend(vec![went(&["menu:a"], "1"); 10]);
-        let learn = |visits: &[Arc<Visit>]| {
-            moves(&top, visits, &EffortModel::default(), &Tuning::default())
-        };
+        let learn = |visits: &[Arc<Visit>]| moves(&top, visits, &EffortModel::default(), &Tuning::default());
         let found = learn(&visits);
         assert_eq!(found, [Move { entry: "1".into(), to: vec!["menu:b".into()], out_of: vec![] }]);
         assert!(learn(&visits[..19]).is_empty());
@@ -186,5 +184,39 @@ mod tests {
     #[test]
     fn luck_is_not_enough() {
         assert!(at_least(3, 25) < 0.1 && at_least(6, 25) > 0.1);
+    }
+
+    #[test]
+    fn a_home_where_hardly_anyone_looks_makes_way_for_a_better_one() {
+        let top =
+            menu(&[("a", &["1", "2", "3", "4"]), ("b", &["5", "6", "7"]), ("c", &["1", "8", "9", "10"])]);
+        let mut visits = vec![went(&["menu:b", "menu:a"], "1"); 20];
+        visits.extend(vec![went(&["menu:a"], "1"); 20]);
+        let found = moves(&top, &visits, &EffortModel::default(), &Tuning::default());
+        assert_eq!(
+            found,
+            [Move { entry: "1".into(), to: vec!["menu:b".into()], out_of: vec!["menu:c".into()] }]
+        );
+        // It stays when the list would be left with fewer than three.
+        let small = menu(&[("a", &["1", "2", "3", "4"]), ("b", &["5", "6", "7"]), ("c", &["1", "8", "9"])]);
+        let found = moves(&small, &visits, &EffortModel::default(), &Tuning::default());
+        assert!(found.iter().all(|one| one.out_of.is_empty()), "{found:?}");
+    }
+
+    #[test]
+    fn a_search_or_a_scattered_crowd_changes_nothing() {
+        let names: Vec<String> = (0..20).map(|n| format!("x{n}")).collect();
+        let lists: Vec<(&str, &[&str])> = names.iter().map(|name| (&**name, &["5", "6", "7"][..])).collect();
+        let top = menu(&[&[("a", &["1", "2", "3", "4"][..])], &lists[..]].concat());
+        let search = vec![went(&[], "1"); 40];
+        let scattered: Vec<_> = names
+            .iter()
+            .map(|name| went(&[&format!("menu:{name}"), "menu:a"], "1"))
+            .chain(vec![went(&["menu:a"], "1"); 20])
+            .collect();
+        for visits in [search, scattered] {
+            let found = moves(&top, &visits, &EffortModel::default(), &Tuning::default());
+            assert!(found.iter().all(|one| *one.entry != *"1"), "{found:?}");
+        }
     }
 }

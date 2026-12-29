@@ -69,7 +69,9 @@ impl Job {
                 }
             }
         });
-        needs.map(|needs| needs.into_iter().map(|(ticket, need)| shown(py, ticket, need)).collect()).transpose()
+        needs
+            .map(|needs| needs.into_iter().map(|(ticket, need)| shown(py, ticket, need)).collect())
+            .transpose()
     }
 
     fn result(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
@@ -117,7 +119,8 @@ impl Job {
 fn shown(py: Python<'_>, ticket: Ticket, need: Need) -> PyResult<Bound<'_, PyTuple>> {
     match need {
         Need::Reply { planner, system, prompt, shape } => {
-            (ticket, if planner { "plan" } else { "reply" }, system, prompt, shape.to_string()).into_pyobject(py)
+            (ticket, if planner { "plan" } else { "reply" }, system, prompt, shape.to_string())
+                .into_pyobject(py)
         }
         Need::QuickReply { system, prompt, shape } => {
             (ticket, "quick", system, prompt, shape.to_string()).into_pyobject(py)

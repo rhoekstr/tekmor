@@ -19,11 +19,7 @@ static SHAPE: Shape = Shape::new(|| parts([("unclear", many(number()))]).into())
 ///
 /// A model that has to describe "Seal" will describe something, and it may be the wrong thing. Only
 /// names without a description are checked, because a description settles it.
-pub async fn unclear(
-    model: &Model,
-    entries: &[Arc<Entry>],
-    catalog: &[Arc<Entry>],
-) -> Result<HashSet<Id>> {
+pub async fn unclear(model: &Model, entries: &[Arc<Entry>], catalog: &[Arc<Entry>]) -> Result<HashSet<Id>> {
     let bare = |entry: &&Arc<Entry>| entry.text == entry.name && entry.hint.is_empty();
     let bare: Vec<Arc<Entry>> = entries.iter().filter(bare).cloned().collect();
     let shown = Shuffler::new(catalog.len()).sample(catalog, SAMPLE);

@@ -50,7 +50,7 @@ pub fn room_for(items: usize, ways: usize, slack: f64) -> usize {
 
 /// K-means on directions, with a size limit of `slack` times an even share.
 pub fn split(vectors: &Matrix, ways: usize, slack: f64) -> Vec<usize> {
-    let mut dice = Dice::new();
+    let mut dice = Dice::default();
     let mut centers = Matrix::from_rows([vectors.row(dice.below(vectors.len()))]);
     let mut closest = vectors.times(centers.row(0));
     while centers.len() < ways {
@@ -127,7 +127,16 @@ mod tests {
 
     #[test]
     fn small_groups_join_their_next_best() {
-        let scores = Matrix::new(3, [[0.9, 0.1, 0.0]; 3].iter().chain(&[[0.0, 0.9, 0.5]; 3]).chain(&[[0.1, 0.2, 0.9]]).flatten().copied().collect());
+        let scores = Matrix::new(
+            3,
+            [[0.9, 0.1, 0.0]; 3]
+                .iter()
+                .chain(&[[0.0, 0.9, 0.5]; 3])
+                .chain(&[[0.1, 0.2, 0.9]])
+                .flatten()
+                .copied()
+                .collect(),
+        );
         assert_eq!(absorb_small(vec![0, 0, 0, 1, 1, 1, 2], &scores), [0, 0, 0, 1, 1, 1, 1]);
         assert_eq!(absorb_small(vec![0, 0], &scores), [0, 0]);
     }

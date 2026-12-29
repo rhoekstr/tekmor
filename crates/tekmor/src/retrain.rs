@@ -31,9 +31,8 @@ pub async fn retrained(
     let described = match &before.described {
         None => builder.describe(&entries).await?.map(Arc::new),
         Some(described) if builder.has_model() => {
-            let bare = |entry: &&Arc<Entry>| {
-                described.about(&entry.id).levels.iter().all(|level| level.is_empty())
-            };
+            let bare =
+                |entry: &&Arc<Entry>| described.about(&entry.id).levels.iter().all(|level| level.is_empty());
             let bare: Vec<Arc<Entry>> = entries.iter().filter(bare).cloned().collect();
             let mut now = builder.describe_more(described, &bare, &before.top.distinct()).await?;
             if wishes.refresh_lookalikes {

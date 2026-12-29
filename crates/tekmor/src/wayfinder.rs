@@ -82,11 +82,8 @@ impl WayFinder<'_> {
             _ => HashMap::new(),
         };
         if judged.is_empty() && !known.is_empty() {
-            let before = |way: &Way| Judgement {
-                share: way.judged,
-                title: way.title.clone(),
-                by_name: way.by_name,
-            };
+            let before =
+                |way: &Way| Judgement { share: way.judged, title: way.title.clone(), by_name: way.by_name };
             judged = known.iter().map(|way| (way.source.clone(), before(way))).collect();
         } else if self.model.is_none() {
             let unasked = Judgement { share: UNASKED, title: String::new(), by_name: true };
@@ -242,7 +239,7 @@ impl WayFinder<'_> {
 /// The values by how many things have them, the most first and equal ones as they came.
 fn most_common(values: &Values) -> impl Iterator<Item = (&String, usize)> {
     let mut order: Vec<(&String, usize)> = values.iter().map(|(value, &count)| (value, count)).collect();
-    order.sort_by(|a, b| b.1.cmp(&a.1));
+    order.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
     order.into_iter()
 }
 
@@ -274,4 +271,75 @@ fn narrows(values: &Values, size: usize) -> bool {
     let shared: Vec<usize> = values.values().copied().filter(|&n| n >= MIN_CATEGORY_SIZE).collect();
     let largest = shared.iter().max().copied().unwrap_or(0);
     shared.len() >= MIN_CATEGORY_SIZE && 2 * values.values().sum::<usize>() >= size && 2 * largest <= size
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toys::{item, menu, with_model};
+    use serde_json::json;
+
+    /// The title and share of each way, when the model says this about the maker of things.
+    fn found(reply: Option<(&'static str, i64)>, known: Vec<Way>) -> Vec<(String, f64)> {
+        let say = move |prompt: &str| {
+            let (title, people) = reply?;
+            let line = prompt.lines().find(|line| line.contains(". maker"))?;
+            let number: i64 = line.split_once('.')?.0.parse().ok()?;
+            // A field with another value for everything narrows nothing down.
+            assert!(!prompt.contains(". serial"));
+            let row =
+                |way, title, people| json!({"way": way, "title": title, "people": people, "by_name": true});
+            Some(json!({"ways": [row(1, "Kinds", 100 - people), row(number, title, people)]}))
+        };
+        with_model(say, move |model| async move {
+            let ids: Vec<String> = (0..30).map(|n| format!("t{n}")).collect();
+            let made = |(n, id): (usize, &String)| {
+                let fields = [("maker", format!("Maker {}", n % 5)), ("serial", format!("s{n}"))];
+                Arc::new(Item { fields: fields.map(|(k, v)| (k.to_owned(), v)).into(), ..item(id) })
+            };
+            let items: Vec<_> = ids.iter().enumerate().map(made).collect();
+            let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+            let top = menu(&[("Tools", &ids[..15]), ("Toys", &ids[15..])]);
+            let (language, tuning) = (Language::default(), Tuning::default());
+            let finder = WayFinder {
+                model: Some(&model),
+                language: &language,
+                tuning: &tuning,
+                items: &items,
+                described: None,
+            };
+            let ways = finder.find(&top, &known, None, &[]).await?;
+            Ok(ways.into_iter().map(|way| (way.title, way.share)).collect())
+        })
+    }
+
+    fn known() -> Way {
+        Way {
+            title: "Makers".into(),
+            source: "field:maker".into(),
+            share: 0.9,
+            headings: vec![],
+            by_name: true,
+            judged: 0.4,
+            menus: vec![],
+        }
+    }
+
+    #[test]
+    fn the_model_says_which_ways_people_look() {
+        assert_eq!(found(Some(("Brands", 30)), vec![]), [("Brands".to_owned(), 0.3)]);
+        assert_eq!(found(Some(("Brands", 1)), vec![]), []);
+    }
+
+    #[test]
+    fn a_title_that_cannot_be_used_gives_way_to_the_name_of_the_field() {
+        assert_eq!(found(Some(("Who made it and where", 30)), vec![])[0].0, "Maker");
+        assert_eq!(found(Some(("Tools", 30)), vec![])[0].0, "Maker");
+    }
+
+    #[test]
+    fn without_an_answer_the_known_ways_stay() {
+        assert_eq!(found(None, vec![]), []);
+        assert_eq!(found(None, vec![known()]), [("Makers".to_owned(), 0.4)]);
+    }
 }

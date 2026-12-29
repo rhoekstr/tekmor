@@ -96,7 +96,8 @@ impl MoreHomes<'_> {
         let mut wishes: Vec<(f64, &Id, &Id)> = Vec::new();
         for (key, judged) in &crowd {
             let looked: Vec<&Id> = ends.iter().filter_map(|end| end.get(key)).collect();
-            let mut share: IndexMap<&Id, f64> = judged.iter().map(|(place, part)| (place, part / 2.0)).collect();
+            let mut share: IndexMap<&Id, f64> =
+                judged.iter().map(|(place, part)| (place, part / 2.0)).collect();
             for place in &looked {
                 *share.entry(place).or_default() += 1.0 / (2 * looked.len()) as f64;
             }
@@ -116,7 +117,12 @@ impl MoreHomes<'_> {
     }
 
     /// The ID of a second list for the things the filer sees one for, from the top down.
-    fn advised<'a>(&'a self, menu: &'a Category, settled: HashSet<Id>, above: Vec<String>) -> Boxed<'a, Ends> {
+    fn advised<'a>(
+        &'a self,
+        menu: &'a Category,
+        settled: HashSet<Id>,
+        above: Vec<String>,
+    ) -> Boxed<'a, Ends> {
         Box::pin(async move {
             let inside = headings(menu);
             if inside.is_empty() {
@@ -213,4 +219,68 @@ impl MoreHomes<'_> {
 /// The headings someone may open. Nobody opens "Other" on purpose.
 fn headings(menu: &Category) -> Vec<&Arc<Category>> {
     menu.headings().filter(|heading| !heading.is_other()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::described::Description;
+    use crate::effort::EffortModel;
+    use crate::toys::{listed_after, menu, with_model};
+    use serde_json::json;
+
+    /// The titles of the lists that hold a thing in the end, when its visitor opens the list with this
+    /// number, and this many people in ten do so too.
+    fn homes_of_a(visitor: i64, crowd: i64) -> Vec<String> {
+        let reply = move |prompt: &str| {
+            assert!(!prompt.contains(". other"));
+            let rows = |about: &str| 1..=listed_after(prompt, about).len();
+            if prompt.contains("People want:") {
+                // A visitor tells what they want and never the name.
+                assert!(prompt.contains("something to sit on") && !prompt.contains("a1"));
+                let rows = rows("People want:").map(|n| json!({"person": n, "heading": visitor}));
+                return Some(json!({"people": rows.collect::<Vec<_>>()}));
+            }
+            if prompt.contains("Lists:") {
+                let rows = rows("Things:").map(|n| {
+                    json!({"thing": n, "lists": [{"list": 1, "people": 10 - crowd}, {"list": 2, "people": crowd}]})
+                });
+                return Some(json!({"things": rows.collect::<Vec<_>>()}));
+            }
+            None
+        };
+        with_model(reply, |model| async move {
+            let top = menu(&[
+                ("Chairs", &["a1", "c2", "c3"]),
+                ("Garden", &["g1", "g2", "g3"]),
+                ("other", &["o1", "o2", "o3"]),
+            ]);
+            let said = Description { sentences: vec!["something to sit on".into()], ..Description::empty(0) };
+            let by_id = [("a1".into(), Arc::new(said))].into();
+            let described = Described { levels: vec![], words: IndexMap::new(), by_id };
+            let filer = ModelFiler { write: model.clone(), plan: model.clone() };
+            let sizer = MenuSizer::new(EffortModel::default());
+            let homes = MoreHomes {
+                write: &model,
+                plan: &model,
+                filer: &filer,
+                sizer: &sizer,
+                described: &described,
+            };
+            let top = homes.add(&top).await?;
+            let having = top.categories().into_iter().filter(|c| c.listed().any(|entry| *entry.id == *"a1"));
+            Ok(having.map(|category| category.title.clone()).collect())
+        })
+    }
+
+    #[test]
+    fn a_thing_is_repeated_where_its_reader_looked() {
+        assert_eq!(homes_of_a(2, 0), ["Chairs", "Garden"]);
+        assert_eq!(homes_of_a(1, 0), ["Chairs"]);
+    }
+
+    #[test]
+    fn a_thing_stands_in_every_list_where_that_pays() {
+        assert_eq!(homes_of_a(1, 5), ["Chairs", "Garden"]);
+    }
 }

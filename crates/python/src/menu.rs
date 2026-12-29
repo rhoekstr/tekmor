@@ -160,7 +160,11 @@ impl Category {
     #[getter]
     fn label(&self) -> String {
         let menu::Category { title, under, .. } = &*self.0;
-        if under.is_empty() { title.clone() } else { format!("{under} › {title}") }
+        if under.is_empty() {
+            title.clone()
+        } else {
+            format!("{under} › {title}")
+        }
     }
 
     #[getter]
@@ -262,7 +266,9 @@ impl EffortModel {
 
     fn __repr__(&self) -> String {
         let effort::EffortModel { open_cost, read_cost, back_in_opens } = self.0;
-        format!("EffortModel(open_cost={open_cost:?}, read_cost={read_cost:?}, back_in_opens={back_in_opens:?})")
+        format!(
+            "EffortModel(open_cost={open_cost:?}, read_cost={read_cost:?}, back_in_opens={back_in_opens:?})"
+        )
     }
 
     fn __getnewargs__(&self) -> (f64, f64, f64) {

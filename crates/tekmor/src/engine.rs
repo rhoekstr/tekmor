@@ -131,8 +131,7 @@ impl Engine {
     /// What is left of the menu for someone who may only see these items. What they may not see is in no
     /// result, heading or count. The same engine when nothing is hidden from them.
     pub fn seen_by(self: &Arc<Self>, sees: impl Fn(&Id) -> bool) -> Result<Arc<Self>> {
-        let seen: HashSet<&Id> =
-            self.state.items.iter().map(|item| &item.id).filter(|id| sees(id)).collect();
+        let seen: HashSet<&Id> = self.state.items.iter().map(|item| &item.id).filter(|id| sees(id)).collect();
         if seen.len() == self.state.items.len() {
             return Ok(self.clone());
         }
@@ -192,7 +191,8 @@ impl Engine {
         };
         let menu = placer.screen(&chances);
         let above = titles_above(&top);
-        let path = |option: &Choice| (option.id().clone(), above.get(option.id()).cloned().unwrap_or_default());
+        let path =
+            |option: &Choice| (option.id().clone(), above.get(option.id()).cloned().unwrap_or_default());
         let (mut reason, mut related) = (String::new(), Vec::new());
         if let Some(first) = texts.first() {
             reason = reading.as_ref().map_or_else(String::new, |reading| reading.reason.clone());
@@ -286,13 +286,9 @@ impl Engine {
 
     /// The categories to go through to get to this one, which is the last. None for the top.
     pub async fn trail(&self, desk: &Desk, category: &str) -> Result<Vec<Arc<Category>>> {
-        fn walk(
-            category: &Category,
-            above: &[Arc<Category>],
-            found: &mut HashMap<Id, Vec<Arc<Category>>>,
-        ) {
+        fn walk(category: &Category, above: &[Arc<Category>], found: &mut HashMap<Id, Vec<Arc<Category>>>) {
             for inside in category.headings() {
-                let path = [above, &[inside.clone()]].concat();
+                let path = [above, std::slice::from_ref(inside)].concat();
                 walk(inside, &path, found);
                 found.insert(inside.id.clone(), path);
             }

@@ -32,14 +32,15 @@ pub fn titles_from_examples(language: &Language, siblings: &Groups, drafts: &[St
             continue;
         }
         let telling: Vec<String> = telling.iter().map(|word| capitalized(word)).collect();
-        let pairs = telling.iter().enumerate().flat_map(|(n, b)| {
-            telling[..n].iter().map(move |a| format!("{a} & {b}"))
-        });
+        let pairs = telling
+            .iter()
+            .enumerate()
+            .flat_map(|(n, b)| telling[..n].iter().map(move |a| format!("{a} & {b}")));
         let choices = pairs.chain(telling.iter().cloned());
-        let mut free = choices.filter(|title| {
-            !used.contains(&folded(title)) && language.heading_problem(title).is_none()
-        });
-        let title = free.next().or_else(|| own_name(language, &group[0]).filter(|own| !used.contains(&folded(own))));
+        let mut free = choices
+            .filter(|title| !used.contains(&folded(title)) && language.heading_problem(title).is_none());
+        let title =
+            free.next().or_else(|| own_name(language, &group[0]).filter(|own| !used.contains(&folded(own))));
         let title = title.unwrap_or_else(|| {
             let numbers = (number + 1..).map(|n| language.group.replace("{}", &n.to_string()));
             numbers.into_iter().find(|title| !used.contains(&folded(title))).unwrap_or_default()
@@ -70,7 +71,8 @@ fn telling_words(siblings: &Groups, language: &Language) -> Vec<Vec<String>> {
         .map(|group| {
             let mut uses = HashMap::new();
             for entry in group {
-                let found = if described { common_words(&entry.text) } else { name_words(&entry.name, language) };
+                let found =
+                    if described { common_words(&entry.text) } else { name_words(&entry.name, language) };
                 for word in found {
                     *everywhere.entry(word.clone()).or_default() += 1;
                     *uses.entry(word).or_default() += 1;
@@ -213,7 +215,8 @@ impl ModelTitler {
             for (number, title) in kept.iter_mut().enumerate().filter(|(_, title)| title.is_empty()) {
                 let draft = drafts.remove(&number).unwrap_or_default();
                 let problem = language.heading_problem(&draft);
-                let problem = problem.or_else(|| twice.contains(&folded(&draft)).then(|| "is used twice".into()));
+                let problem =
+                    problem.or_else(|| twice.contains(&folded(&draft)).then(|| "is used twice".into()));
                 match problem {
                     Some(problem) => bad.push(format!("- Category {}: \"{draft}\" {problem}", number + 1)),
                     None => *title = draft,
@@ -287,6 +290,8 @@ impl ModelTitler {
 mod tests {
     use super::*;
     use crate::toys::entries;
+    use crate::toys::with_model;
+    use serde_json::json;
 
     #[test]
     fn headings_from_examples_use_the_words_that_tell_groups_apart() {
@@ -311,5 +316,58 @@ mod tests {
         let words = common_words("A sailor hunts Moby whales, tekmor.lab files and rope_ends");
         let expected = ["sailor", "hunts", "whales", "tekmor", "files"].map(str::to_owned);
         assert_eq!(words, expected.into());
+    }
+
+    /// The titles from a model that gives these replies in turn, and what it was asked.
+    fn written(replies: Vec<&'static [(i64, &'static str)]>) -> (Vec<String>, Vec<String>) {
+        let (mut asked, mut replies) = (Vec::new(), replies.into_iter());
+        let reply = |prompt: &str| {
+            asked.push(prompt.to_owned());
+            let rows = replies.next()?.iter().map(|(n, title)| json!({"category": n, "title": title}));
+            Some(json!({"titles": rows.collect::<Vec<_>>()}))
+        };
+        let titles = with_model(reply, |model| async move {
+            let embedder = Arc::new(Embedder::words());
+            let titler = ModelTitler { model, embedder, levels: Arc::default() };
+            let siblings = [
+                entries(&["red whale", "blue whale", "old whale"]),
+                entries(&["rye bread", "bread roll", "flat bread"]),
+            ];
+            titler.titles(&siblings, &[], &[], &[]).await
+        });
+        (titles, asked)
+    }
+
+    #[test]
+    fn a_titler_is_asked_again_only_for_the_headings_that_broke_a_rule() {
+        let (titles, asked) =
+            written(vec![&[(1, "Whales"), (2, "All sorts of bread")], &[(1, "Fish"), (2, "Bread")]]);
+        assert_eq!(titles, ["Whales", "Bread"]);
+        assert!(
+            asked[1].contains("- Category 2: \"All sorts of bread\"") && !asked[1].contains("- Category 1:")
+        );
+        assert!(asked[1].contains("Already used in this menu: Whales"));
+    }
+
+    #[test]
+    fn a_model_that_never_keeps_the_rules_still_gives_good_headings() {
+        for replies in
+            [vec![], vec![&[(1, "Other"), (2, "Other")][..]; TRIES], vec![&[(2, "Whale")][..]; TRIES]]
+        {
+            let (titles, _) = written(replies);
+            assert!(
+                titles.iter().all(|title| Language::default().heading_problem(title).is_none()),
+                "{titles:?}"
+            );
+            assert!(repeated(titles.iter().map(String::as_str)).is_empty(), "{titles:?}");
+        }
+    }
+
+    #[test]
+    fn what_is_easily_confused_comes_from_another_category() {
+        let (_, asked) = written(vec![&[(1, "Whales"), (2, "Bread")]]);
+        let near: Vec<&str> = asked[0].lines().filter(|line| line.starts_with("Easily")).collect();
+        assert!(!near[0].contains("whale (") && near[0].contains("(in 2)"));
+        assert!(near[1].contains("(in 1)") && !near[1].contains("(in 2)"));
     }
 }

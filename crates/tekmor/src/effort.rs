@@ -32,9 +32,7 @@ impl EffortModel {
         if costs.iter().all(|cost| (0.0..1e9).contains(cost)) && self.read_cost > 0.0 {
             return Ok(self);
         }
-        Err(Error::value(
-            "Costs must be from zero to a billion, and reading an option must cost something.",
-        ))
+        Err(Error::value("Costs must be from zero to a billion, and reading an option must cost something."))
     }
 
     pub fn back_cost(&self) -> f64 {

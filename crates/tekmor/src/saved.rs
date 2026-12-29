@@ -285,7 +285,7 @@ mod tests {
         before.weak.insert("4".into());
         before.tuning.visits = 4.0;
         let visit = Arc::new(Visit::new(vec!["menu:a".into()], Some("1".into()), Some("één".into())));
-        let text = save(&before, "own", "English", &[visit.clone()]).unwrap();
+        let text = save(&before, "own", "English", std::slice::from_ref(&visit)).unwrap();
         let after = load(&text, "it").unwrap();
         assert_eq!((&after.state.top, &after.state.items), (&before.top, &before.items));
         assert_eq!((&after.state.weak, &after.state.tuning), (&before.weak, &before.tuning));
@@ -297,7 +297,11 @@ mod tests {
     fn long_things_are_broken_up() {
         let mut made = String::new();
         write_readable(&json!({"a": [1, 2.5], "b": ["x".repeat(70), "y".repeat(70)]}), 0, &mut made);
-        let expected = format!("{{\n \"a\": [1, 2.5],\n \"b\": [\n  {:?},\n  {:?}\n ]\n}}", "x".repeat(70), "y".repeat(70));
+        let expected = format!(
+            "{{\n \"a\": [1, 2.5],\n \"b\": [\n  {:?},\n  {:?}\n ]\n}}",
+            "x".repeat(70),
+            "y".repeat(70)
+        );
         assert_eq!(made, expected);
     }
 

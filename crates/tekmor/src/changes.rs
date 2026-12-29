@@ -128,17 +128,16 @@ impl Changes<'_> {
 /// The menu without these items.
 pub fn removed(state: &State, gone: &HashSet<Id>) -> Result<State> {
     check_known(state, gone.iter())?;
-    let left: Vec<Arc<Item>> =
-        state.items.iter().filter(|item| !gone.contains(&item.id)).cloned().collect();
+    let left: Vec<Arc<Item>> = state.items.iter().filter(|item| !gone.contains(&item.id)).cloned().collect();
     if left.is_empty() {
         return Err(Error::catalog("A menu needs at least one item."));
     }
-    let renamed: HashSet<Id> =
-        renamed(&state.items, &left)?.iter().map(|entry| entry.id.clone()).collect();
+    let renamed: HashSet<Id> = renamed(&state.items, &left)?.iter().map(|entry| entry.id.clone()).collect();
     let there: HashSet<&Id> = left.iter().map(|item| item.entry_id()).collect();
-    let described = state.described.as_ref().map(|described| {
-        Arc::new(described.only(|id| there.contains(id) && !renamed.contains(id)))
-    });
+    let described = state
+        .described
+        .as_ref()
+        .map(|described| Arc::new(described.only(|id| there.contains(id) && !renamed.contains(id))));
     let mut entries = entries_of(&left, described.as_deref())?;
     let before = state.top.by_id();
     let lost = before.keys().filter(|id| !entries.contains_key(*id)).cloned().collect();
@@ -174,9 +173,8 @@ fn renamed(before: &[Arc<Item>], after: &[Arc<Item>]) -> Result<Vec<Arc<Entry>>>
     let was = by_id(&was);
     let mut now = grouped(after)?;
     now.retain(|entry| {
-        was.get(&entry.id).is_some_and(|was| {
-            Entry { item_ids: was.item_ids.clone(), ..(**entry).clone() } != ***was
-        })
+        was.get(&entry.id)
+            .is_some_and(|was| Entry { item_ids: was.item_ids.clone(), ..(**entry).clone() } != ***was)
     });
     Ok(now)
 }

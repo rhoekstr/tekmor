@@ -83,9 +83,8 @@ fn read(answer: Answer, shape: &Value) -> Result<Value> {
         return Err(Error::new(Kind::Type, "A language model must reply with text."));
     };
     let start = || text::quoted(text::start(&reply, 80));
-    let value: Value = serde_json::from_str(&without_halves(&reply)).map_err(|_| {
-        Error::new(Kind::Garbled, format!("The model did not reply with JSON: {}", start()))
-    })?;
+    let value: Value = serde_json::from_str(&without_halves(&reply))
+        .map_err(|_| Error::new(Kind::Garbled, format!("The model did not reply with JSON: {}", start())))?;
     if !fits(&value, shape) {
         let message = format!("The model replied with the wrong JSON: {}", start());
         return Err(Error::new(Kind::Garbled, message));
@@ -123,9 +122,9 @@ fn fits(value: &Value, shape: &Value) -> bool {
         (Some("string"), Value::String(_)) | (Some("boolean"), Value::Bool(_)) => true,
         (Some("integer"), Value::Number(number)) => number.is_i64() || number.is_u64(),
         (Some("array"), Value::Array(items)) => items.iter().all(|item| fits(item, &shape["items"])),
-        (Some("object"), Value::Object(found)) => shape["properties"]
-            .as_object()
-            .is_some_and(|parts| parts.iter().all(|(key, part)| found.get(key).is_some_and(|v| fits(v, part)))),
+        (Some("object"), Value::Object(found)) => shape["properties"].as_object().is_some_and(|parts| {
+            parts.iter().all(|(key, part)| found.get(key).is_some_and(|v| fits(v, part)))
+        }),
         _ => false,
     }
 }
@@ -202,11 +201,7 @@ pub fn listed<T: std::fmt::Display>(lines: impl IntoIterator<Item = T>) -> Vec<S
 ///
 /// A batch the model will not answer is halved until only the things it objects to are left out. A
 /// model that cannot be reached is another matter, and that error is passed on.
-pub async fn in_batches<T, K, V, F, Found>(
-    things: &[T],
-    size: usize,
-    answer: F,
-) -> Result<IndexMap<K, V>>
+pub async fn in_batches<T, K, V, F, Found>(things: &[T], size: usize, answer: F) -> Result<IndexMap<K, V>>
 where
     T: Clone,
     K: Hash + Eq,

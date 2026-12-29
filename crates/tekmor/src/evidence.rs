@@ -67,7 +67,8 @@ impl Evidence {
                 let mut counted = language.counted(desk, &texts).await?.into_iter();
                 let kind = counted.next().unwrap_or_default();
                 let typed: HashSet<&String> = typed.keys().filter(|word| !kind.contains_key(*word)).collect();
-                let named = counted.zip(&sources).filter(|(words, _)| typed.iter().any(|w| words.contains_key(*w)));
+                let named =
+                    counted.zip(&sources).filter(|(words, _)| typed.iter().any(|w| words.contains_key(*w)));
                 looked = named.map(|(_, source)| source).collect();
             }
             for way in &looked {
@@ -94,3 +95,45 @@ pub fn searches_of(visits: &[Arc<Visit>], top: &Category, count: usize) -> Vec<(
     crate::chance::Shuffler::new(0).sample(&typed.collect::<Vec<_>>(), count)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toys::{item, menu, with_model};
+
+    fn shares(visits: Vec<Visit>) -> [f64; 2] {
+        with_model(
+            |_| None,
+            |model| async move {
+                let ids = ["emma", "persuasion", "dracula"];
+                let maker = |id: &str| if id == "dracula" { "Bram Stoker" } else { "Jane Austen" };
+                let made = |id: &str| {
+                    let fields = [("author", maker(id)), ("author.born", "1775")];
+                    Item { fields: fields.map(|(k, v)| (k.to_owned(), v.to_owned())).into(), ..item(id) }
+                };
+                let items: Vec<_> = ids.iter().map(|id| Arc::new(made(id))).collect();
+                let visits: Vec<_> = visits.into_iter().map(Arc::new).collect();
+                let top = menu(&[("Novels", &ids)]);
+                let found = Evidence::of(&model.desk, &model.language, &visits, &top, &items, None).await?;
+                Ok(["field:author", "field:author.born"].map(|way| found.settle(way, 0.2, 10.0)))
+            },
+        )
+    }
+
+    fn visit(chosen: &[&str], found: &str, typed: &str) -> Visit {
+        Visit::new(chosen.iter().map(|&key| key.into()).collect(), Some(found.into()), Some(typed.into()))
+    }
+
+    #[test]
+    fn people_who_type_a_makers_name_teach_that_makers_matter() {
+        assert_eq!(shares(vec![]), [0.2, 0.2]);
+        assert_eq!(shares(vec![visit(&[], "emma", "austen"); 10]), [0.6, 0.1]);
+        // The word is in the name of the thing, so it says nothing about another way.
+        assert_eq!(shares(vec![visit(&[], "emma", "emma"); 10]), [0.1, 0.1]);
+    }
+
+    #[test]
+    fn opening_a_heading_of_another_way_counts_and_fields_are_told_apart() {
+        assert_eq!(shares(vec![visit(&["menu:by-field:author/x"], "emma", ""); 10]), [0.6, 0.1]);
+        assert_eq!(shares(vec![visit(&["menu:by-field:author.born"], "emma", ""); 10]), [0.1, 0.6]);
+    }
+}

@@ -179,7 +179,11 @@ fn thinned(category: &Category, gone: &HashSet<&Id>) -> Vec<Choice> {
         }
     }
     let options: Vec<Choice> = left.into_values().collect();
-    if options.len() < MIN_CATEGORY_SIZE { options } else { vec![category.with(options).into()] }
+    if options.len() < MIN_CATEGORY_SIZE {
+        options
+    } else {
+        vec![category.with(options).into()]
+    }
 }
 
 #[cfg(test)]
@@ -191,7 +195,8 @@ mod tests {
     fn other_goes_when_too_little_is_left_in_it() {
         let top = menu(&[("1", &["a", "b", "c"]), ("other", &["d", "e", "f"])]);
         let gone = "d".into();
-        let arriving = HashMap::from([(&top.options[0].category().unwrap().id, vec![top.entries()[3].clone().into()])]);
+        let arriving =
+            HashMap::from([(&top.options[0].category().unwrap().id, vec![top.entries()[3].clone().into()])]);
         let after = rebuilt(&top, &HashSet::from([&gone]), &arriving);
         let ids: Vec<&str> = after.options.iter().map(|option| &**option.id()).collect();
         assert_eq!(ids, ["menu:1", "e", "f"]);

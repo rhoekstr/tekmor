@@ -103,3 +103,56 @@ impl Shortener<'_> {
         in_batches(entries, BATCH, write).await
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toys::{entry, with_model};
+    use serde_json::json;
+
+    fn shortened(
+        names: &'static [&'static str],
+        replies: Vec<&'static [&'static str]>,
+    ) -> (HashMap<Id, String>, Vec<String>) {
+        let mut asked = Vec::new();
+        let mut replies = replies.into_iter();
+        let good = with_model(
+            |prompt| {
+                asked.push(prompt.to_owned());
+                let names = replies.next()?.iter().enumerate();
+                let rows: Vec<_> = names.map(|(n, name)| json!({"thing": n + 1, "name": name})).collect();
+                Some(json!({"names": rows}))
+            },
+            move |model| async move {
+                let entries: Vec<_> = names.iter().map(|name| entry(name, "")).collect();
+                let (words, beside) = Default::default();
+                let shortener = Shortener { model: &model, words: &words, beside: &beside };
+                shortener.names(&entries, ["Taken"].into_iter()).await
+            },
+        );
+        (good, asked)
+    }
+
+    #[test]
+    fn only_long_names_are_shortened_and_no_two_end_up_the_same() {
+        let long = [
+            "a very long official name",
+            "another very long official name",
+            "yet another very long name",
+            "Short one",
+        ];
+        let names: &'static [&'static str] = Box::leak(Box::new(long));
+        let (good, asked) = shortened(names, vec![&["Same", "same", "Taken"], &["One", "Two", "Three"]]);
+        assert_eq!(good.len(), 3);
+        assert_eq!(good[long[0]], "One");
+        assert!(!asked[0].contains("Short one"));
+        assert!(asked[1].contains("\"Same\" is also the name of something else"));
+    }
+
+    #[test]
+    fn a_thing_that_gets_no_good_name_keeps_its_own() {
+        let (good, asked) = shortened(&["one two three four five"], vec![&["still much too long a name"]; 9]);
+        assert!(good.is_empty());
+        assert_eq!(asked.len(), ROUNDS);
+    }
+}

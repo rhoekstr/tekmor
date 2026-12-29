@@ -15,9 +15,9 @@ use crate::text;
 
 /// The words Elasticsearch leaves out of English text.
 const COMMON: [&str; 33] = [
-    "a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "if", "in", "into", "is", "it",
-    "no", "not", "of", "on", "or", "such", "that", "the", "their", "then", "there", "these", "they",
-    "this", "to", "was", "will", "with",
+    "a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "if", "in", "into", "is", "it", "no",
+    "not", "of", "on", "or", "such", "that", "the", "their", "then", "there", "these", "they", "this", "to",
+    "was", "will", "with",
 ];
 
 /// How often each word is used in a text, in the order in which they come.
@@ -120,9 +120,10 @@ mod tests {
 
     #[test]
     fn english_words_are_cut_to_their_stems() {
-        assert_eq!(english_words("The Miner's lamps, U.S. and 3.5 cats_dogs"), [
-            "miner", "lamp", "u.s", "3.5", "cat", "dog"
-        ]);
+        assert_eq!(
+            english_words("The Miner's lamps, U.S. and 3.5 cats_dogs"),
+            ["miner", "lamp", "u.s", "3.5", "cat", "dog"]
+        );
     }
 
     #[test]

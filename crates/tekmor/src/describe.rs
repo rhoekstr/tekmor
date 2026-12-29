@@ -28,7 +28,8 @@ const APART: &str = prompt!("apart");
 const NEARBY: &str = prompt!("nearby");
 
 static GUIDE_SHAPE: Shape = Shape::new(|| {
-    let level = [("name", words()), ("question", words()), ("closed", yes_or_no()), ("values", many(words()))];
+    let level =
+        [("name", words()), ("question", words()), ("closed", yes_or_no()), ("values", many(words()))];
     parts([("levels", many(parts(level)))]).into()
 });
 static DESCRIBE_SHAPE: Shape = Shape::new(|| {
@@ -115,7 +116,11 @@ impl Describer {
     ) -> Result<Described> {
         let about = |entry: &Arc<Entry>| {
             let old = &described.by_id[&entry.id];
-            if old.unclear { with_area(&explained_in_full(entry), old) } else { with_area(entry, old) }
+            if old.unclear {
+                with_area(&explained_in_full(entry), old)
+            } else {
+                with_area(entry, old)
+            }
         };
         let things = Things {
             names: entries.iter().map(|entry| entry.name.as_str()).collect(),

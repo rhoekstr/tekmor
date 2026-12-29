@@ -81,7 +81,7 @@ impl Fitter {
             }
             let branch = |name: String, title: String, inside: Vec<Arc<Entry>>| {
                 let key = if first { format!("{place}{name}") } else { format!("{place}.{name}") };
-                let above = [&above[..], &[title.clone()]].concat();
+                let above = [&above[..], std::slice::from_ref(&title)].concat();
                 async move { Ok(Category::new(key.clone(), title, self.options(key, inside, above).await?)) }
             };
             // A model's answers take time, so the branches need not wait for each other.

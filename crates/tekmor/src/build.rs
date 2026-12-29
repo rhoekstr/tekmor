@@ -111,12 +111,7 @@ impl Builder {
         self.noted(entries, &fresh, done).await
     }
 
-    async fn noted(
-        &self,
-        entries: &[Arc<Entry>],
-        described: &Described,
-        done: Vec<Id>,
-    ) -> Result<Described> {
+    async fn noted(&self, entries: &[Arc<Entry>], described: &Described, done: Vec<Id>) -> Result<Described> {
         let enriched = described.enrich(entries);
         let near = Neighborhood::new(&self.desk, &self.tools.embedder, &enriched).await?;
         Ok(near.remember(described, done))

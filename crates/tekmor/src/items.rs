@@ -27,7 +27,11 @@ pub struct Item {
 
 impl Item {
     pub fn shown_name(&self) -> &str {
-        if self.name.is_empty() { &self.text } else { &self.name }
+        if self.name.is_empty() {
+            &self.text
+        } else {
+            &self.name
+        }
     }
 
     /// The ID of the entry that shows this item.
@@ -75,7 +79,11 @@ impl Entry {
 
     /// What is turned into a vector to compare it with others.
     pub fn embedded(&self) -> String {
-        if self.text == self.name { self.name.clone() } else { self.name_and_text() }
+        if self.text == self.name {
+            self.name.clone()
+        } else {
+            self.name_and_text()
+        }
     }
 
     /// The name and the text, even when they are the same.
@@ -93,7 +101,11 @@ impl Entry {
 }
 
 fn with_hint(name: &str, hint: &str) -> String {
-    if hint.is_empty() { name.to_owned() } else { format!("{name}: {hint}") }
+    if hint.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{name}: {hint}")
+    }
 }
 
 /// Combine items that share `variant_of` into one entry, in catalog order.

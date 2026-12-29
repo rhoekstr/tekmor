@@ -90,7 +90,8 @@ impl Mender<'_> {
         let mut odd = Vec::new();
         let mut members = Vec::new();
         for group in now.members {
-            let fits = |entry: &Arc<Entry>| !(now.misfits.contains(&entry.id) && now.lost.contains(&entry.id));
+            let fits =
+                |entry: &Arc<Entry>| !(now.misfits.contains(&entry.id) && now.lost.contains(&entry.id));
             if group.iter().filter(|entry| fits(entry)).count() < MIN_CATEGORY_SIZE {
                 members.push(group);
                 continue;
@@ -116,7 +117,9 @@ impl Mender<'_> {
         };
         let (wrong, drawn) = both(misfits(self.model, &titles, &members, self.above), following).await?;
         let (mut strays, mut lost) = (HashSet::new(), HashSet::new());
-        for (home, entry) in members.iter().enumerate().flat_map(|(n, group)| group.iter().map(move |e| (n, e))) {
+        for (home, entry) in
+            members.iter().enumerate().flat_map(|(n, group)| group.iter().map(move |e| (n, e)))
+        {
             match drawn[&entry.id] {
                 None => lost.insert(entry.id.clone()),
                 Some(went) => went != home && strays.insert(entry.id.clone()),
@@ -238,11 +241,16 @@ fn keep_whole(place: &mut IndexMap<Id, usize>, home: &IndexMap<Id, usize>, count
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::described::Described;
+    use crate::effort::{EffortModel, MenuSizer};
+    use crate::embed::Embedder;
+    use crate::filing::ModelFiler;
+    use crate::toys::{entries, with_model};
+    use serde_json::json;
 
     #[test]
     fn moves_that_leave_too_few_are_undone() {
-        let home: IndexMap<Id, usize> =
-            (0..7).map(|n| (n.to_string().into(), usize::from(n > 3))).collect();
+        let home: IndexMap<Id, usize> = (0..7).map(|n| (n.to_string().into(), usize::from(n > 3))).collect();
         let mut place = home.clone();
         place["0"] = 1;
         place["4"] = 2;
@@ -251,5 +259,92 @@ mod tests {
         place["1"] = 1;
         keep_whole(&mut place, &home, 3, 2);
         assert_eq!(place, home);
+    }
+
+    /// Mends two lists with a model that goes by the first letter of a heading and of what is in it.
+    ///
+    /// It suggests these headings. What is left is each heading with the first letters under it.
+    fn mended(
+        suggested: serde_json::Value,
+        groups: [&'static [&'static str]; 2],
+    ) -> (Vec<(String, String)>, usize) {
+        let first = |text: &str| text.chars().next().unwrap_or(' ').to_ascii_lowercase();
+        let reply = move |prompt: &str| {
+            let after = |line: &str| line.split_once(". ").map(|(_, rest)| rest.to_owned());
+            if prompt.starts_with("Heading 1:") {
+                // The checker: anything that begins with another letter does not belong.
+                let shelves = prompt.split("\n\n").filter(|shelf| shelf.starts_with("Heading"));
+                let rows = shelves.enumerate().map(|(n, shelf)| {
+                    let title = first(shelf.split_once(": ").unwrap().1);
+                    let inside = shelf.lines().skip(1).enumerate();
+                    let odd =
+                        inside.filter(|(_, line)| after(line).is_some_and(|name| first(&name) != title));
+                    json!({"heading": n + 1, "misfits": odd.map(|(at, _)| at + 1).collect::<Vec<_>>()})
+                });
+                return Some(json!({"headings": rows.collect::<Vec<_>>()}));
+            }
+            if prompt.contains("misfit:") {
+                return Some(suggested.clone());
+            }
+            // The filer: a list of categories, and then one of things.
+            let lists: Vec<Vec<String>> =
+                prompt.split("\n\n").map(|part| part.lines().filter_map(after).collect()).collect();
+            let [titles, things] = &lists[..] else { panic!("{prompt}") };
+            let rows = things.iter().enumerate().map(|(n, thing)| {
+                let home = titles.iter().position(|title| first(title) == first(thing));
+                json!({"thing": n + 1, "category": home.map_or(0, |home| home + 1)})
+            });
+            Some(json!({"filed": rows.collect::<Vec<_>>()}))
+        };
+        with_model(reply, move |model| async move {
+            let filer = TreeFiler {
+                described: Arc::new(Described {
+                    levels: vec![],
+                    words: IndexMap::new(),
+                    by_id: IndexMap::new(),
+                }),
+                filer: ModelFiler { write: model.clone(), plan: model.clone() },
+                embedder: Arc::new(Embedder::words()),
+                sizer: Arc::new(MenuSizer::new(EffortModel::default())),
+            };
+            let mender = Mender { model: &model, filer: &filer, above: &[] };
+            let titles = vec!["Apples".to_owned(), "Bread".to_owned()];
+            let made = mender.mend(titles, groups.map(entries).to_vec(), None).await?;
+            let shown = made.titles.into_iter().zip(&made.members).map(|(title, group)| {
+                (title, group.iter().filter_map(|entry| entry.name.chars().next()).collect())
+            });
+            Ok((shown.collect(), made.odd.len()))
+        })
+    }
+
+    fn lists(shown: &[(&str, &str)]) -> Vec<(String, String)> {
+        shown.iter().map(|(title, inside)| ((*title).to_owned(), (*inside).to_owned())).collect()
+    }
+
+    #[test]
+    fn misfits_that_belong_together_get_their_own_heading() {
+        let groups: [&[&str]; 2] = [&["a1", "a2", "a3", "c1", "c2"], &["b1", "b2", "b3", "c3"]];
+        let new = json!({"renamed": [], "new": ["Candles", "Far too long a heading"]});
+        assert_eq!(
+            mended(new, groups),
+            (lists(&[("Apples", "aaa"), ("Bread", "bbb"), ("Candles", "ccc")]), 0)
+        );
+    }
+
+    #[test]
+    fn a_misfit_moves_to_a_heading_that_covers_it() {
+        let groups: [&[&str]; 2] = [&["a1", "a2", "a3", "b4"], &["b1", "b2", "b3"]];
+        let none = json!({"renamed": [], "new": []});
+        assert_eq!(mended(none, groups), (lists(&[("Apples", "aaa"), ("Bread", "bbbb")]), 0));
+    }
+
+    #[test]
+    fn a_heading_too_small_to_stand_is_not_added_and_nothing_is_lost() {
+        let groups: [&[&str]; 2] = [&["a1", "a2", "a3", "c1", "c2"], &["b1", "b2", "b3"]];
+        let new = json!({"renamed": [], "new": ["Candles"]});
+        assert_eq!(mended(new, groups), (lists(&[("Apples", "aaa"), ("Bread", "bbb")]), 2));
+        let groups: [&[&str]; 2] = [&["a1", "a2", "b4"], &["b1", "b2", "b3"]];
+        let none = json!({"renamed": [], "new": []});
+        assert_eq!(mended(none, groups), (lists(&[("Apples", "aab"), ("Bread", "bbb")]), 0));
     }
 }
