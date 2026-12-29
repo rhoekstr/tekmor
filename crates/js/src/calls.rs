@@ -366,6 +366,7 @@ fn asked(name: &str, given: &mut Given) -> Result<Value> {
                 "categories": health.categories,
                 "levels": health.levels,
                 "added": health.added,
+                "repeated": health.repeated,
                 "weak": texts(&health.weak),
                 "crowded": texts(&health.crowded),
                 "thin": texts(&health.thin),

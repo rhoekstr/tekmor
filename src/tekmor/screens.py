@@ -42,8 +42,9 @@ class Screen:
     more: tuple[Entry, ...]
     menus: tuple[Category, ...]
     matched: bool = True
-    """Whether anything here fits. If not, the results are only the least bad guesses, which an app
-    may want to leave out when nobody typed anything."""
+    """False when nothing here shares a word with what was typed and no earlier visit helps, so the
+    results are only guesses. True promises no more than one shared word: in a shop without dog food,
+    "dog food" still finds a food processor."""
 
     @property
     def options(self) -> tuple[Option, ...]:

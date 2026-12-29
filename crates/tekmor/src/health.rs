@@ -1,5 +1,7 @@
 //! What is straining in a menu since it was built.
 
+use std::collections::HashMap;
+
 use crate::effort::MenuSizer;
 use crate::items::Id;
 use crate::menu::{Category, MIN_CATEGORY_SIZE};
@@ -12,6 +14,8 @@ pub struct Health {
     pub categories: usize,
     pub levels: usize,
     pub added: usize,
+    /// How many entries stand in more than one category.
+    pub repeated: usize,
     /// Entries that were filed without a good fit.
     pub weak: Vec<Id>,
     /// Categories that have grown so long that dividing them would save effort.
@@ -42,11 +46,16 @@ impl Health {
         let ids = |keep: &dyn Fn(&Category) -> bool| {
             categories.iter().filter(|category| keep(category)).map(|category| category.id.clone()).collect()
         };
+        let mut homes: HashMap<&Id, usize> = HashMap::new();
+        for entry in categories.iter().flat_map(|category| category.listed()) {
+            *homes.entry(&entry.id).or_default() += 1;
+        }
         Self {
             items: state.items.len(),
             categories: categories.len() - 1,
             levels: state.top.depth(),
             added: state.added.len(),
+            repeated: homes.values().filter(|&&count| count > 1).count(),
             weak: state.weak.iter().cloned().collect(),
             crowded: ids(&crowded),
             thin: ids(&|c| c.id != state.top.id && c.options.len() < MIN_CATEGORY_SIZE),

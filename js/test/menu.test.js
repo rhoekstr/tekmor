@@ -160,9 +160,9 @@ test("a person does not wait for a slow model", async () => {
 test("what is no item is named", async () => {
   const wrong = [
     [[{ id: 1, text: "x" }], /Item 0: id/],
-    [[{ id: "a" }], /Item 0: text/],
-    [[{ id: "a", text: "x", price: 3 }], /"price"/],
-    [[{ id: "a", text: "x", fields: { price: 3 } }], /every field/],
+    [[{ id: "a" }], /Item 0 has no text/],
+    [[{ id: "a", text: "x", price: 3 }], /has "price".*"fields"/],
+    [[{ id: "a", text: "x", fields: { price: 3 } }], /the field "price" must be text, not 3/],
     [[{ id: "a", text: "\ud83d" }], /half a character/],
     [[{ id: "a", text: "x" }, { id: "a", text: "y" }], /a/],
   ];

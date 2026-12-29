@@ -25,8 +25,10 @@ An item is a dictionary or a `tekmor.Item`:
 | `id` | Yes | Text, and different for every item |
 | `text` | Yes | What the thing is, in a sentence or more |
 | `name` | No | The official name. It is never changed. Without one, the text is shown |
-| `fields` | No | Anything else you know, as text: `{"author": "Jane Austen"}`. Each may become [another way to look](#more-than-one-way-to-look) |
+| `fields` | No | What people would look for things by, as text: `{"author": "Jane Austen"}`. Each may become [another way to look](#more-than-one-way-to-look) |
 | `variant_of` | No | The ID of the main item, when this is a version of it. They share one entry in the menu, and `entry.item_ids` lists them. It may not point to another variant |
+
+Any other key is an error. Keep prices, stock and pictures in your own data, and look them up by `id`.
 
 Two fields have a job of their own. `hint` is shown after the name. `category` is where you keep the thing, and settles names that could mean two things.
 
@@ -96,7 +98,9 @@ screen = menu.screen({"page": "party checklist", "person": "has two children"}) 
 screen = menu.screen("bake a cake")                                               # they typed
 ```
 
-A word or two is enough. The names of the layers are up to you. When `screen.matched` is false, nothing fits. Show `screen.menus` then, and leave the results out.
+A word or two is enough. The names of the layers are up to you.
+
+**When nothing fits.** `screen.matched` is false when nothing here shares a word with what was typed, and no earlier visit helps. The results are then guesses by meaning alone, so put `screen.menus` first. True promises no more than one shared word: in a shop without dog food, "dog food" still finds a food processor.
 
 ## Open the menu for someone
 
@@ -353,10 +357,26 @@ menu.remove(["new-1"])
 - **`update`** leaves items where they are, and returns the entries that changed. Only those are described again, so you can pass the whole catalog. It cannot change `variant_of`. Remove the item and add it for that.
 - **`remove`** drops categories that are left empty, and leaves short ones for `health` to report.
 
+**To follow a whole catalog,** compare the IDs, then pass everything. Run this every night, or whenever something changes:
+
+```python
+catalog = [{"id": item.id, "name": item.name, "text": item.text, "fields": dict(item.fields)} for item in menu.items]
+
+here, now = {item.id for item in menu.items}, {row["id"] for row in catalog}
+menu.remove(here - now)
+menu.update(row for row in catalog if row["id"] in here)
+menu.add(row for row in catalog if row["id"] not in here)
+```
+
+[`examples/changing_catalog.py`](../examples/changing_catalog.py) does it with a saved menu.
+
 `health` says how the menu is holding up:
 
 ```python
 health = menu.health()
+health.items        # how many items are in it
+health.categories   # how many categories, on health.levels levels
+health.repeated     # how many entries stand in more than one category
 health.retrain      # whether a retrain is worth looking at
 health.weak         # entries that do not suit their place well
 health.crowded      # categories that have grown too long
@@ -463,6 +483,8 @@ print(result)
 ```
 
 It says how often the right thing is the first result, any result, and on the screen or one click away. No model is asked. `lab.read_cases("searches.csv")` reads cases from a file with the columns `typed`, `answers` and perhaps `need`, with `|` between several. `lab.searches("groceries")` has ours, for every sample except the movies. Those are the ones Tekmor was tuned on.
+
+[`examples/check_a_menu.py`](../examples/check_a_menu.py) does this for a whole menu: is everything in it, is anything out of place, and do searches find what they should?
 
 **Compare two setups** on the same cases. The range shows what luck in the cases could explain:
 

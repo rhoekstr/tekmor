@@ -38,12 +38,23 @@ export function checkedItems(items) {
 
 function checkedItem(item, number) {
   const problem = (text) => new CatalogError(`Item ${number}${text}`);
-  if (item === null || typeof item !== "object") throw problem(" needs an id and a text.");
+  if (item === null || typeof item !== "object") {
+    throw problem(" must be an object with an id and a text.");
+  }
   const { id, text, name = "", fields = {}, variantOf } = item;
   const strange = Object.keys(item).find((key) => !ITEM.includes(key));
-  if (strange) throw problem(` has a "${strange}". What an app adds of its own goes into "fields".`);
+  if (strange) {
+    throw problem(
+      ` has "${strange}", which is not part of an item. Keep it in your own data and look it up by the ` +
+        `item's id. Or put it in "fields", as text, if people would look for things by it. ` +
+        `An item may have ${ITEM.join(", ")}.`,
+    );
+  }
+  for (const [key, value] of Object.entries({ id, text })) {
+    if (value === undefined) throw problem(` has no ${key}. Every item needs an id and a text.`);
+  }
   for (const [key, value] of Object.entries({ id, text, name })) {
-    if (typeof value !== "string") throw problem(`: ${key} must be text.`);
+    if (typeof value !== "string") throw problem(`: ${key} must be text, not ${shown(value)}.`);
   }
   if (variantOf !== undefined && variantOf !== null && typeof variantOf !== "string") {
     throw problem(": variantOf must be the ID of an item.");
@@ -51,8 +62,8 @@ function checkedItem(item, number) {
   if (fields === null || typeof fields !== "object" || Array.isArray(fields)) {
     throw problem(": fields must be names with values.");
   }
-  if (!Object.values(fields).every((value) => typeof value === "string")) {
-    throw problem(": every field must be text.");
+  for (const [key, value] of Object.entries(fields)) {
+    if (typeof value !== "string") throw problem(`: the field "${key}" must be text, not ${shown(value)}.`);
   }
   const texts = [id, text, name, variantOf ?? "", ...Object.entries(fields).flat()];
   if (texts.some((one) => whole(one) !== one)) {

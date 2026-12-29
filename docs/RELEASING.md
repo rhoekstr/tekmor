@@ -18,7 +18,7 @@
 
 **The install lines.** Do this before the tag, because PyPI and npm show each README as it was then:
 
-- In `README.md`, change the GitHub address to `pip install tekmor`, and drop the sentence about Rust.
+- In `README.md`, change the GitHub address to `pip install tekmor`, and drop the sentence about Rust. Keep the one about crates.io, where another project has the name.
 - In `js/README.md`, change the part under "Install" to `npm install tekmor`.
 
 ## Each release

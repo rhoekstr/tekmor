@@ -13,6 +13,7 @@ use crate::state::Tools;
 use crate::text::is_blank;
 use crate::tuning::Tuning;
 use crate::vectors::{dot, ranked, unit, Matrix};
+use crate::wordsearch::{Counted, WordIndex};
 
 /// Finds entries by the needs they also serve, not by what they are.
 pub struct Discoverer {
@@ -23,6 +24,8 @@ pub struct Discoverer {
     serves: Vec<usize>,
     needs: Matrix,
     vectors: Matrix,
+    /// The words of each entry, to go by when the embedder knows no meaning.
+    words: Option<(WordIndex, Vec<Arc<Counted>>)>,
     row_of: HashMap<Id, usize>,
 }
 
@@ -46,8 +49,14 @@ impl Discoverer {
         let needs = tools.embedder.vectors(desk, &needs).await?;
         let embedded: Vec<String> = entries.iter().map(|entry| entry.embedded()).collect();
         let vectors = tools.embedder.vectors(desk, &embedded).await?;
+        let words = if tools.embedder.knows_meaning() {
+            None
+        } else {
+            let counted = tools.language.counted(desk, &embedded).await?;
+            Some((WordIndex::new(&counted), counted))
+        };
         let row_of = entries.iter().enumerate().map(|(row, entry)| (entry.id.clone(), row)).collect();
-        Ok(Self { tools, tuning, entries, serves, needs, vectors, row_of })
+        Ok(Self { tools, tuning, entries, serves, needs, vectors, words, row_of })
     }
 
     /// Entries that serve this need, without those already `shown` and without near copies.
@@ -86,9 +95,22 @@ impl Discoverer {
         limit: usize,
     ) -> Vec<Category> {
         let own = self.row_of[entry];
-        let mut order = ranked(&self.vectors.times(self.vectors.row(own)));
-        order.retain(|&row| row != own);
-        let mut groups = vec![("similar".to_owned(), &self.tools.language.similar, order.clone())];
+        let (order, similar) = match &self.words {
+            None => {
+                let mut order = ranked(&self.vectors.times(self.vectors.row(own)));
+                order.retain(|&row| row != own);
+                (order.clone(), order)
+            }
+            Some((words, counted)) => {
+                let shared = words.scores(&counted[own]);
+                let mut order = ranked(&shared);
+                order.retain(|&row| row != own);
+                // Without a word in common, nothing says that two things are alike.
+                let similar = order.iter().copied().filter(|&row| shared[row] > 0.0).collect();
+                (order, similar)
+            }
+        };
+        let mut groups = vec![("similar".to_owned(), &self.tools.language.similar, similar)];
         for (title, values) in ways {
             let value = |row: usize| values.get(&self.entries[row].id).map_or("", String::as_str);
             let Some(mine) = values.get(entry).filter(|mine| !mine.is_empty()) else { continue };

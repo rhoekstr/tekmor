@@ -26,6 +26,8 @@ class Health:
     categories: int
     levels: int
     added: int
+    repeated: int
+    """How many entries stand in more than one category."""
     weak: tuple[str, ...]
     """Entries that were filed without a good fit."""
     crowded: tuple[str, ...]

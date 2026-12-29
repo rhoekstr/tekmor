@@ -2,8 +2,7 @@
 
     python examples/quickstart.py
 
-This needs Tekmor with its ``embed`` extra. The README says how to install that. The first run
-downloads the embedding model, about 30 MB.
+The first run downloads the embedding model, about 30 MB.
 """
 
 import tekmor

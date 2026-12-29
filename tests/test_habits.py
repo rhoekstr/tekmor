@@ -21,7 +21,9 @@ def test_a_retrain_gives_the_home_shows_it_and_keeps_it(tmp_path):
     draft = library.retrain()
     assert draft.diff().learned == ((wanted, (second.title,)),)
     assert len(standing(library, wanted)) == 1
+    assert library.health().repeated == 0
     draft.accept()
+    assert library.health().repeated == 1
     library.save(tmp_path / "m.json")
     again = tekmor.Menu.load(tmp_path / "m.json", embedder=embedder())
     assert len(standing(again, wanted)) == 2

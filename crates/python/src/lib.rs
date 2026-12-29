@@ -279,7 +279,7 @@ impl Engine {
         let engine = self.0.clone();
         let work = |desk: Desk| async move { engine.health(&desk).await };
         Job::new(1, work, |py, health| {
-            let counts = (health.items, health.categories, health.levels, health.added);
+            let counts = (health.items, health.categories, health.levels, health.added, health.repeated);
             let lists = [&health.weak, &health.crowded, &health.thin, &health.unclear, &health.moved];
             let lists = lists.iter().map(|ids| texts(py, ids)).collect::<PyResult<Vec<_>>>()?;
             Ok((counts, lists, health.retrain()).into_pyobject(py)?.into_any().unbind())

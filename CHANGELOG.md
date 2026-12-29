@@ -18,6 +18,7 @@ The first full version.
 - **Keeps up with a catalog.** `add`, `update` and `remove` never make a category. `health` says when a retrain is worth a look, and `retrain` changes nothing until you accept it.
 - **Learns from visits.** What people open moves up in search at once, also when they open several different things for the same words. Where they look changes the menu at the next retrain.
 - **Can be tuned.** `Tuning` sets how much meaning, words, visits and a recommender count, how long and how mixed a start screen is, and how soon visits change the menu. Every setting has a tested default, and `menu.tune` changes them on a running menu.
+- **Can be checked in numbers.** `health` counts the items, the categories and what stands in more than one place, and [`examples`](examples) has complete programs for the common jobs.
 - **Can be tried and tested.** `tekmor.lab` has five public catalogs, scores any menu on your own searches, and can send simulated people through it. The full benchmark is in the repository, with its goals, searches and all the scores.
 
 **Good to know**

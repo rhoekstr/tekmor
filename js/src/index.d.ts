@@ -50,7 +50,10 @@ export interface Screen {
   more: Entry[];
   /** Headings that hold what the results do not show. */
   menus: Heading[];
-  /** Whether anything here fits. If not, the results are only the least bad guesses. */
+  /**
+   * False when nothing here shares a word with what was typed and no earlier visit helps, so the results
+   * are only guesses. True promises no more than one shared word: "dog food" finds a food processor.
+   */
   matched: boolean;
   /** All parts as one list. */
   options: (Entry | Heading)[];
@@ -248,6 +251,8 @@ export interface Health {
   categories: number;
   levels: number;
   added: number;
+  /** How many entries stand in more than one category. */
+  repeated: number;
   /** Entries that were filed without a good fit. */
   weak: string[];
   /** Categories that have grown so long that dividing them would save effort. */

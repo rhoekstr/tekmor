@@ -16,22 +16,49 @@ rustup target add wasm32-unknown-unknown
 node build.js && npm pack        # then npm install the file it makes
 ```
 
-## Quick start
+## Quick start: a small shop
+
+A menu, a search and related products, from your own table:
 
 ```js
 import { fit } from "tekmor";
 
-const menu = await fit([
-  { id: "a1", name: "Claw hammer", text: "Drives and pulls nails" },
-  { id: "a2", name: "Spirit level", text: "Shows whether a shelf or picture hangs straight" },
-  { id: "a3", name: "Tulip bulbs", text: "Plant in autumn, flowers in spring" },
-  { id: "a4", name: "Garden rake", text: "Gathers leaves and cut grass" },
-  { id: "a5", name: "Cake pans", text: "Bakes round and square cakes" },
-]);
+// Prices and stock stay in your own table. Tekmor gives back ids to look them up with.
+const products = [
+  ["sku-101", "Claw hammer", "Drives and pulls nails", "Hand tools", 18],
+  ["sku-102", "Screwdriver set", "Turns screws of every common size", "Hand tools", 24],
+  ["sku-103", "Spirit level", "Shows whether a shelf or picture is straight", "Hand tools", 15],
+  ["sku-104", "Cordless drill", "Drills holes and drives screws in wood", "Power tools", 89],
+  ["sku-105", "Orbital sander", "Sands wood smooth before painting", "Power tools", 59],
+  ["sku-106", "Jigsaw", "Cuts curves in wood", "Power tools", 65],
+  ["sku-107", "Wall paint, white", "Covers a room in two coats", "Painting", 32],
+  ["sku-108", "Paint roller", "Spreads paint on walls and ceilings", "Painting", 9],
+  ["sku-109", "Masking tape", "Keeps paint off window frames", "Painting", 4],
+  ["sku-110", "Garden rake", "Gathers leaves and cut grass", "Garden", 22],
+  ["sku-111", "Tulip bulbs", "Plant in autumn, flowers in spring", "Garden", 7],
+  ["sku-112", "Watering can", "Waters seedlings gently", "Garden", 14],
+];
+const priceOf = new Map(products.map(([id, , , , price]) => [id, price]));
+const menu = await fit(
+  products.map(([id, name, text, department]) => ({ id, name, text, fields: { department } })),
+);
 
+// The menu: here one heading, "Department", with the four departments in it.
+const departments = (await menu.top()).options.at(-1);
+for (const heading of departments.options) console.log(heading.label, heading.size);
+
+// A search: the closest products, then headings to open. "Spirit level" comes first.
 const screen = await menu.screen("hang a picture");
-for (const option of screen.options) console.log(option.label);
+for (const item of screen.results) console.log(item.label, priceOf.get(item.id));
+for (const heading of screen.menus) console.log(heading.label);
+
+// Related products, for the page of the white paint.
+for (const group of await menu.beside("sku-107", { limit: 3 })) {
+  console.log(group.title, group.options.map((item) => item.label));
+}
 ```
+
+An item has an `id` and a `text`, and if you like a `name` and `fields`. Put in `fields` what people would look for things by, such as a brand or a department, as text. Anything else, such as a price, stays in your own table.
 
 An option is an item to pick or a heading to open: `option.kind` is `"item"` or `"heading"`. Pass a heading's `id` to `menu.open`. Headings start at about 50 things, because below that they only slow people down.
 
@@ -50,6 +77,19 @@ const menu = await load(await (await fetch("/menu.json")).text());
 ```
 
 Both languages read each other's files, and give the same menus and the same screens.
+
+## When the catalog changes
+
+Don't build again. Tell the menu what is different, and people still find things where they were:
+
+```js
+const here = new Set(menu.items.map((item) => item.id));
+await menu.update(catalog.filter((row) => here.has(row.id))); // skips what is the same
+await menu.add(catalog.filter((row) => !here.has(row.id))); // files what is new
+await menu.remove(["sku-111"]); // sold out
+```
+
+Complete programs are in [`examples`](https://github.com/rhoekstr/tekmor/tree/main/js/examples): [a shop](https://github.com/rhoekstr/tekmor/blob/main/js/examples/shop.js), [a catalog that changes](https://github.com/rhoekstr/tekmor/blob/main/js/examples/changing-catalog.js), and [checking a menu in numbers](https://github.com/rhoekstr/tekmor/blob/main/js/examples/check-a-menu.js).
 
 ## Search by words or by meaning
 
@@ -107,7 +147,7 @@ export function Finder({ onPick }) {
 
 ## Better headings with a language model
 
-A language model plans the categories, files the things and writes the headings. Use it where you build, not in the page, because a page would show your key to everyone.
+Without a language model, your own `fields` make good headings, and Tekmor makes the others from words in the names. From about 50 things on, give it a language model. That plans the categories, files each thing and writes the headings. Use it where you build, not in the page, because a page would show your key to everyone.
 
 ```js
 import Anthropic from "@anthropic-ai/sdk";

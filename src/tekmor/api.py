@@ -60,7 +60,7 @@ class Menu(Readable):
         under it is gone. Something that is added later stays hidden from a list of IDs. A function
         is asked again whenever the menu changes.
 
-        Making one takes 5 to 75 milliseconds, by the size of the catalog. So keep it for as long as
+        Making one takes 1 to 10 milliseconds, by the size of the catalog. So keep it for as long as
         the permissions hold, and make a new one when they change.
         """
         return View(self, can_see)

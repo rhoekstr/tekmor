@@ -52,12 +52,12 @@ The headings and the stretches of the alphabet are fixed when the menu is made. 
 **One ranking serves all three** (`place.rs`). An item's chance comes from closeness in meaning, shared words (`wordsearch.rs`), and what others opened after typing something similar (`memory.rs`). When there are several facts to go by, each counts for less than the one before it.
 
 - **`search`** gives the best items as a list.
-- **`screen`** (`layout.rs`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight. Before anyone types, it takes what the app knows about them instead, such as their agency or the page they are on, so the screen is never blank. `screen.matched` says whether anything fits.
+- **`screen`** (`layout.rs`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight. Before anyone types, it takes what the app knows about them instead, such as their agency or the page they are on, so the screen is never blank. `screen.matched` is false when nothing shares a word with what was typed and no earlier visit helps.
 - **`place`** opens a start screen for someone who may not have typed anything. It takes a description of the person and the moment, and mixes items and branches until another line would not save effort: at most 20 lines, the last being the whole menu. Only `place(context, seconds=…)` asks the model, to read contexts that take some thought (`reader.rs`).
 
 When nothing in the catalog shares a word with what was typed, the results are doubtful, so the main branches get more weight.
 
-`start.related` adds things that serve the same need but were not asked for (`discover.rs`). `beside(item)` gives what to show next to one item: similar ones, others that share its author, maker or purpose, under that author's name, and one each by similar authors, under the heading of that way.
+`start.related` adds things that serve the same need but were not asked for (`discover.rs`). `beside(item)` gives what to show next to one item: similar ones, others that share its author, maker or purpose, under that author's name, and one each by similar authors, under the heading of that way. Similar means close in meaning. With an embedder that goes by words alone, it means sharing words, the rare ones counting most.
 
 ## Putting what someone likes first: `likes` and `open`
 

@@ -6,14 +6,90 @@ Tekmor is a library for Python and JavaScript that turns a list of things into a
 
 Use it when you have some dozens to some thousands of things, such as products, books, reports or settings, and a search box alone leaves people guessing what else is there.
 
-| It covers | How |
+## Install
+
+With Python 3.11 or later:
+
+```bash
+pip install 'tekmor @ git+https://github.com/rhoekstr/tekmor'
+```
+
+Until the first release is on PyPI, this builds the core, which needs [Rust](https://rustup.rs). There are no other dependencies. For Node, browsers and React, see [the JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md). It has the same calls, gives the same menus, and opens menus that were built in Python. The `tekmor` on crates.io is somebody else's project.
+
+## Quick start: a small shop
+
+A menu, a search and related products, from your own table. It runs as it is. The first run downloads the embedding model, about 30 MB.
+
+```python
+import tekmor
+
+# Prices and stock stay in your own table. Tekmor gives back ids to look them up with.
+products = {
+    "sku-101": ("Claw hammer", "Drives and pulls nails", "Hand tools", 18.00),
+    "sku-102": ("Screwdriver set", "Turns screws of every common size", "Hand tools", 24.00),
+    "sku-103": ("Spirit level", "Shows whether a shelf or picture is straight", "Hand tools", 15.00),
+    "sku-104": ("Cordless drill", "Drills holes and drives screws in wood", "Power tools", 89.00),
+    "sku-105": ("Orbital sander", "Sands wood smooth before painting", "Power tools", 59.00),
+    "sku-106": ("Jigsaw", "Cuts curves in wood", "Power tools", 65.00),
+    "sku-107": ("Wall paint, white", "Covers a room in two coats", "Painting", 32.00),
+    "sku-108": ("Paint roller", "Spreads paint on walls and ceilings", "Painting", 9.00),
+    "sku-109": ("Masking tape", "Keeps paint off window frames", "Painting", 4.00),
+    "sku-110": ("Garden rake", "Gathers leaves and cut grass", "Garden", 22.00),
+    "sku-111": ("Tulip bulbs", "Plant in autumn, flowers in spring", "Garden", 7.00),
+    "sku-112": ("Watering can", "Waters seedlings gently", "Garden", 14.00),
+}
+menu = tekmor.fit(
+    {"id": sku, "name": name, "text": text, "fields": {"department": department}}
+    for sku, (name, text, department, price) in products.items()
+)
+
+# The menu: here one heading, "Department", with the four departments in it.
+for heading in menu.top.options[-1].options:
+    print(heading.label, [item.label for item in heading.options])
+
+# A search: the closest products, then headings to open. "Spirit level" comes first.
+screen = menu.screen("hang a picture")
+print([(item.label, products[item.id][3]) for item in screen.results])
+print([heading.label for heading in screen.menus])
+
+# Related products, for the page of the white paint.
+for group in menu.beside("sku-107", limit=3):
+    print(group.title, [item.label for item in group.options])
+
+menu.save("shop.tekmor.json")
+menu = tekmor.Menu.load("shop.tekmor.json")
+```
+
+**What goes into an item.** An `id` and a `text`, and if you like a `name` and `fields`. Put in `fields` what people would look for things by, such as a brand or a department, as text. Anything else, such as a price, stays in your own table.
+
+**When the catalog changes,** don't build again. Tell the menu what is different, and people still find things where they were:
+
+```python
+here = {item.id for item in menu.items}
+catalog = [{"id": "sku-101", "name": "Claw hammer", "text": "Pulls nails, with a rubber grip"},
+           {"id": "sku-113", "name": "Wood glue", "text": "Joins two boards for good"}]
+
+menu.update(row for row in catalog if row["id"] in here)         # skips what is the same
+menu.add(row for row in catalog if row["id"] not in here)        # files what is new
+menu.remove(["sku-111"])                                         # sold out
+```
+
+**With or without a language model.** Without one, your own `fields` make good headings, and Tekmor makes the others from words in the names, such as "Hammer & Drill". From about 50 things on, give `fit` a [language model](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#use-a-language-model). It plans the categories, files each thing and writes the headings. The text of your items goes to that model. With a local one or none, nothing leaves your machine.
+
+| Extra | What you get |
 | --- | --- |
-| **Search** | By meaning and by words, on your machine, without asking a language model |
-| **Your own search** | Plug in Elasticsearch, a database or a web API, and show what it finds beside the rest |
-| **A recommender's ranking** | Pass its scores, and what this person likes comes first |
-| **Grouping into menus** | Categories with headings of one or two words, and other ways to look, such as by author |
-| **Swapping the models** | Claude, a local model or none, and any embedder |
-| **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](#try-it-and-score-it) |
+| `tekmor[claude]` | Claude, for better headings and filing |
+| `tekmor[sentence]` | A larger embedding model that searches a little better. Also pass `embedder=tekmor.sentence_embedder()` to `fit` |
+
+**Complete programs** for the common jobs are in [`examples`](https://github.com/rhoekstr/tekmor/tree/main/examples):
+
+| Program | What it shows |
+| --- | --- |
+| [`shop.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/shop.py) | A menu, a search and related products |
+| [`changing_catalog.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/changing_catalog.py) | Keeping a saved menu in step with a catalog |
+| [`check_a_menu.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/check_a_menu.py) | Checking a menu in numbers |
+| [`search_and_recommender.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/search_and_recommender.py) | Adding your own search and a recommender |
+| [`quickstart.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/quickstart.py) | A menu with headings, for 70 things |
 
 ## What it looks like
 
@@ -31,7 +107,7 @@ The whole menu                       Someone types "put up a shelf"
   › Occasion (70)
 ```
 
-Without a language model, headings are made of words from the names, so they are rough. With one, it plans the categories, files the things and writes the headings.
+Short lists stay flat, because headings would only slow people down. Categories start at about 50 things, and the largest catalog tested has 4,687.
 
 ## How well it works
 
@@ -46,53 +122,16 @@ From our own benchmark, on groceries, Census tables, books and a whole store:
 
 Every catalog is different, so [score your own](#try-it-and-score-it). [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) explains how ours works, and [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) has the numbers.
 
-## Install
+## What it covers
 
-With Python 3.11 or later:
-
-```bash
-pip install 'tekmor @ git+https://github.com/rhoekstr/tekmor'
-```
-
-It has no dependencies, and comes with search by meaning. Until the first release is on PyPI, installing it builds the core, which needs [Rust](https://rustup.rs). Two extras add models:
-
-| Extra | What you get |
+| It covers | How |
 | --- | --- |
-| `tekmor[claude]` | Claude, for better headings and filing |
-| `tekmor[sentence]` | A larger embedding model that searches a little better. Also pass `embedder=tekmor.sentence_embedder()` to `fit` |
-
-**For JavaScript,** in Node, browsers and React, see [its own page](https://github.com/rhoekstr/tekmor/blob/main/js/README.md). It has the same calls, gives the same menus, and opens menus that were built in Python.
-
-## Quick start
-
-This runs as it is. The first run downloads the embedding model, about 30 MB.
-
-```python
-import tekmor
-
-menu = tekmor.fit([
-    {"id": "a1", "name": "Claw hammer", "text": "Drives and pulls nails"},
-    {"id": "a2", "name": "Spirit level", "text": "Shows whether a shelf or picture hangs straight"},
-    {"id": "a3", "name": "Tulip bulbs", "text": "Plant in autumn, flowers in spring"},
-    {"id": "a4", "name": "Garden rake", "text": "Gathers leaves and cut grass"},
-    {"id": "a5", "name": "Cake pans", "text": "Bakes round and square cakes"},
-])
-
-for option in menu.screen("hang a picture").options:    # an Entry to pick, or a Category to open
-    print(option.label)
-
-menu.save("catalog.tekmor.json")
-menu = tekmor.Menu.load("catalog.tekmor.json")
-```
-
-It prints "Spirit level" first. Five things stay one flat list, because headings would only slow people down. Categories start at about 50 things, and the largest catalog tested has 4,687. To see a menu with headings, run the example:
-
-```bash
-curl -O https://raw.githubusercontent.com/rhoekstr/tekmor/main/examples/quickstart.py
-python quickstart.py
-```
-
-For better headings, give `fit` a [language model](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#use-a-language-model). The text of your items goes to the model you pass. With a local model or none, nothing leaves your machine.
+| **Search** | By meaning and by words, on your machine, without asking a language model |
+| **Your own search** | Plug in Elasticsearch, a database or a web API, and show what it finds beside the rest |
+| **A recommender's ranking** | Pass its scores, and what this person likes comes first |
+| **Grouping into menus** | Categories with headings of one or two words, and other ways to look, such as by author |
+| **Swapping the models** | Claude, a local model or none, and any embedder |
+| **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](#try-it-and-score-it) |
 
 ## Every call
 
@@ -118,6 +157,8 @@ For better headings, give `fit` a [language model](https://github.com/rhoekstr/t
 `menu.top` is the whole menu, to walk through yourself.
 
 ## Try it and score it
+
+**Check your own menu in numbers** before anyone sees it. [`check_a_menu.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/check_a_menu.py) counts whether everything is in it, how many things stand in more than one place, and how often a search you wrote down shows the right thing.
 
 Look around in a real catalog from the terminal. No key is needed:
 
