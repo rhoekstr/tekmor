@@ -5,14 +5,14 @@ build-backend = "maturin"
 [project]
 name = "tekmor"
 dynamic = ["version"]
-description = "Python library that turns a catalog into browsable category menus, with semantic and keyword search built in"
+description = "Library for Python, Node and the browser, with a Rust core, that turns a product catalog, or any list, into browsable category menus, with semantic search and related items built in."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
 maintainers = [{ name = "awryLabs" }]
-keywords = ["menu", "navigation", "search", "semantic-search", "discovery", "categories", "taxonomy", "recommender", "embeddings", "llm"]
+keywords = ["menu", "navigation", "search", "semantic-search", "discovery", "categories", "taxonomy", "recommender", "embeddings", "llm", "ecommerce"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
