@@ -29,7 +29,8 @@ def test_the_command_builds_both_menus_and_never_overwrites_one_unasked(workshop
     ready.main(asked)
     menus = [ready.saved_menu("toy", kind, embedder(), workshop.menus) for kind in ready.KINDS]
     saved = [
-        json.loads(Path(workshop.menus.format(name="toy", kind=k)).read_text()) for k in ready.KINDS
+        json.loads(Path(workshop.menus.format(name="toy", kind=k)).read_text(encoding="utf-8"))
+        for k in ready.KINDS
     ]
     assert [body["multiple_homes"] for body in saved] == [False, True]
     assert all(menu.health().items == 60 for menu in menus)

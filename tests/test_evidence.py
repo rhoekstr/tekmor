@@ -18,7 +18,7 @@ def test_a_retrain_without_news_never_counts_a_visit_twice(tmp_path):
         library.retrain().accept()
         library.save(tmp_path / "m.json")
         library = tekmor.Menu.load(tmp_path / "m.json", embedder=embedder())
-        saved = json.loads((tmp_path / "m.json").read_text())
+        saved = json.loads((tmp_path / "m.json").read_text(encoding="utf-8"))
         shares.append([way["share"] for way in saved["ways"]])
     assert shares == [[pytest.approx(0.25 * 50 / 90)]] * 3
 

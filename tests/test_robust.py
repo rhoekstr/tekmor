@@ -141,7 +141,7 @@ def test_costs_must_make_sense(costs):
 def test_ids_of_a_menu_that_was_undone_are_never_used_again(tmp_path):
     def generation():
         library.save(tmp_path / "m.json")
-        return json.loads((tmp_path / "m.json").read_text())["generation"]
+        return json.loads((tmp_path / "m.json").read_text(encoding="utf-8"))["generation"]
 
     library = tekmor.fit(books(), embedder=embedder())
     library.retrain().accept()
@@ -266,7 +266,7 @@ LEVEL = {"name": "x", "question": "?", "values": [], "closed": False}
 def test_a_damaged_file_is_refused_at_once(library, tmp_path, damage):
     path = tmp_path / "m.json"
     library.save(path)
-    body = json.loads(path.read_text())
+    body = json.loads(path.read_text(encoding="utf-8"))
     body["described"] = {
         "levels": [dict(LEVEL), dict(LEVEL)],
         "words": {},
@@ -283,6 +283,6 @@ def test_a_damaged_file_is_refused_at_once(library, tmp_path, damage):
 @pytest.mark.parametrize("text", ["[" * 100_000, '{"format": ' + "9" * 5000 + "}"])
 def test_a_file_that_python_cannot_read_is_no_menu(tmp_path, text):
     path = tmp_path / "m.json"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     with pytest.raises(SavedMenuError):
         tekmor.Menu.load(path, embedder=embedder())

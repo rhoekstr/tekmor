@@ -67,7 +67,7 @@ def test_headings_made_without_a_model_keep_accented_words():
 def test_a_saved_menu_remembers_its_language(tmp_path):
     path = tmp_path / "menu.json"
     tekmor.fit(goods(), embedder=embedder(), language=WELSH).save(path)
-    assert json.loads(path.read_text())["language"] == "Welsh"
+    assert json.loads(path.read_text(encoding="utf-8"))["language"] == "Welsh"
     with pytest.raises(tekmor.SavedMenuError, match="Welsh"):
         tekmor.Menu.load(path, embedder=embedder())
     menu = tekmor.Menu.load(path, embedder=embedder(), language=WELSH)

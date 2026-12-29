@@ -25,7 +25,7 @@ def load(path):
 
 def edit(path, change):
     """Change what is in a saved file by hand."""
-    body = json.loads(path.read_text())
+    body = json.loads(path.read_text(encoding="utf-8"))
     change(body)
     path.write_text(json.dumps(body))
 
@@ -53,7 +53,7 @@ def test_saving_keeps_the_order_that_questions_to_a_model_are_written_in(library
 
 def test_a_saved_file_is_easy_to_read(library, path):
     library.save(path)
-    lines = path.read_text().splitlines()
+    lines = path.read_text(encoding="utf-8").splitlines()
     assert sum(line.startswith('  {"id": "i') for line in lines) == len(goods())
     assert len(lines) < 3 * len(goods())
 
@@ -72,7 +72,7 @@ def test_a_menu_made_with_an_embedder_we_do_not_know_asks_for_it(library, path):
 
 @pytest.mark.parametrize("text", ["", "{", "[]", "{}", "\x00"])
 def test_a_file_that_is_no_menu_is_refused(path, text):
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     with pytest.raises(tekmor.SavedMenuError):
         load(path)
 

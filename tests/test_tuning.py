@@ -65,7 +65,7 @@ def test_only_what_differs_is_saved_and_it_comes_back(tmp_path):
     path = tmp_path / "m.json"
     chosen = Tuning(visits=4, longest=8)
     tekmor.fit(books(), embedder=embedder(), tuning=chosen).save(path)
-    assert json.loads(path.read_text())["tuning"] == {"visits": 4, "longest": 8}
+    assert json.loads(path.read_text(encoding="utf-8"))["tuning"] == {"visits": 4, "longest": 8}
     menu = tekmor.Menu.load(path, embedder=embedder())
     menu.retrain().accept()
     assert menu.tuning == chosen
@@ -76,7 +76,7 @@ def test_only_what_differs_is_saved_and_it_comes_back(tmp_path):
 def test_a_menu_saved_without_settings_gets_the_defaults(library, tmp_path):
     path = tmp_path / "m.json"
     library.save(path)
-    body = json.loads(path.read_text())
+    body = json.loads(path.read_text(encoding="utf-8"))
     del body["tuning"]
     path.write_text(json.dumps(body))
     assert tekmor.Menu.load(path, embedder=embedder()).tuning == Tuning()

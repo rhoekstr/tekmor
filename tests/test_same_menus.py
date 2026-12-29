@@ -48,7 +48,7 @@ def built(count, model, repeats, folder):
 
     def look(step):
         menu.save(folder / "m.json")
-        found[step] = digest(json.loads((folder / "m.json").read_text()))
+        found[step] = digest(json.loads((folder / "m.json").read_text(encoding="utf-8")))
         screens = [menu.screen(item.text[:12]) for item in items[::9]]
         found[f"{step}, screens"] = digest([[o.id for o in s.options] for s in screens])
         starts = [menu.place(item.text[:12], seconds=None) for item in items[::30]]
@@ -71,7 +71,7 @@ def built(count, model, repeats, folder):
 
 @pytest.mark.parametrize("name", BUILDS)
 def test_the_same_menus_come_out(name, tmp_path):
-    assert built(*BUILDS[name], tmp_path) == json.loads(KEPT.read_text())[name]
+    assert built(*BUILDS[name], tmp_path) == json.loads(KEPT.read_text(encoding="utf-8"))[name]
 
 
 if __name__ == "__main__":

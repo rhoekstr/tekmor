@@ -138,5 +138,5 @@ def test_people_the_model_would_not_play_are_left_out_of_places(monkeypatch, tmp
     ]
     score_places.walk("toy", "tuning", cases, ["tekmor"])
     assert "found 100%" in capsys.readouterr().out
-    kept = json.loads((tmp_path / "places-toy-tekmor-tuning.json").read_text())
+    kept = json.loads((tmp_path / "places-toy-tekmor-tuning.json").read_text(encoding="utf-8"))
     assert [visit["goal"] for visit in kept] == ["asked"] * len(KINDS)
