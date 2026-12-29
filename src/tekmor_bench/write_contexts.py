@@ -14,11 +14,11 @@ from typing import Any
 
 import numpy as np
 
-from tekmor.embedders import RememberingEmbedder
+from tekmor.embedders import Embedder
 from tekmor_bench.asker import NUMBER, NUMBERS, TEXT, Asker, list_of, named
 from tekmor_bench.catalogs import LOADERS, SAMPLE_SEED
 from tekmor_bench.contexts import CONTEXTS, KINDS, LAYERS
-from tekmor_bench.embedders import both_embedders
+from tekmor_bench.embedders import both_embedders, closeness
 from tekmor_bench.goals import Goal, load_goals
 from tekmor_bench.item_notes import ItemNotes
 from tekmor_bench.models import kept_claude
@@ -116,7 +116,7 @@ class ContextWriter:
         asker: Asker,
         notes: ItemNotes,
         audience: str,
-        embedders: Sequence[RememberingEmbedder],
+        embedders: Sequence[Embedder],
     ):
         self._asker = asker
         self._notes = notes
@@ -244,14 +244,14 @@ class ContextWriter:
     def _partners(self, goal: Goal, pool: Sequence[Goal], seed: str) -> list[Goal]:
         """Goals that are related to this one but not its closest neighbors."""
         others = [other for other in pool if not other.answers & goal.answers]
-        scores = self._embedders[-1].closeness(goal.text, [other.text for other in others])
+        scores = closeness(self._embedders[-1])([goal.text], [other.text for other in others])[0]
         related = [others[int(i)] for i in np.argsort(-scores, kind="stable")[:16]]
         return random.Random(seed).sample(related, min(8, len(related)))
 
     def _elsewhere(self, goal: Goal, seed: str) -> str:
         """The names of three related items from a part of the catalog far from this goal."""
         texts = list(self._notes.texts.values())
-        scores = self._embedders[-1].closeness(goal.text, texts)
+        scores = closeness(self._embedders[-1])([goal.text], texts)[0]
         far = np.argsort(scores, kind="stable")[: len(texts) // 2]
         start = texts[int(random.Random(seed).choice(list(far)))]
         near = self._notes.near(start, 3, self._embedders[-1])

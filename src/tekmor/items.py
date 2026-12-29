@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from typing import Any
+
+from tekmor import _core
+from tekmor._core import Entry
+from tekmor.errors import CatalogError
+from tekmor.words import whole
+
+__all__ = ["Entry", "Item", "group_variants", "item_parts"]
 
 
 @dataclass(frozen=True)
@@ -17,78 +24,37 @@ class Item:
     fields: Mapping[str, str] = field(default_factory=dict)
     variant_of: str | None = None
 
-    @property
-    def shown_name(self) -> str:
-        return self.name or self.text
 
+def group_variants(items: Iterable[Item | Mapping[str, Any]]) -> list[Entry]:
+    """The lines these items make in a menu, in catalog order. Variants share one.
 
-@dataclass(frozen=True)
-class Entry:
-    """One line in a menu: a single item, or a group of variants behind a picker."""
-
-    id: str
-    name: str
-    text: str
-    item_ids: tuple[str, ...]
-    hint: str = ""
-    short: str = ""
-    """A name of at most four words, for when the official one is too long for a menu."""
-    category: str = ""
-    """Where the owner of the catalog keeps it. Only used when the name alone is unclear."""
-
-    @property
-    def label(self) -> str:
-        """What a menu shows."""
-        name = self.short or self.name
-        return f"{name}: {self.hint}" if self.hint else name
-
-    @property
-    def explained(self) -> str:
-        """The text, with the owner's category when there is one."""
-        return f"{self.text}. Listed under {self.category}" if self.category else self.text
-
-    @property
-    def full(self) -> str:
-        """The official name, with the hint. What a model gets to see."""
-        return f"{self.name}: {self.hint}" if self.hint else self.name
-
-    @property
-    def embedded(self) -> str:
-        """What is turned into a vector to compare it with others."""
-        return self.name if self.text == self.name else f"{self.name}. {self.text}"
-
-    def summary(self, longest: int) -> str:
-        """The name and the start of the text. The name alone when the text adds nothing."""
-        if self.text == self.name:
-            return self.name
-        return f"{self.name}: {' '.join(self.text.split())[:longest]}"
-
-
-def group_variants(items: Iterable[Item]) -> list[Entry]:
-    """Combine items that share ``variant_of`` into one entry, in catalog order.
-
-    The entry takes its name from the item the variants point to, or from the first variant when
-    that item is not in the catalog.
+    That one takes its name from the item the variants point to, or from the first variant when that
+    item is not in the catalog.
     """
-    groups: dict[str, list[Item]] = defaultdict(list)
-    seen: set[str] = set()
-    for item in items:
-        if item.id in seen:
-            raise ValueError(f"Two items share the id {item.id!r}.")
-        seen.add(item.id)
-        groups[item.variant_of or item.id].append(item)
-    entries = []
-    for key, members in groups.items():
-        lead = next((item for item in members if item.id == key), members[0])
-        ids = tuple(item.id for item in members)
-        entries.append(
-            Entry(
-                key,
-                lead.shown_name,
-                lead.text,
-                ids,
-                lead.fields.get("hint", ""),
-                category=lead.fields.get("category", ""),
-            )
-        )
-    return entries
+    return _core.group_variants(item_parts(items))
+
+
+def item_parts(items: Iterable[Item | Mapping[str, Any]]) -> list[_core.ItemParts]:
+    """The items as the core takes them, or an error that names the first one that is no item."""
+    return [_parts(number, row) for number, row in enumerate(items)]
+
+
+def _parts(number: int, row: Item | Mapping[str, Any]) -> _core.ItemParts:
+    try:
+        item = row if isinstance(row, Item) else Item(**row)
+    except TypeError as error:
+        raise CatalogError(f"Item {number} needs an id and a text: {error}") from error
+    for name in ("id", "text", "name"):
+        if not isinstance(getattr(item, name), str):
+            raise CatalogError(f"Item {number}: {name} must be text.")
+    if item.variant_of is not None and not isinstance(item.variant_of, str):
+        raise CatalogError(f"Item {number}: variant_of must be the ID of an item.")
+    if not isinstance(item.fields, Mapping):
+        raise CatalogError(f"Item {number}: fields must be names with values.")
+    fields = list(item.fields.items())
+    if not all(isinstance(part, str) for pair in fields for part in pair):
+        raise CatalogError(f"Item {number}: every field must be text.")
+    texts = (item.id, item.text, item.name, item.variant_of or "")
+    if any(whole(text) != text for text in (*texts, *(part for pair in fields for part in pair))):
+        raise CatalogError(f"Item {number} has half a character in it, such as a cut emoji.")
+    return item.id, item.text, item.name, fields, item.variant_of

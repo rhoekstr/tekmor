@@ -46,7 +46,7 @@ def test_a_saved_menu_comes_back_the_same(library, tmp_path):
 
 def test_saving_keeps_the_order_that_questions_to_a_model_are_written_in(library, path):
     library.save(path)
-    before, after = library._state, load(path)._state
+    before, after = library, load(path)
     assert [list(item.fields) for item in after.items] == [list(i.fields) for i in before.items]
     assert list(after.items[0].fields) == ["maker", "color", "serial", "hint"]
 

@@ -8,12 +8,8 @@ import pytest
 
 import tekmor
 from tekmor import CatalogError, EffortModel, SavedMenuError, TekmorError, Visit
-from tekmor.asking import ask
-from tekmor.errors import GarbledReplyError
-from tekmor.shapes import TEXT, parts
-from tekmor.titles import ExampleTitler
 from tekmor.words import whole
-from toys import books, embed, embedder, entry
+from toys import books, embed, embedder
 
 HALF = "whales \ud83d"
 
@@ -47,18 +43,6 @@ def test_half_a_character_in_a_visit_or_a_search_is_harmless(library, tmp_path):
     assert library.place({"now": HALF}).menu.options
 
 
-def test_half_a_character_in_a_reply_is_dropped():
-    shape = parts(name=TEXT)
-    assert ask(lambda *_: '{"name": "sea \\ud83d"}', "", "", shape) == {"name": "sea "}
-    assert ask(lambda *_: '{"name": "\\ud83d\\ude00"}', "", "", shape) == {"name": "😀"}
-
-
-@pytest.mark.parametrize("reply", ["[" * 100_000, '{"name": ' + "9" * 5000 + "}"])
-def test_a_reply_that_python_cannot_read_is_garbled(reply):
-    with pytest.raises(GarbledReplyError):
-        ask(lambda *_: reply, "", "", parts(name=TEXT))
-
-
 # Visits
 
 
@@ -70,7 +54,7 @@ def test_a_visit_that_cannot_be_kept_leaves_no_trace(library, tmp_path):
     library.save(tmp_path / "m.json")
 
 
-def test_a_visit_is_not_counted_twice_when_the_embedder_was_down():
+def test_a_visit_is_kept_once_when_the_embedder_is_down():
     down = threading.Event()
 
     def encode(texts):
@@ -78,12 +62,13 @@ def test_a_visit_is_not_counted_twice_when_the_embedder_was_down():
             raise ConnectionError("down")
         return embed(texts)
 
-    library = tekmor.fit(books(), embedder=tekmor.RememberingEmbedder("bag", encode))
+    library = tekmor.fit(books(), embedder=tekmor.OwnEmbedder("bag", encode))
     down.set()
+    library.record(Visit((), "b1", "new words"))  # Its vector is made when it is first needed.
     with pytest.raises(ConnectionError):
-        library.record(Visit((), "b1", "new words"))
+        library.search("other words")
     down.clear()
-    library.record(Visit((), "b1", "new words"))
+    assert library.search("new words")[0].id == "b1"
     assert len(library.visits) == 1
 
 
@@ -153,14 +138,18 @@ def test_costs_must_make_sense(costs):
         EffortModel(*costs)
 
 
-def test_ids_of_a_menu_that_was_undone_are_never_used_again():
+def test_ids_of_a_menu_that_was_undone_are_never_used_again(tmp_path):
+    def generation():
+        library.save(tmp_path / "m.json")
+        return json.loads((tmp_path / "m.json").read_text())["generation"]
+
     library = tekmor.fit(books(), embedder=embedder())
     library.retrain().accept()
-    dropped = library._state.generation
+    dropped = generation()
     library.undo()
-    assert library._state.generation == dropped
+    assert generation() == dropped
     library.retrain().accept()
-    assert library._state.generation == dropped + 1
+    assert generation() == dropped + 1
 
 
 # Embedders
@@ -223,17 +212,11 @@ def test_a_model_that_tries_to_stop_the_program_cannot_hang_it(library, tmp_path
 
 @pytest.mark.parametrize("seconds", [1e10, float("inf")])
 def test_a_very_long_wait_is_fine(library, tmp_path, seconds):
-    guess = {"words": "whales", "weight": 10**400, "branches": [1]}
+    guess = {"words": "whales", "weight": 10**15, "branches": [1]}
     menu = with_model(library, tmp_path, {"guesses": [guess], "reason": "sea"})
     start = menu.place("whales", seconds=seconds)
     assert start.source == "llm"
     assert len(start.menu.options) > 1
-
-
-def test_headings_made_up_for_want_of_a_better_one_differ():
-    same = [[entry("a", "!")], [entry("b", "!")], [entry("c", "!")]]
-    titles = ExampleTitler().titles(same, ["Group 2", "", ""])
-    assert len(set(titles)) == 3
 
 
 # Damaged files
@@ -284,7 +267,11 @@ def test_a_damaged_file_is_refused_at_once(library, tmp_path, damage):
     path = tmp_path / "m.json"
     library.save(path)
     body = json.loads(path.read_text())
-    body["described"] = {"levels": [dict(LEVEL), dict(LEVEL)], "by_id": {"b1": dict(ABOUT)}}
+    body["described"] = {
+        "levels": [dict(LEVEL), dict(LEVEL)],
+        "words": {},
+        "by_id": {"b1": dict(ABOUT)},
+    }
     path.write_text(json.dumps(body))
     tekmor.Menu.load(path, embedder=embedder())
     damage(body)

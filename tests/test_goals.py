@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from tekmor.menu import rule_breaks
 from tekmor_bench.asker import NUMBER, TEXT, Asker, list_of
 from tekmor_bench.catalogs import DATA, LOADERS, SOURCES
 from tekmor_bench.contexts import CONTEXTS, KINDS, load_contexts
 from tekmor_bench.goals import GOALS, giveaways, group_names, load_goals, widespread_words
 from tekmor_bench.rows import read_rows
+from tekmor_bench.rules import rule_breaks
 from tekmor_bench.score_discovery import PAIRS, load_pairs
 from tekmor_bench.searches import SEARCHES, load_searches
 from tekmor_bench.write_contexts import works

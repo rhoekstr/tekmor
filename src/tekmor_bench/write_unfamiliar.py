@@ -14,7 +14,7 @@ import numpy as np
 
 from tekmor_bench.asker import TEXT, Asker, list_of
 from tekmor_bench.catalogs import SAMPLE_SEED, UNFAMILIAR
-from tekmor_bench.embedders import menu_embedder
+from tekmor_bench.embedders import closeness, menu_embedder
 from tekmor_bench.models import kept_claude
 from tekmor_bench.spend import project_guard
 
@@ -88,10 +88,10 @@ def distinct(measures: list[tuple[str, str]], size: int) -> list[tuple[str, str]
     shuffled = list(measures)
     random.Random(SAMPLE_SEED).shuffle(shuffled)
     texts = [f"{name}. {description}" for name, description in shuffled]
-    embedder = menu_embedder()
+    close = closeness(menu_embedder())
     kept: list[int] = []
     for i, text in enumerate(texts):
-        if not kept or np.max(embedder.closeness(text, [texts[k] for k in kept])) < TOO_CLOSE:
+        if not kept or np.max(close([text], [texts[k] for k in kept])) < TOO_CLOSE:
             kept.append(i)
     print(f"{len(shuffled)} written, {len(shuffled) - len(kept)} near-copies left out")
     return [shuffled[i] for i in kept[:size]]

@@ -3,18 +3,12 @@
 import json
 from dataclasses import fields
 
-import numpy as np
 import pytest
 
 import tekmor
 from tekmor import Tuning, Visit
-from tekmor.discover import Discoverer
-from tekmor.effort import EffortModel
-from tekmor.habits import Habits
 from tekmor.items import Entry
-from tekmor.menu import Category
-from tekmor.place import Placer
-from toys import books, embed, embedder, entry
+from toys import books, embedder
 
 
 @pytest.fixture
@@ -161,44 +155,3 @@ def test_a_start_screen_shows_more_things_or_more_headings(library):
 
     assert share_of_things(0) == 0
     assert share_of_things(0) <= share_of_things(0.5) <= share_of_things(1) == 1
-
-
-def test_suggestions_can_be_fewer_looser_or_off():
-    things = [entry("gini", "inequality index"), entry("poor", "poverty"), entry("bus", "bus")]
-    nearby = {"gini": ["poverty"], "poor": ["poverty"], "bus": ["traffic"]}
-
-    def found(**tuning):
-        return ids(
-            Discoverer(things, nearby, embed, tuning=Tuning(**tuning)).related("poverty", ())
-        )
-
-    assert found() == ["gini", "poor"]
-    assert found(related=-1) == ["gini", "poor", "bus"]
-    assert found(suggestions=1) == ["gini"]
-    assert found(suggestions=0) == []
-    assert found(copies=-1) == ["gini"]
-
-
-def test_how_many_people_it_takes_for_another_home(library):
-    top = library._state.top
-    here, there = [c for c in top.categories() if c is not top and not _headed(c)][:2]
-    thing = here.options[0].id
-    visits = [Visit((there.id, here.id), found=thing)] * 8
-
-    def moves(**tuning):
-        return Habits(visits, EffortModel(read_cost=0.01), Tuning(**tuning)).moves(top)
-
-    assert moves() == ()
-    assert [move.entry for move in moves(people=5)] == [thing]
-    assert moves(people=5, share=0.9) == ()
-
-
-def _headed(category):
-    return any(isinstance(option, Category) for option in category.options)
-
-
-def test_a_placer_without_settings_uses_the_defaults(library):
-    embed = embedder().vectors
-    top = library.top
-    usual, given = Placer(top, embed), Placer(top, embed, tuning=Tuning())
-    assert np.array_equal(usual.chances("whales"), given.chances("whales"))

@@ -59,6 +59,7 @@ enum Twig {
 }
 
 /// What comes out of a saved menu.
+#[derive(Clone, Debug)]
 pub struct Loaded {
     pub state: State,
     /// The names of the embedder and the language it was made with.

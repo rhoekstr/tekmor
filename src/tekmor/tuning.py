@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields
+import json
+import math
+from dataclasses import asdict, dataclass
 from typing import Any
 
-MOST = 1000.0
-"""No weight may be larger than this."""
+from tekmor import _core
 
 
 @dataclass(frozen=True)
@@ -77,33 +78,20 @@ class Tuning:
     """The model's guess at that share counts as much as this many visits."""
 
     def __post_init__(self) -> None:
-        for names, least, most in _RANGES:
-            for name in names:
-                value = getattr(self, name)
-                if isinstance(value, bool) or not isinstance(value, int | float):
-                    raise TypeError(f"{name} must be a number, not {type(value).__name__}.")
-                if not least <= value <= most:
-                    raise ValueError(f"{name} must be from {least:g} to {most:g}, not {value}.")
-        for name in _COUNTS:
-            if not isinstance(getattr(self, name), int):
-                raise TypeError(f"{name} must be a whole number.")
-        if self.shortest > self.longest:
-            raise ValueError("shortest cannot be more than longest.")
+        self._for_core()
+
+    def _for_core(self) -> _core.Tuning:
+        settings = asdict(self)
+        for name, value in settings.items():
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError(f"{name} must be a number, not {value}.")
+        return _core.Tuning(json.dumps(settings))
+
+    @classmethod
+    def _from_core(cls, tuning: _core.Tuning) -> Tuning:
+        return cls(**json.loads(tuning.settings(False)))
 
     def changed(self) -> dict[str, Any]:
         """Only what differs from the default."""
-        usual = {field.name: field.default for field in fields(self)}
-        return {name: value for name, value in asdict(self).items() if value != usual[name]}
-
-
-_COUNTS = ("remembered", "shortest", "longest", "suggestions", "people")
-_RANGES = (
-    (("meaning", "words", "visits", "likes", "caution"), 0, MOST),
-    (("fade", "doubt", "split", "things", "trust", "share", "way"), 0, 1),
-    (("alike",), 0, 0.99),
-    (("related", "copies"), -1, 1),
-    (("shortest", "longest", "people"), 1, 1_000_000),
-    (("suggestions",), 0, 1_000_000),
-    (("guess",), 1, 1_000_000),
-    (("remembered",), 1, 10_000_000),
-)
+        settings: dict[str, Any] = json.loads(self._for_core().settings(True))
+        return settings

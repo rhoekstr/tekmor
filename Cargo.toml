@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/tekmor"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "1.0.0"
@@ -14,3 +14,5 @@ homepage = "https://awrylabs.com/tekmor.html"
 [profile.release]
 lto = true
 codegen-units = 1
+# The tool that cuts out the symbols leaves a file that the newest macOS will not open.
+strip = "none"

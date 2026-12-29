@@ -13,7 +13,7 @@ const SMALLEST_MENU: usize = 5;
 
 /// What opening a menu, reading a line and going back cost a person.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct EffortModel {
     pub open_cost: f64,
     pub read_cost: f64,

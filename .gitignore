@@ -22,3 +22,7 @@ spend.sqlite
 
 # Sheets for reading goals by hand. They show held-out goals.
 review/
+
+# The compiled core, put next to the Python code by `maturin develop`
+src/tekmor/_core.*.so
+src/tekmor/_core.pyd

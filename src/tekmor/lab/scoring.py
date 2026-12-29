@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from statistics import fmean
-
-import numpy as np
-from numpy.typing import NDArray
+from statistics import fmean, quantiles
 
 from tekmor.errors import CatalogError
 from tekmor.lab.cases import Case
 from tekmor.lab.people import ModelFinder, find
-from tekmor.layout import Layout
 from tekmor.menu import Category
 from tekmor.models import LanguageModel
+from tekmor.screens import Layout
 from tekmor.view import Readable
 
 FIRST = "right thing first"
@@ -38,16 +36,16 @@ class Score:
     """How a menu did. ``print`` it, or put it ``against`` another menu's score."""
 
     cases: tuple[Case, ...]
-    values: Mapping[str, NDArray[np.float64]]
+    values: Mapping[str, tuple[float, ...]]
     """For each measure, a value for every case, and NaN for those it was not tried on."""
 
     def __getitem__(self, measure: str) -> float:
         """The average of one measure."""
-        return float(np.nanmean(self.values[measure]))
+        return fmean(_tried(self.values[measure]))
 
     def __str__(self) -> str:
         return "\n".join(
-            f"{name:32} {_said(name, self[name])}   {np.isfinite(tried).sum()} cases"
+            f"{name:32} {_said(name, self[name])}   {len(_tried(tried))} cases"
             for name, tried in self.values.items()
         )
 
@@ -60,18 +58,18 @@ class Score:
         """
         if self.cases != other.cases:
             raise ValueError("Only scores on the same cases can be compared.")
-        lines, random_cases = [], np.random.default_rng(SEED)
-        for name in self.values.keys() & other.values.keys():
-            change = self.values[name] - other.values[name]
-            change = change[np.isfinite(change)]
-            if not len(change):
+        lines, chance = [], random.Random(SEED)
+        for name, mine in self.values.items():
+            theirs = other.values.get(name, ())
+            change = _tried([a - b for a, b in zip(mine, theirs, strict=False)])
+            if not change:
                 continue
-            again = [random_cases.choice(change, len(change)).mean() for _ in range(2_000)]
-            low, high = np.quantile(again, [0.025, 0.975])
+            again = [fmean(chance.choices(change, k=len(change))) for _ in range(2_000)]
+            low, *_, high = quantiles(again, n=40)  # The middle 95% lies between these.
             unit = 1 if name in COUNTED else 100
-            said = f"{unit * change.mean():+.1f} [{unit * low:+.1f}, {unit * high:+.1f}]"
-            lines.append((list(self.values).index(name), f"{name:32} {said}"))
-        return "\n".join(line for _, line in sorted(lines))
+            said = f"{unit * fmean(change):+.1f} [{unit * low:+.1f}, {unit * high:+.1f}]"
+            lines.append(f"{name:32} {said}")
+        return "\n".join(lines)
 
 
 def score(
@@ -99,8 +97,8 @@ def score(
         tries = [_hits(menu, typed, layout, wanted[number]) for typed in cases[number].typed]
         return [fmean(one) for one in zip(*tries, strict=True)]
 
-    rows = np.array([hits(number) for number in range(len(cases))], dtype=np.float64)
-    values = dict(zip((FIRST, RESULTS, CLICK), rows.T, strict=True))
+    rows = [hits(number) for number in range(len(cases))]
+    values = dict(zip((FIRST, RESULTS, CLICK), zip(*rows, strict=True), strict=True))
     if llm is not None:
         finder, chance = ModelFinder(llm), random.Random(SEED)
         chosen = sorted(chance.sample(range(len(cases)), min(people, len(cases))))
@@ -110,10 +108,15 @@ def score(
             return _walks(menu, cases[number].need, words, layout, wanted[number], finder)
 
         with ThreadPoolExecutor(workers) as pool:
-            walked = np.full((len(cases), 4), np.nan)
-            walked[chosen] = list(pool.map(walk, chosen, typed))
-        values |= zip((SEARCHED, READ, BROWSED, BROWSING), walked.T, strict=True)
+            walked = dict(zip(chosen, pool.map(walk, chosen, typed), strict=True))
+        rows = [walked.get(number, [math.nan] * 4) for number in range(len(cases))]
+        values |= zip((SEARCHED, READ, BROWSED, BROWSING), zip(*rows, strict=True), strict=True)
     return Score(cases, values)
+
+
+def _tried(values: Sequence[float]) -> list[float]:
+    """The values of the cases this was tried on."""
+    return [value for value in values if math.isfinite(value)]
 
 
 def _entries(menu: Readable, case: Case) -> frozenset[str]:

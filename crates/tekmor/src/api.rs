@@ -14,7 +14,7 @@ use crate::error::{Error, Result};
 use crate::items::{Id, Item};
 use crate::memory::Memory;
 use crate::retrain::{retrained, Wishes};
-use crate::saved;
+use crate::saved::{self, Loaded};
 use crate::state::{State, Tools};
 use crate::tuning::Tuning;
 use crate::visits::Visit;
@@ -90,10 +90,9 @@ impl Menu {
         Self { tools, inside: Mutex::new(Inside { now, earlier: None, visits, memory }) }
     }
 
-    /// The menu as `save` wrote it. `from` is what to call the text when something is wrong with it, and
-    /// `tuning` takes the place of the settings it was saved with.
-    pub fn load(text: &str, from: &str, tools: Tools, tuning: Option<Tuning>) -> Result<Self> {
-        let mut loaded = saved::load(text, from)?;
+    /// Opens a menu that was read with `saved::load`. `tuning` takes the place of the settings it was
+    /// saved with.
+    pub fn open(mut loaded: Loaded, tools: Tools, tuning: Option<Tuning>) -> Result<Self> {
         let (name, spoken) = (&tools.embedder.name, &tools.language.name);
         // Going by words alone works for any menu, so that one can open where no model fits.
         if loaded.embedder != *name && tools.embedder.knows_meaning() {

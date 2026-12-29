@@ -8,7 +8,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Protocol
 
-from tekmor.effort import EffortModel
+from tekmor._core import EffortModel
 from tekmor.errors import UnusableReplyError
 from tekmor.items import Entry
 from tekmor.menu import Category, Option

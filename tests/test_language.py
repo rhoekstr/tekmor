@@ -5,7 +5,6 @@ import json
 import pytest
 
 import tekmor
-from tekmor.language import ENGLISH
 from toys import Counting, books, embedder, goods
 
 WELSH = tekmor.Language(
@@ -50,15 +49,7 @@ def test_the_models_are_told_about_the_language_and_its_limits():
     assert all("at most 3 words and 24 letters" in system for system in told)
 
 
-def test_english_adds_nothing_to_what_the_models_are_told():
-    assert ENGLISH.told("Do this.") == "Do this."
-
-
-def test_rules_and_labels_are_those_of_the_language():
-    assert WELSH.tidy("bara a chaws") == "bara & chaws"
-    assert WELSH.heading_problem("un dau tri") == ""
-    assert WELSH.heading_problem("bwyd arall") == "is vague"
-    assert ENGLISH.heading_problem("one two three")
+def test_labels_are_those_of_the_language():
     menu = tekmor.fit(goods(), embedder=embedder(), language=WELSH)
     assert menu.beside("i1")[0].title == "Tebyg"
     assert menu.place("thing").menu.options[-1].label == "Popeth"

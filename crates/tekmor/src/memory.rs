@@ -22,14 +22,19 @@ pub struct Memory {
     notes: Mutex<Notes>,
 }
 
+/// What was opened, and at which visit, counted from the first.
+type Opening = (Id, usize);
+
 #[derive(Default)]
 struct Notes {
+    /// Every visit so far, also those that say nothing.
+    visits: usize,
     /// What was typed and what was opened, for visits without a vector yet.
-    waiting: VecDeque<(String, Id)>,
+    waiting: VecDeque<(String, Opening)>,
     /// How many have left the line, with a vector or because too many came after them.
     gone: usize,
     typed: Matrix,
-    opened: Vec<Id>,
+    opened: Vec<Opening>,
     /// How many have a vector or had one.
     count: usize,
 }
@@ -42,12 +47,14 @@ impl Memory {
     }
 
     pub fn add(&self, visit: &Visit) {
+        let mut notes = self.notes.lock().unwrap();
+        notes.visits += 1;
         let (Some(typed), Some(found)) = (&visit.context, &visit.found) else { return };
         if is_blank(typed) {
             return;
         }
-        let mut notes = self.notes.lock().unwrap();
-        notes.waiting.push_back((typed.clone(), found.clone()));
+        let opening = (found.clone(), notes.visits);
+        notes.waiting.push_back((typed.clone(), opening));
         if notes.waiting.len() > self.keep {
             notes.waiting.pop_front();
             notes.gone += 1;
@@ -68,14 +75,14 @@ impl Memory {
         let mut notes = self.notes.lock().unwrap();
         // Another search may have done some of these while this one waited for the vectors.
         let done = notes.gone - from;
-        for (vector, (_, found)) in vectors.rows().zip(&waiting).skip(done) {
+        for (vector, (_, opening)) in vectors.rows().zip(&waiting).skip(done) {
             let row = notes.count % self.keep;
             if row < notes.opened.len() {
                 notes.typed.row_mut(row).copy_from_slice(vector);
-                notes.opened[row] = found.clone();
+                notes.opened[row] = opening.clone();
             } else {
                 notes.typed.push(vector);
-                notes.opened.push(found.clone());
+                notes.opened.push(opening.clone());
             }
             notes.count += 1;
             notes.gone += 1;
@@ -100,9 +107,10 @@ impl Memory {
             return total;
         }
         let (alike, room) = (tuning.alike as f32, (1.0 - tuning.alike) as f32);
-        for (close, opened) in notes.typed.times(typed).into_iter().zip(&notes.opened) {
+        for (close, (opened, visit)) in notes.typed.times(typed).into_iter().zip(&notes.opened) {
             let near = f64::from((close - alike) / room);
-            if let Some(&row) = row_of.get(opened).filter(|_| near > 0.0) {
+            let counts = near > 0.0 && visit + self.keep > notes.visits;
+            if let Some(&row) = row_of.get(opened).filter(|_| counts) {
                 total[row] += near * near;
             }
         }
@@ -143,6 +151,9 @@ mod tests {
         };
         assert_eq!(shares(memory.clone()), [0.0, 0.5, 0.5]);
         memory.add(&visits[0]);
-        assert_eq!(shares(memory), [0.5, 0.0, 0.5]);
+        assert_eq!(shares(memory.clone()), [0.5, 0.0, 0.5]);
+        // Someone who found nothing is a visit too, so that a menu that is loaded counts the same.
+        memory.add(&Visit::default());
+        assert_eq!(shares(memory), [1.0, 0.0, 0.0]);
     }
 }

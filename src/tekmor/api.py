@@ -4,33 +4,24 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Iterable, Mapping
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from tekmor import saved
-from tekmor.build import WORKERS, Builder
-from tekmor.catalog import check_items, check_variants, group
-from tekmor.changes import Changes, Filed
-from tekmor.draft import Draft
-from tekmor.effort import EffortModel
-from tekmor.embedders import Embedder, embedder_named, small_embedder
-from tekmor.engine import Engine
-from tekmor.errors import CatalogError, SavedMenuError, TekmorError
-from tekmor.health import Health, health
-from tekmor.items import Item
+from tekmor import _core, files
+from tekmor._core import EffortModel
+from tekmor.embedders import Embedder, core_of, embedder_named, small_embedder
+from tekmor.errors import SavedMenuError
+from tekmor.host import Host, Search
+from tekmor.items import Item, item_parts
 from tekmor.language import ENGLISH, Language
-from tekmor.layout import Search
-from tekmor.memory import Memory
 from tekmor.models import LanguageModel
-from tekmor.recommend import layers_of
-from tekmor.retrain import retrained
-from tekmor.saved import State
 from tekmor.tuning import Tuning
-from tekmor.vectors import checked
-from tekmor.view import Readable, View
-from tekmor.visible import CanSee
+from tekmor.upkeep import Draft, Filed, Health
+from tekmor.view import CanSee, Readable, View, layers_of
 from tekmor.visits import Visit
+
+WORKERS = 16
+"""Questions for a model at once, unless the app says otherwise."""
 
 
 class Menu(Readable):
@@ -39,46 +30,26 @@ class Menu(Readable):
     It can be read and changed from several threads. Readers never wait for a change.
     """
 
-    def __init__(
-        self,
-        state: State,
-        embedder: Embedder,
-        *,
-        llm: LanguageModel | None = None,
-        planner: LanguageModel | None = None,
-        search: Search | None = None,
-        visits: Iterable[Visit] = (),
-        language: Language = ENGLISH,
-    ):
-        self._embedder = embedder
-        self._llm = llm
-        self._planner = planner
-        self._search = search
-        self._language = language
-        self._visits = list(visits)
-        self._earlier: State | None = None
+    def __init__(self, core: _core.Menu, host: Host):
+        """Use ``fit`` or ``Menu.load`` to make one."""
+        self._core = core
+        self._host = host
         self._changing = threading.RLock()
         """Held while the menu changes, so that two changes at once are both kept."""
-        self._recording = threading.Lock()
-        self._memory = self._memory_for(state.tuning)
-        self._now = self._engine_for(state)
 
     @property
-    def _engine(self) -> Engine:
-        return self._now
-
-    @property
-    def _state(self) -> State:
-        """Kept in the engine, so that a reader in another thread never sees one without the other."""
-        return self._engine.state
+    def _engine(self) -> _core.Engine:
+        return self._core.now()
 
     @property
     def items(self) -> tuple[Item, ...]:
-        return self._state.items
+        rows = self._engine.items()
+        return tuple(Item(key, text, name, dict(f), lead) for key, text, name, f, lead in rows)
 
     @property
     def visits(self) -> tuple[Visit, ...]:
-        return tuple(self._visits)
+        """The latest recorded visits, as many as the menu remembers."""
+        return tuple(Visit(tuple(chosen), *rest) for chosen, *rest in self._core.visits())
 
     def seen_by(self, can_see: CanSee) -> View:
         """The menu as one person may see it, with everything in it that only reads: ``screen``,
@@ -96,10 +67,10 @@ class Menu(Readable):
 
     def add(self, items: Iterable[Item | Mapping[str, Any]]) -> list[Filed]:
         """File new items into the categories that suit them best. Categories never change."""
+        rows = item_parts(items)
         with self._changing:
-            after, filed = self._changes.add(items)
-            self._change(after)
-        return filed
+            filed = self._host.run(self._core.add(rows, WORKERS), workers=WORKERS)
+        return [Filed(key, path, "weak" if weak else "strong") for key, path, weak in filed]
 
     def update(self, items: Iterable[Item | Mapping[str, Any]]) -> tuple[str, ...]:
         """Take in new versions of items that are here already, and say which entries changed.
@@ -108,24 +79,29 @@ class Menu(Readable):
         whole catalog costs no more than passing the changes. Everything stays where it is in the
         menu. An entry that no longer suits its place is listed by ``health`` as weak.
         """
+        rows = item_parts(items)
         with self._changing:
-            after, changed = self._changes.update(items)
-            self._change(after)
+            changed: tuple[str, ...] = self._host.run(
+                self._core.update(rows, WORKERS), workers=WORKERS
+            )
         return changed
 
     def remove(self, item_ids: Iterable[str]) -> None:
         """Take items out. A category may be left short, and ``health`` will say so."""
+        if isinstance(item_ids, str):  # Every letter of it would pass for an ID.
+            raise TypeError("Pass the IDs to remove as a list, not as one text.")
+        gone = [str(key) for key in item_ids]
         with self._changing:
-            self._change(self._changes.remove(item_ids))
+            self._core.remove(gone)
 
     def health(self) -> Health:
-        engine = self._engine  # Read once, so that a change halfway cannot mix two menus.
-        return health(engine.state, engine.unclear, engine.moved)
+        counts, lists, retrain = self._host.run(self._engine.health())
+        return Health(*(*counts, *lists, retrain))
 
     @property
     def tuning(self) -> Tuning:
         """How this menu ranks things, opens and learns. Change it with ``tune``."""
-        return self._state.tuning
+        return Tuning._from_core(self._engine.tuning())
 
     def tune(self, tuning: Tuning) -> None:
         """Rank, open and learn by these settings from now on. They are saved with the menu.
@@ -133,10 +109,8 @@ class Menu(Readable):
         The menu itself stays as it is, and no model is asked. ``way`` and ``guess``, ``people`` and
         ``share`` have their effect at the next retrain.
         """
-        with self._changing, self._recording:
-            if tuning.remembered != self._memory.keep:
-                self._memory = self._memory_for(tuning)
-            self._now = self._engine_for(replace(self._state, tuning=tuning), self._engine)
+        with self._changing:
+            self._core.tune(tuning._for_core())
 
     def record(self, visit: Visit) -> None:
         """Remember one person's path.
@@ -146,9 +120,7 @@ class Menu(Readable):
         """
         if not isinstance(visit, Visit):
             raise TypeError(f"Only a Visit can be recorded, not {type(visit).__name__}.")
-        with self._recording:
-            self._memory.add(visit)
-            self._visits.append(visit)
+        self._core.record((list(visit.chosen), visit.found, visit.context))
 
     def retrain(
         self,
@@ -172,30 +144,17 @@ class Menu(Readable):
 
         ``workers`` is how many questions the model gets at once, as in ``fit``.
         """
-        if refresh_lookalikes and self._llm is None:
-            raise TekmorError("Refreshing lookalikes needs a language model.")
-        before = self._state
-        after = retrained(
-            before,
-            self._builder(workers),
-            self.visits,
-            refresh_lookalikes=refresh_lookalikes,
-            show_searches=show_searches,
-        )
-        return Draft(before, after, self._accept)
+        job = self._core.retrain(refresh_lookalikes, show_searches, _checked(workers))
+        return Draft(self._core, self._host.run(job, workers=workers))
 
     def undo(self) -> None:
         """Go back to the menu as it was before the last accepted retrain."""
         with self._changing:
-            if self._earlier is None:
-                raise TekmorError("There is no earlier version to go back to.")
-            # The count goes on, so that the IDs of the menu that is dropped are never given again.
-            now = self._state
-            earlier = replace(self._earlier, generation=now.generation, tuning=now.tuning)
-            self._now, self._earlier = self._engine_for(earlier), None
+            self._core.undo()
 
     def save(self, path: str | Path) -> None:
-        saved.save(Path(path), self._state, self._embedder.name, self._language.name, self.visits)
+        """Write the menu to one readable file, with everything in it but the models."""
+        files.write(Path(path), self._core.save().encode())
 
     @classmethod
     def load(
@@ -210,59 +169,21 @@ class Menu(Readable):
         tuning: Tuning | None = None,
     ) -> Menu:
         """Read a saved menu. ``tuning`` takes the place of the settings it was saved with."""
-        state, name, spoken, visits = saved.load(Path(path))
-        embedder = embedder or embedder_named(name)
-        if embedder.name != name:
-            raise SavedMenuError(f"This menu was made with {name}, not {embedder.name}.")
-        if language.name != spoken:
-            raise SavedMenuError(
-                f"This menu was made with the language {spoken}, not {language.name}. Pass that one."
-            )
-        return cls(
-            replace(state, tuning=tuning) if tuning else state,
-            embedder,
-            llm=llm,
-            planner=planner,
-            search=search,
-            visits=visits,
-            language=language,
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except ValueError as error:
+            raise SavedMenuError(f"{path} is not a saved menu: {error}") from error
+        saved = _core.Saved(text, str(path))
+        embedder = embedder or embedder_named(saved.embedder)
+        core = _core.Menu.open(
+            saved,
+            core_of(embedder),
+            language._for_core(),
+            llm is not None,
+            search is not None,
+            tuning._for_core() if tuning else None,
         )
-
-    @property
-    def _changes(self) -> Changes:
-        return Changes(self._engine, self._builder())
-
-    def _builder(self, workers: int = WORKERS) -> Builder:
-        return Builder(
-            self._embedder, self._llm, self._planner, workers, self._language, self.tuning
-        )
-
-    def _memory_for(self, tuning: Tuning) -> Memory:
-        return Memory(checked(self._embedder.vectors), self._visits, tuning.remembered)
-
-    def _change(self, state: State) -> None:
-        if state.items == self._state.items and state.top is self._state.top:
-            return
-        self._earlier = None
-        self._now = self._engine_for(state, self._engine)
-
-    def _engine_for(self, state: State, earlier: Engine | None = None) -> Engine:
-        return Engine(
-            state,
-            self._embedder,
-            self._llm,
-            self._search,
-            self._memory,
-            earlier,
-            self._language,
-        )
-
-    def _accept(self, before: State, after: State) -> None:
-        with self._changing:
-            if self._state is not before:
-                raise TekmorError("The menu has changed since this draft was made. Retrain again.")
-            self._change(after)
-            self._earlier = before
+        return cls(core, Host(embedder, llm, planner, search, language.words))
 
 
 def fit(
@@ -299,26 +220,27 @@ def fit(
 
     ``workers`` is how many questions ``llm`` and ``planner`` get at once, together.
     """
-    catalog = check_items(items)
-    if not catalog:
-        raise CatalogError("There are no items to make a menu from.")
-    check_variants(catalog)
+    rows = item_parts(items)
     embedder = embedder or small_embedder()
-    effort = effort or EffortModel()
-    builder = Builder(embedder, llm, planner, workers, language, tuning)
-    entries = group(catalog)
-    described = builder.describe(entries)
-    top = builder.menu(entries, described, effort, multiple_homes)
-    state = State(
-        catalog,
-        top,
-        described,
+    host = Host(embedder, llm, planner, search, language.words)
+    job = _core.Menu.fit(
+        rows,
+        core_of(embedder),
+        language._for_core(),
+        llm is not None,
+        search is not None,
         effort,
-        tuning=tuning or Tuning(),
-        multiple_homes=multiple_homes,
-        ways=builder.ways(top, catalog, described),
+        tuning._for_core() if tuning else None,
+        multiple_homes,
+        _checked(workers),
     )
-    return Menu(state, embedder, llm=llm, planner=planner, search=search, language=language)
+    return Menu(host.run(job, workers=workers), host)
+
+
+def _checked(workers: int) -> int:
+    if workers < 1:
+        raise ValueError("A model needs at least one worker to answer anything.")
+    return workers
 
 
 def context(**layers: str | None) -> dict[str, str]:

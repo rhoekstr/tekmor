@@ -3,13 +3,12 @@
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 
 import numpy as np
 import pytest
 
 import tekmor
-from tekmor.menu import rule_breaks
+from tekmor_bench.rules import rule_breaks
 
 KINDS = {
     "hammer": "tool for nails",
@@ -33,7 +32,7 @@ def encode(texts):
 
 
 def embedder(name="toy"):
-    return tekmor.RememberingEmbedder(name, encode)
+    return tekmor.OwnEmbedder(name, encode)
 
 
 def items(count=60):
@@ -105,12 +104,12 @@ def test_a_failed_add_changes_nothing(menu):
     before = menu.top
     with pytest.raises(tekmor.CatalogError, match="Already"):
         menu.add([{"id": "fresh", "text": "x"}, {"id": "i0", "text": "again"}])
-    assert menu.top is before
+    assert menu.top == before
     assert menu.add([]) == []
 
 
 def test_removing_keeps_the_categories_and_reports_thin_ones(menu):
-    category = next(c for c in menu.top.categories() if c is not menu.top)
+    category = menu.top.categories()[1]
     gone = [entry.id for entry in category.entries()][:-1]
     menu.remove(gone)
     assert category.id in menu.health().thin
@@ -139,9 +138,7 @@ def test_removing_keeps_the_categories_and_reports_thin_ones(menu):
 )
 def test_bad_items_are_named_before_any_work_is_done(bad):
     with pytest.raises(tekmor.CatalogError):
-        tekmor.fit(
-            bad, embedder=tekmor.RememberingEmbedder("never", lambda _: pytest.fail("asked"))
-        )
+        tekmor.fit(bad, embedder=tekmor.OwnEmbedder("never", lambda _: pytest.fail("asked")))
 
 
 @pytest.mark.parametrize("fields", [None, ["maker"], "maker"])
@@ -168,7 +165,7 @@ def test_retrain_changes_nothing_until_accepted_and_can_be_undone(menu):
     before = menu.top
     draft = menu.retrain()
     diff = draft.diff()
-    assert menu.top is before
+    assert menu.top == before
     assert diff.added or diff.moved
     draft.accept()
     assert menu.top == draft.top
@@ -241,7 +238,6 @@ def test_reading_from_many_threads_gives_one_answer(menu):
 
 def test_every_public_name_exists():
     assert all(hasattr(tekmor, name) for name in tekmor.__all__)
-    assert replace(tekmor.Item("a", "b"), name="c").shown_name == "c"
 
 
 def test_filing_after_many_changes_matches_a_menu_loaded_fresh(menu, tmp_path):
@@ -288,7 +284,7 @@ def test_unknown_items_are_named_and_a_menu_is_never_emptied(menu):
     before = menu.top
     with pytest.raises(tekmor.CatalogError, match="at least one"):
         menu.remove([item.id for item in menu.items])
-    assert menu.top is before
+    assert menu.top == before
 
 
 def test_an_update_moves_nothing_and_says_what_no_longer_fits(menu):

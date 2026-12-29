@@ -1,10 +1,14 @@
 """Tekmor builds menus people can find things in, and opens them at the right place."""
 
+from tekmor._core import EffortModel, __version__, english_words, plain_words
 from tekmor.api import Menu, context, fit
-from tekmor.changes import Filed
-from tekmor.draft import Diff, Draft
-from tekmor.effort import EffortModel
-from tekmor.embedders import Embedder, RememberingEmbedder, sentence_embedder, small_embedder
+from tekmor.embedders import (
+    Embedder,
+    OwnEmbedder,
+    sentence_embedder,
+    small_embedder,
+    words_embedder,
+)
 from tekmor.errors import (
     CatalogError,
     ContextFullError,
@@ -15,10 +19,9 @@ from tekmor.errors import (
     TekmorError,
     TooLongError,
 )
-from tekmor.health import Health
+from tekmor.host import Search
 from tekmor.items import Entry, Item
 from tekmor.language import Language
-from tekmor.layout import Layout, Opened, Screen, Search
 from tekmor.likes import Likes, Spot
 from tekmor.menu import Category
 from tekmor.models import (
@@ -27,13 +30,12 @@ from tekmor.models import (
     LanguageModel,
     ServerModel,
 )
-from tekmor.recommend import Start
+from tekmor.screens import Layout, Opened, Screen, Start
 from tekmor.tuning import Tuning
+from tekmor.upkeep import Diff, Draft, Filed, Health
 from tekmor.view import View
 from tekmor.visits import Visit
-from tekmor.wordsearch import english_words, plain_words
 
-__version__ = "1.0.0"
 __all__ = [
     "CachedModel",
     "CatalogError",
@@ -56,8 +58,8 @@ __all__ = [
     "Menu",
     "ModelError",
     "Opened",
+    "OwnEmbedder",
     "RefusalError",
-    "RememberingEmbedder",
     "SavedMenuError",
     "Screen",
     "Search",
@@ -69,10 +71,12 @@ __all__ = [
     "Tuning",
     "View",
     "Visit",
+    "__version__",
     "context",
     "english_words",
     "fit",
     "plain_words",
     "sentence_embedder",
     "small_embedder",
+    "words_embedder",
 ]

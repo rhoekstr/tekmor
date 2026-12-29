@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import http.client
 import json
-import sqlite3
 import threading
 import time
 import urllib.error
@@ -15,6 +13,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from tekmor.errors import ContextFullError, ModelError, RefusalError, TekmorError, TooLongError
+from tekmor.files import database
 from tekmor.words import whole
 
 Schema = dict[str, Any]
@@ -232,21 +231,6 @@ class CachedModel:
                 "INSERT OR REPLACE INTO replies VALUES (?, ?, ?, ?)", (key, self.name, *row)
             )
         return row
-
-
-def database(path: Path | str, table: str) -> sqlite3.Connection:
-    """A file with one table, made when it is not there. Several programs can use it at once."""
-    path = Path(path)
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=30)
-        # This fails at once when another program is doing the same, and once is enough for a file.
-        with contextlib.suppress(sqlite3.OperationalError):
-            db.execute("PRAGMA journal_mode=WAL")
-        db.execute(f"CREATE TABLE IF NOT EXISTS {table}")
-    except (OSError, sqlite3.Error) as error:
-        raise TekmorError(f"Nothing can be kept in {path}: {error}") from error
-    return db
 
 
 def _detail(error: urllib.error.HTTPError) -> str:

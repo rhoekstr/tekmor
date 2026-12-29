@@ -3,9 +3,7 @@
 import pytest
 
 import tekmor
-from tekmor.menu import Category
-from tekmor.signposts import Signposts
-from toys import WRITERS, Counting, books, embedder, entry
+from toys import WRITERS, Counting, books, embedder
 
 
 @pytest.fixture(scope="module")
@@ -44,16 +42,6 @@ def test_when_nothing_matches_the_main_branches_are_shown(library, text):
     screen = library.screen(text, tekmor.Layout(results=3, menus=4))
     assert screen.menus
     assert len({e.id for menu in screen.menus for e in menu.entries()}) > 30
-
-
-def test_headings_further_up_are_offered_only_when_asked():
-    thing, *others = map(entry, "tabcdef")
-    inner = Category("inner", "Inner", (thing, *others[:2]))
-    top = Category("top", "Top", (Category("outer", "Outer", (inner, *others[2:4])), *others[4:]))
-    signs = Signposts(top)
-    assert [c.id for c in signs.around({"t": 1.0}, 5, 1)] == ["inner"]
-    assert [c.id for c in signs.around({"t": 1.0}, 5, 2)] == ["inner", "outer"]
-    assert signs.around({"e": 1.0}, 5, 2) == ()
 
 
 @pytest.mark.parametrize("wrong", [{"results": -1}, {"fewest": -1}, {"menus": -1}, {"above": 0}])
@@ -101,16 +89,6 @@ def test_only_results_close_behind_the_first_go_past_three(library):
 
 def test_when_nothing_matches_there_are_no_more_results_than_needed(library):
     assert len(library.screen("xylophone").results) == 3
-
-
-def test_each_heading_is_chosen_for_what_the_ones_before_it_do_not_hold():
-    def heading(key, inside):
-        return Category(key, key, tuple(map(entry, inside)))
-
-    top = Category("top", "Top", (heading("1", "abc"), heading("2", "abd"), heading("3", "efg")))
-    signs = Signposts(top)
-    wanted = {"a": 3.0, "b": 3.0, "c": 1.0, "e": 2.0}
-    assert [c.id for c in signs.around(wanted, 2, 1)] == ["1", "3"]
 
 
 def test_without_another_search_that_part_is_empty(library):

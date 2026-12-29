@@ -2,29 +2,34 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import replace
-from typing import TYPE_CHECKING
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
-from tekmor.branches import homes
-from tekmor.engine import Engine
+from tekmor import _core
+from tekmor.host import Host, id_list
 from tekmor.items import Entry
-from tekmor.layout import Layout, Opened, Screen
-from tekmor.likes import Likes, Spot, liked_at
+from tekmor.likes import Likes, Spot, scored
 from tekmor.menu import Category
-from tekmor.recommend import Context, Start, layers_of
-from tekmor.visible import CanSee, VisibleEngine, checked_sight
+from tekmor.screens import Layout, Opened, Screen, Start
 from tekmor.words import typed
 
 if TYPE_CHECKING:
     from tekmor.api import Menu
 
+Context = str | Mapping[str, str | None] | None
+"""Plain text, or named layers with the most important first. Empty layers are left out."""
+
+CanSee = Iterable[str] | Callable[[str], bool]
+"""The IDs of the items someone may see, or a function that says so for one ID."""
+
 
 class Readable:
     """The questions, all answered from one engine. So what the engine does not hold cannot show."""
 
+    _host: Host
+
     @property
-    def _engine(self) -> Engine:
+    def _engine(self) -> _core.Engine:
         raise NotImplementedError
 
     @property
@@ -33,7 +38,8 @@ class Readable:
 
         Branches for the other ways people look, such as "Authors", come last.
         """
-        return self._engine.top
+        top: Category = self._host.run(self._engine.top())
+        return top
 
     def place(
         self, context: Context, *, seconds: float | None = 0, likes: Likes | None = None
@@ -41,17 +47,16 @@ class Readable:
         """Where to open the menu for this person: likely items first, then the best branches.
 
         No model is asked, so opening a menu costs nothing. An app that wants the model's guess as
-        well can give it ``seconds`` to answer. After that, closeness decides. ``likes`` works as in
-        ``screen``.
+        well can give it ``seconds`` to answer, or None for as long as it takes. After that,
+        closeness decides. ``likes`` works as in ``screen``.
         """
-        engine = self._engine
-        layers = layers_of(context)
-        liked = liked_at(likes, Spot(tuple(words for _, words in layers), (), engine.item_ids))
-        start = engine.recommender.place(context, seconds=seconds, likes=liked)
-        if not layers or not engine.placer.knows(layers[0][1]):
-            return start
-        shown = {option.id for option in start.menu.options}
-        return replace(start, related=engine.discoverer.related(layers[0][1], shown))
+        ask = seconds is None or seconds > 0  # An app may have used up its time already.
+        menu, paths, confidence, reason, guessed, related = self._liked(
+            self._engine, likes, lambda e, liked: e.place(layers_of(context), ask, liked), seconds
+        )
+        return Start(
+            menu, paths, confidence, reason, "llm" if guessed else "embeddings", tuple(related)
+        )
 
     def screen(
         self,
@@ -76,9 +81,13 @@ class Readable:
         that is given a ``Spot`` and returns those. It moves results and headings up, and with an
         empty context it decides alone.
         """
-        engine, texts = self._engine, tuple(words for _, words in layers_of(context))
-        liked = liked_at(likes, Spot(texts, (), engine.item_ids))
-        return engine.arranger.arrange(texts, layout or Layout(), also, liked)
+        shown = layout or Layout()
+        lines = (shown.results, shown.fewest, shown.more, shown.menus, shown.above, shown.close)
+        found = None if also is None else id_list(also)
+        results, more, menus, matched = self._liked(
+            self._engine, likes, lambda e, liked: e.screen(layers_of(context), lines, found, liked)
+        )
+        return Screen(tuple(results), tuple(more), tuple(menus), matched)
 
     def open(
         self,
@@ -94,29 +103,17 @@ class Readable:
         ``screen``, and a function is told which categories lead here. With neither, things stay in
         the order of the menu. Those past the limit are in ``rest``, and headings always all show.
         """
-        engine, texts = self._engine, tuple(words for _, words in layers_of(context))
         count = None if limit is None else _checked_limit(limit)
-        path = engine.trail(category_id)
-        category = path[-1] if path else engine.top
-        entries = [option for option in category.options if isinstance(option, Entry)]
-        headings = tuple(option for option in category.options if isinstance(option, Category))
-        if entries:
-            ids = tuple(key for entry in entries for key in entry.item_ids)
-            entries = list(
-                engine.placer.ordered(entries, texts, liked_at(likes, Spot(texts, path, ids)))
-            )
-        return Opened(
-            category,
-            tuple(entries[:count]),
-            headings,
-            () if count is None else tuple(entries[count:]),
+        category, items, headings, rest = self._liked(
+            self._engine,
+            likes,
+            lambda e, liked: e.open(category_id, layers_of(context), count, liked),
         )
+        return Opened(category, tuple(items), tuple(headings), tuple(rest))
 
     def beside(self, item_id: str, limit: int = 5) -> tuple[Category, ...]:
         """What to show next to one item: similar ones, and its fellows in every way people look."""
-        engine, limit = self._engine, _checked_limit(limit)
-        entry_id = engine.entry_id(item_id)
-        return engine.discoverer.beside(entry_id, engine.ways, limit) if limit else ()
+        return tuple(self._host.run(self._engine.beside(item_id, _checked_limit(limit))))
 
     def search(
         self, text: str | None, limit: int = 20, *, likes: Likes | None = None
@@ -125,17 +122,36 @@ class Readable:
 
         ``likes`` works as in ``screen``.
         """
-        engine, words, limit = self._engine, typed(text), _checked_limit(limit)
-        if not words.strip():
-            return ()
-        return engine.placer.search(
-            words, limit, liked_at(likes, Spot((words,), (), engine.item_ids))
+        words, limit = typed(text), _checked_limit(limit)
+        return tuple(
+            self._liked(self._engine, likes, lambda e, liked: e.search(words, limit, liked))
         )
 
     def path(self, item_id: str) -> tuple[str, ...]:
         """The titles above an item."""
-        engine = self._engine
-        return homes(engine.state.top)[engine.entry_id(item_id)][1]
+        return self._engine.path(item_id)
+
+    def _liked(
+        self,
+        engine: _core.Engine,
+        likes: Likes | None,
+        job: Callable[[_core.Engine, _core.Liked], _core.Job],
+        seconds: float | None = None,
+    ) -> Any:
+        """The answer to a question that a recommender may have a say in."""
+        if not callable(likes):
+            return self._host.run(
+                job(engine, (None if likes is None else scored(likes), False)), seconds=seconds
+            )
+        ask = likes
+
+        def at(
+            texts: Sequence[str], path: Sequence[str], items: Sequence[str]
+        ) -> list[tuple[str, float]]:
+            opened = self._host.run(engine.trail(path[-1])) if path else ()
+            return scored(ask(Spot(tuple(texts), tuple(opened), tuple(items))))
+
+        return self._host.run(job(engine, (None, True)), likes=at, seconds=seconds)
 
 
 class View(Readable):
@@ -147,20 +163,46 @@ class View(Readable):
 
     def __init__(self, menu: Menu, can_see: CanSee):
         self._menu = menu
-        self._sees = checked_sight(can_see)
+        self._host = menu._host
+        self._sees = _checked_sight(can_see)
         self._made = self._make()
 
     @property
-    def _engine(self) -> Engine:
+    def _engine(self) -> _core.Engine:
         whole, mine = self._made
-        if whole is not self._menu._engine:
+        if not whole.is_same(self._menu._engine):
             whole, mine = self._made = self._make()
         return mine
 
-    def _make(self) -> tuple[Engine, Engine]:
+    def _make(self) -> tuple[_core.Engine, _core.Engine]:
         """The engine of the whole menu, and what is left of it for this person."""
         whole = self._menu._engine
-        return whole, VisibleEngine.of(whole, self._sees)
+        return whole, whole.seen_by({key for key in whole.item_ids() if self._sees(key)})
+
+
+def layers_of(context: Context) -> list[tuple[str, str]]:
+    """The name and words of every layer that says something."""
+    layers = context if isinstance(context, Mapping) else {"context": context}
+    return [(name, words) for name, value in layers.items() if (words := typed(value)).strip()]
+
+
+def _checked_sight(can_see: CanSee) -> Callable[[str], bool]:
+    """One question for each item. Anything but a clear yes or no is an error, never a yes."""
+    if callable(can_see):
+        ask = can_see
+
+        def asked(item_id: str) -> bool:
+            answer = ask(item_id)
+            # An async function that nobody awaited gives an object, which would pass for a yes.
+            if not isinstance(answer, bool) and type(answer).__name__ not in ("bool", "bool_"):
+                raise TypeError(f"can_see must answer True or False, not {type(answer).__name__}.")
+            return bool(answer)
+
+        return asked
+    # Of a mapping only the keys would count, so {"a": False} would pass for a yes.
+    if isinstance(can_see, str | Mapping) or not isinstance(can_see, Iterable):
+        raise TypeError("can_see must be the IDs of items, or a function that takes one ID.")
+    return frozenset(can_see).__contains__
 
 
 def _checked_limit(limit: int) -> int:

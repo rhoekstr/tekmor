@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 import tekmor
-from tekmor.likes import strengths
 from toys import books, embedder
 
 
@@ -27,19 +26,6 @@ def shelf(menu):
 
 def ids(entries):
     return [entry.id for entry in entries]
-
-
-def test_only_the_order_of_the_scores_counts():
-    row = {"a": 0, "b": 1, "c": 2, "d": 3}
-    want = [0.75, 0.5, 0.25, 0]
-    for scores in (
-        {"a": 9, "b": 5, "c": 1},
-        {"a": 0.03, "b": 0.02, "c": -7},
-        {"a": 3, "b": 2, "c": 1, "d": -math.inf},
-        {"a": 3, "b": 2, "c": 1, "gone": 99},
-    ):
-        assert strengths(scores, row, 4).tolist() == want
-    assert strengths({"a": 1, "b": 1}, row, 4).tolist() == [0.5, 0.5, 0, 0]
 
 
 def test_what_someone_likes_moves_up_among_things_that_fit(menu):
@@ -79,7 +65,7 @@ def test_a_category_opens_with_the_best_few_and_keeps_the_rest(menu, shelf):
     opened = menu.open(shelf.id, limit=2, likes=order[::-1])
     assert ids(opened.items) == order[::-1][:2]
     assert sorted(ids([*opened.items, *opened.rest])) == sorted(order)
-    assert opened.category is shelf
+    assert opened.category == shelf
 
 
 def test_a_category_stays_as_it_is_when_nothing_is_known(menu, shelf):
@@ -110,7 +96,7 @@ def test_a_function_is_told_the_way_there_and_what_to_order(menu, shelf):
     menu.screen("bread", likes=ours)
     menu.search("bread", likes=ours)
     menu.place({"page": "bread", "who": "a baker"}, likes=ours)
-    assert spots[0].path[-1] is shelf
+    assert spots[0].path[-1] == shelf
     assert spots[0].texts == ("whales",)
     assert sorted(spots[0].items) == sorted(ids(opened.items))
     assert [spot.path for spot in spots[1:]] == [(), (), ()]
@@ -121,7 +107,7 @@ def test_a_function_is_told_the_way_there_and_what_to_order(menu, shelf):
 def test_scores_for_one_category_alone_decide_its_order(menu, shelf):
     """Many recommenders score only the things they are asked about."""
     opened = menu.open(shelf.id, likes=lambda spot: {spot.items[-1]: 0.001})
-    assert opened.items[0] is shelf.options[-1]
+    assert opened.items[0] == shelf.options[-1]
 
 
 @pytest.mark.parametrize("answer", [ValueError("down"), 7, "b1", [("b1", 0.5)], {"b1": math.nan}])

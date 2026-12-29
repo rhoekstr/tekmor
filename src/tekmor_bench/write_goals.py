@@ -11,7 +11,7 @@ import random
 from collections.abc import Sequence
 from typing import Any
 
-from tekmor.embedders import RememberingEmbedder
+from tekmor.embedders import Embedder
 from tekmor_bench.asker import NUMBER, NUMBERS, TEXT, Asker, list_of, named
 from tekmor_bench.catalogs import LOADERS, SAMPLE_SEED
 from tekmor_bench.embedders import both_embedders
@@ -78,7 +78,7 @@ Row = dict[str, Any]
 
 
 class GoalWriter:
-    def __init__(self, asker: Asker, notes: ItemNotes, embedders: Sequence[RememberingEmbedder]):
+    def __init__(self, asker: Asker, notes: ItemNotes, embedders: Sequence[Embedder]):
         self._asker = asker
         self._notes = notes
         self._embedders = embedders

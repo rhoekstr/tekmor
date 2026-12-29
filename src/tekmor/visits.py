@@ -11,7 +11,8 @@ from tekmor.words import whole
 class Visit:
     """One person's path: what they chose, in order, and the item they ended up opening, if any."""
 
-    chosen: tuple[str, ...]
+    chosen: tuple[str, ...] = ()
+    """The IDs of the categories they opened. Empty for someone who only searched."""
     found: str | None = None
     context: str | None = None
     """What they typed. Kept only when the app passes it, because it can describe a person."""

@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from functools import lru_cache
-from string import punctuation
 
-from tekmor.wordsearch import english_words
+from tekmor import _core
+from tekmor._core import english_words, plain_words
 
 Words = Callable[[str], Iterable[str]]
 """Splits a text into the words that count in a search, in the form in which they are compared."""
@@ -67,90 +65,24 @@ class Language:
     closest: str = "Closest in meaning to: {}"
 
     def __post_init__(self) -> None:
-        if min(self.heading_words, self.heading_letters, self.name_words, self.name_letters) < 1:
+        self._for_core()
+
+    def _for_core(self) -> _core.Language:
+        built_in: dict[Words, str] = {english_words: "english", plain_words: "plain"}
+        limits = (self.heading_words, self.heading_letters, self.name_words, self.name_letters)
+        if min(limits) < 0:
             raise ValueError("Headings and names need room for at least one word and one letter.")
-        for label in ("group", "closest"):
-            if getattr(self, label).count("{}") != 1:
-                raise ValueError(
-                    f"The label {label!r} needs one pair of braces for what goes in it."
-                )
-
-    def told(self, system: str) -> str:
-        """What a model is told, with the note and with limits that are not the usual ones."""
-        usual = ENGLISH
-        lines = [self.note] if self.note else []
-        if (self.heading_words, self.heading_letters) != (
-            usual.heading_words,
-            usual.heading_letters,
-        ):
-            lines.append(
-                f"Here a heading has at most {self.heading_words} words and {self.heading_letters} "
-                "letters, whatever is said above."
-            )
-        if (self.name_words, self.name_letters) != (usual.name_words, usual.name_letters):
-            lines.append(
-                f"Here a short name has at most {self.name_words} words and {self.name_letters} "
-                "letters, whatever is said above."
-            )
-        return "\n\n".join([system, *lines])
-
-    def counted(self, text: str) -> Counter[str]:
-        """How often each word is used. Kept for the next time, so never change what this returns."""
-        return _counted(self.words, text)
-
-    def fits_a_menu(self, name: str) -> bool:
-        """Whether an official name is short enough to stand in a menu as it is."""
-        return count_words(name) <= self.name_words and len(name) <= self.name_letters
-
-    def tidy(self, text: str) -> str:
-        """One space between words, "&" for "and", and no full stop."""
-        parts = ("&" if part.lower() in self.joining else part for part in text.split())
-        return " ".join(parts).strip(" .")
-
-    def heading_problem(self, text: str) -> str:
-        """Why a heading cannot be used, or nothing when it can."""
-        if problem := _problem(text, self.heading_words, self.heading_letters):
-            return problem
-        if "," in text or "/" in text:
-            return "is a list"
-        if any(word.strip(punctuation) in self.vague for word in text.lower().split()):
-            return "is vague"
-        return ""
-
-    def name_problem(self, text: str) -> str:
-        """Why a short name cannot be used, or nothing when it can."""
-        return _problem(text, self.name_words, self.name_letters)
-
-    def says_nothing(self, value: str) -> bool:
-        return value.casefold() in self.nothing or value.casefold() in self.vague
-
-
-def count_words(text: str) -> int:
-    """Words as they are read. A lone "&" does not count."""
-    return sum(part != "&" for part in text.split())
-
-
-def repeated(texts: Sequence[str]) -> set[str]:
-    """Texts used more than once, whatever their capitals."""
-    counts = Counter(text.casefold() for text in texts if text)
-    return {text for text, count in counts.items() if count > 1}
-
-
-def _problem(text: str, words: int, letters: int) -> str:
-    if not text:
-        return "is missing"
-    if not any(map(str.isalnum, text)):
-        return "has no words"
-    if count_words(text) > words:
-        return f"has more than {words} words"
-    if len(text) > letters:
-        return f"has more than {letters} letters"
-    return ""
-
-
-@lru_cache(maxsize=50_000)
-def _counted(words: Words, text: str) -> Counter[str]:
-    return Counter(words(text))
+        return _core.Language(
+            self.name,
+            built_in.get(self.words, "own"),
+            self.note,
+            limits,
+            set(self.joining),
+            set(self.vague),
+            set(self.nothing),
+            set(self.small),
+            (self.similar, self.other, self.group, self.everything, self.closest),
+        )
 
 
 ENGLISH = Language()

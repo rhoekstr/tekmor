@@ -59,7 +59,12 @@ def menu_paths(
 
 
 def saved_menu(
-    name: str, kind: str, embedder: tekmor.RememberingEmbedder, menus: str = MENUS
+    name: str,
+    kind: str,
+    embedder: tekmor.Embedder,
+    menus: str = MENUS,
+    *,
+    llm: tekmor.LanguageModel | None = None,
 ) -> tekmor.Menu:
     """A menu that was built before. Scoring never builds one by itself, because that costs money."""
     path = Path(menus.format(name=name, kind=kind))
@@ -69,7 +74,7 @@ def saved_menu(
             f"There is no menu at {path}. Build it with "
             f"`python -m tekmor_bench.ready {name}{where}`. That can spend money, up to the cap."
         )
-    return tekmor.Menu.load(path, embedder=embedder)
+    return tekmor.Menu.load(path, llm=llm, embedder=embedder)
 
 
 def main(arguments: Sequence[str] | None = None) -> None:

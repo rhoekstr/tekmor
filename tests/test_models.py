@@ -162,20 +162,6 @@ def test_the_same_question_asked_twice_at_once_is_paid_once(tmp_path):
     assert asked == ["hi"]
 
 
-def test_the_embedder_forgets_the_oldest_first():
-    asked = []
-
-    def encode(texts):
-        asked.extend(texts)
-        return np.ones((len(texts), 2), dtype=np.float32)
-
-    small = tekmor.RememberingEmbedder("toy", encode, remember=2)
-    assert small.vectors(["a", "b", "c", "a"]).shape == (4, 2)
-    small.vectors(["c"])
-    small.vectors(["a"])
-    assert asked == ["a", "b", "c", "a"]
-
-
 def test_vectors_kept_in_a_file_are_not_made_again(tmp_path):
     asked = []
 
@@ -184,12 +170,12 @@ def test_vectors_kept_in_a_file_are_not_made_again(tmp_path):
         return np.array([[len(text), 1.0] for text in texts], dtype=np.float32)
 
     file = tmp_path / "vectors.sqlite"
-    first = tekmor.RememberingEmbedder("toy", encode, file=file).vectors(["a", "bbb"])
-    again = tekmor.RememberingEmbedder("toy", encode, file=file).vectors(["bbb", "a", "cc"])
+    first = tekmor.OwnEmbedder("toy", encode, file=file).vectors(["a", "bbb"])
+    again = tekmor.OwnEmbedder("toy", encode, file=file).vectors(["bbb", "a", "cc"])
     assert asked == ["a", "bbb", "cc"]
-    assert np.array_equal(first, again[[1, 0]])
+    assert [list(row) for row in first] == [list(again[1]), list(again[0])]
     # Another model's vectors are its own.
-    tekmor.RememberingEmbedder("other", encode, file=file).vectors(["a"])
+    tekmor.OwnEmbedder("other", encode, file=file).vectors(["a"])
     assert asked[-1] == "a"
 
 
@@ -197,7 +183,7 @@ def test_a_failed_write_does_not_break_the_file_of_vectors(tmp_path):
     def encode(texts):
         return np.ones((len(texts), 2), dtype=np.float32)
 
-    kept = tekmor.RememberingEmbedder("toy", encode, file=tmp_path / "v.sqlite")
+    kept = tekmor.OwnEmbedder("toy", encode, file=tmp_path / "v.sqlite")
     db = sqlite3.connect(tmp_path / "v.sqlite", isolation_level=None)
     db.execute(
         "CREATE TRIGGER full BEFORE INSERT ON vectors BEGIN SELECT RAISE(ABORT, 'full'); END"

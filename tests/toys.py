@@ -27,7 +27,7 @@ def embed(texts):
 
 
 def embedder():
-    return tekmor.RememberingEmbedder("bag", embed)
+    return tekmor.OwnEmbedder("bag", embed)
 
 
 def books(count=60):

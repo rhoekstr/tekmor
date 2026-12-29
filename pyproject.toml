@@ -1,6 +1,6 @@
 [build-system]
-requires = ["hatchling>=1.27"]  # The first that understands the license fields below.
-build-backend = "hatchling.build"
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
 
 [project]
 name = "tekmor"
@@ -20,12 +20,13 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
     "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
     "Topic :: Software Development :: Libraries",
     "Topic :: Software Development :: User Interfaces",
     "Typing :: Typed",
 ]
-dependencies = ["numpy>=1.26"]
+dependencies = []
 
 [project.urls]
 Homepage = "https://awrylabs.com/tekmor.html"
@@ -36,23 +37,17 @@ Issues = "https://github.com/rhoekstr/tekmor/issues"
 awryLabs = "https://awrylabs.com/"
 
 [project.optional-dependencies]
-embed = ["model2vec>=0.6"]
 sentence = ["fastembed>=0.7"]
-bench = ["tekmor[embed,sentence,claude]"]
+bench = ["tekmor[sentence,claude]", "numpy>=1.26"]
 claude = ["anthropic>=1.0,<2"]
 dev = ["pytest>=8.0", "hypothesis>=6.100", "ruff>=0.5,<0.16", "mypy>=1.11,<2"]
 
-[tool.hatch.version]
-path = "src/tekmor/__init__.py"
-
-# Not the newest version of the metadata, which upload tools may not know yet. Nothing here needs it.
-[tool.hatch.build.targets.sdist]
-core-metadata-version = "2.4"
-include = ["/src/tekmor", "/README.md", "/CHANGELOG.md", "/LICENSE"]
-
-[tool.hatch.build.targets.wheel]
-core-metadata-version = "2.4"
-packages = ["src/tekmor"]  # tekmor_bench stays in the repository
+[tool.maturin]
+manifest-path = "crates/python/Cargo.toml"
+module-name = "tekmor._core"
+python-source = "src"
+python-packages = ["tekmor"]  # tekmor_bench stays in the repository
+include = [{ path = "LICENSE", format = "sdist" }]
 
 [tool.ruff]
 line-length = 100
@@ -71,7 +66,7 @@ mypy_path = "src"
 packages = ["tekmor", "tekmor_bench"]
 
 [[tool.mypy.overrides]]
-module = ["model2vec.*", "fastembed.*", "anthropic.*"]
+module = ["fastembed.*", "anthropic.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -17,8 +17,6 @@ import tekmor
 from tekmor.errors import ModelError
 from tekmor.lab.people import ModelFinder, Visit, find
 from tekmor.menu import ROOT, Category, Option
-from tekmor.reader import Reader, outline
-from tekmor.recommend import Recommender
 from tekmor_bench.asker import NUMBERS, named
 from tekmor_bench.catalogs import LOADERS
 from tekmor_bench.contexts import KINDS, Context, Want, load_contexts
@@ -30,7 +28,7 @@ from tekmor_bench.rows import RESULTS
 
 LINES = 20
 OURS = "tekmor"
-WAYS = ("search", "search, model", "plain model", "tekmor, alone", "screen", OURS)
+WAYS = ("search", "plain model", "tekmor, alone", "screen", OURS)
 
 Case = tuple[Context, Want, dict[str, Category]]
 """One thing a person may want, and the start screens for their context."""
@@ -81,21 +79,42 @@ class Starts:
     def __init__(self, menu: tekmor.Menu, model: Model):
         self._menu = menu
         self._plain = PlainPicker(model, menu.top)
-        self._placer = menu._engine.placer
-        self._engine = Recommender(menu.top, self._placer, Reader(model.complete, menu.top))
 
     def of(self, context: Context) -> dict[str, Category]:
         layers = dict(context.layers)
-        guessed = self._placer.closest(self._engine.chances(layers, seconds=None), LINES)
         screens = (
             Category("s", "S", self._menu.search(" ".join(layers.values()), LINES)),
-            Category("s", "S", guessed),
             self._plain.place(context),
             self._menu.place(layers).menu,
             Category("s", "S", self._menu.screen(layers).options),
-            self._engine.place(layers, seconds=None).menu,
+            self._menu.place(layers, seconds=None).menu,
         )
         return dict(zip(WAYS, screens, strict=True))
+
+
+def outline(top: Category, longest: int) -> tuple[list[Category], list[str]]:
+    """Numbered titles, as many whole levels as fit. The first level always does."""
+    depth = 1
+    while _count(top, depth) < _count(top, depth + 1) <= longest:
+        depth += 1
+    branches: list[Category] = []
+    lines: list[str] = []
+
+    def add(category: Category, level: int) -> None:
+        for option in category.options:
+            if isinstance(option, Category):
+                branches.append(option)
+                lines.append(f"{'  ' * (level - 1)}{len(branches)}. {option.title}")
+                if level < depth:
+                    add(option, level + 1)
+
+    add(top, 1)
+    return branches, lines
+
+
+def _count(category: Category, depth: int) -> int:
+    inside = [option for option in category.options if isinstance(option, Category)]
+    return len(inside) + (sum(_count(c, depth - 1) for c in inside) if depth > 1 else 0)
 
 
 def reach(menu: Category, want: Want) -> tuple[bool, bool]:
@@ -182,7 +201,7 @@ def main() -> None:
     embedder = menu_embedder()
     RESULTS.mkdir(exist_ok=True)
     for name in args.catalogs:
-        starts = Starts(saved_menu(name, REPEATS, embedder, args.menus), writer)
+        starts = Starts(saved_menu(name, REPEATS, embedder, args.menus, llm=writer), writer)
         contexts = [context for context in load_contexts(name) if context.split == split]
         with ThreadPoolExecutor(8) as pool:
             placed = list(pool.map(starts.of, contexts))

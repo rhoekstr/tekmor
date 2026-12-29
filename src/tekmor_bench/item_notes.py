@@ -6,8 +6,9 @@ import re
 
 import numpy as np
 
-from tekmor.embedders import RememberingEmbedder
+from tekmor.embedders import Embedder
 from tekmor_bench.catalogs import Catalog
+from tekmor_bench.embedders import closeness
 from tekmor_bench.goals import distinctive_words, giveaways, group_names, widespread_words
 
 # What an "allocation" table in the Census is. Its name alone misleads.
@@ -62,8 +63,10 @@ class ItemNotes:
     def is_fair(self, key: str, words: str) -> bool:
         return not giveaways(words, self.entries[key].name, self._widespread)
 
-    def near(self, text: str, count: int, embedder: RememberingEmbedder) -> list[str]:
+    def near(self, text: str, count: int, embedder: Embedder) -> list[str]:
         """The items closest to a text."""
-        order = np.argsort(-embedder.closeness(text, list(self.texts.values())), kind="stable")
+        order = np.argsort(
+            -closeness(embedder)([text], list(self.texts.values()))[0], kind="stable"
+        )
         keys = list(self.texts)
         return [keys[int(i)] for i in order[:count]]

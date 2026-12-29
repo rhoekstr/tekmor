@@ -10,13 +10,13 @@ import os
 import random
 import re
 import tarfile
-import urllib.request
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tekmor.errors import CatalogError, TekmorError
+from tekmor.errors import CatalogError
+from tekmor.files import download, kept
 from tekmor.items import Entry, Item, group_variants
 from tekmor.menu import Category, Option
 
@@ -95,24 +95,14 @@ def home() -> Path:
     """Where downloads are kept: ``TEKMOR_DATA`` when that is set, or a folder of Tekmor's own."""
     if chosen := os.environ.get("TEKMOR_DATA"):
         return Path(chosen).expanduser()
-    return Path(os.environ.get("XDG_CACHE_HOME") or "~/.cache").expanduser() / "tekmor" / "samples"
+    return kept() / "samples"
 
 
 def fetch(name: str, folder: Path | None = None) -> Path:
     """The local copy of a source file, downloaded the first time."""
     path = (folder or home()) / name
     if not path.exists():
-        address = SOURCES.get(name) or SEARCHES.format(name=path.stem)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with urllib.request.urlopen(address, timeout=120) as reply:
-                content = reply.read()
-        except OSError as error:
-            raise TekmorError(f"Could not download {address}: {error}") from error
-        # Under a name of its own until it is whole, so that nobody reads half a file.
-        partial = path.with_name(f"{path.name}.{os.getpid()}.partial")
-        partial.write_bytes(content)
-        partial.replace(path)
+        download(SOURCES.get(name) or SEARCHES.format(name=path.stem), path)
     return path
 
 

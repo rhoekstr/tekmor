@@ -5,8 +5,9 @@ import re
 
 import pytest
 
-from tekmor.menu import Category, rule_breaks
+from tekmor.menu import Category
 from tekmor_bench.plain_llm import PlainLLM
+from tekmor_bench.rules import rule_breaks
 from toys import embed, entry
 
 
