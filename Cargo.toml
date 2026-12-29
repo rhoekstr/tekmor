@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/tekmor"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+authors = ["Robert Hoekstra <rhoekstr@gmail.com>"]
+repository = "https://github.com/rhoekstr/tekmor"
+homepage = "https://awrylabs.com/tekmor.html"
+
+[profile.release]
+lto = true
+codegen-units = 1

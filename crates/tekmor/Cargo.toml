@@ -1,0 +1,17 @@
+[package]
+name = "tekmor"
+description = "Turns a catalog into browsable category menus, with semantic and keyword search built in"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+unicode-normalization = "0.1"
