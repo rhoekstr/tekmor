@@ -8,6 +8,8 @@ Scores are on tuning items unless a line says "held out". Effort counts lines re
 - **One home, repeats:** menus where each thing stands in one place, or also in others where people look.
 - **Our menus** are Tekmor's.
 
+The scores were made while Tekmor was written in Python. The core in Rust gives the same menus. From the same replies, the Books menus came out identical to the ones scored here. On the sample searches of all four catalogs, with no model, both versions score alike.
+
 ## Where it stands
 
 **A few results with three menus beside them are much better for discovery than a longer list of results,** on all four catalogs, and find a known item just as often.
