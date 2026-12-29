@@ -57,6 +57,7 @@ impl Description {
 pub struct Described {
     pub levels: Vec<Level>,
     /// What to know about words in the names that mislead, by the word in the form it is counted in.
+    #[serde(default)]
     pub words: IndexMap<String, String>,
     pub by_id: IndexMap<Id, Arc<Description>>,
 }
