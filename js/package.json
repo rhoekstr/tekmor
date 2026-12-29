@@ -1,0 +1,23 @@
+{
+  "name": "tekmor",
+  "version": "1.0.0",
+  "description": "Turns a catalog into browsable category menus, with semantic and keyword search built in",
+  "keywords": ["menu", "navigation", "categories", "taxonomy", "search", "semantic-search", "faceted-navigation", "wasm"],
+  "license": "Apache-2.0",
+  "author": "Robert Hoekstra <rhoekstr@gmail.com>",
+  "homepage": "https://awrylabs.com/tekmor.html",
+  "repository": { "type": "git", "url": "git+https://github.com/rhoekstr/tekmor.git", "directory": "js" },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./tekmor.wasm": "./tekmor.wasm",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "tekmor.wasm"],
+  "engines": { "node": ">=20.16" },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test"
+  }
+}

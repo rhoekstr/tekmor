@@ -16,3 +16,9 @@ lto = true
 codegen-units = 1
 # The tool that cuts out the symbols leaves a file that the newest macOS will not open.
 strip = "none"
+
+# For the JavaScript package, where a page has to download it.
+[profile.small]
+inherits = "release"
+opt-level = "s"
+strip = "symbols"

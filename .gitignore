@@ -26,3 +26,9 @@ review/
 # The compiled core, put next to the Python code by `maturin develop`
 src/tekmor/_core.*.so
 src/tekmor/_core.pyd
+
+# Made by js/build.js
+js/src/wasm.js
+js/tekmor.wasm
+js/LICENSE
+js/*.tgz

@@ -216,6 +216,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tekmor-js"
+version = "1.0.0"
+dependencies = [
+ "indexmap",
+ "serde",
+ "serde_json",
+ "tekmor",
+]
+
+[[package]]
 name = "tekmor-python"
 version = "1.0.0"
 dependencies = [
