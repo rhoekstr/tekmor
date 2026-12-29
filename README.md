@@ -2,7 +2,7 @@
 
 [Project page](https://awrylabs.com/tekmor.html) · [Guide](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md) · [How it works](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md) · by [awryLabs](https://awrylabs.com/)
 
-Tekmor is a Python library that turns a list of things into a menu people can find things in. It also decides which part of that menu to show: a few results and the best headings for what someone typed, or a start screen before they type.
+Tekmor is a library for Python and JavaScript that turns a list of things into a menu people can find things in. It also decides which part of that menu to show: a few results and the best headings for what someone typed, or a start screen before they type.
 
 Use it when you have some dozens to some thousands of things, such as products, books, reports or settings, and a search box alone leaves people guessing what else is there.
 
@@ -41,6 +41,7 @@ From our own benchmark, on groceries, Census tables, books and a whole store:
 - **The right thing is close.** About nine times in ten it is on the first screen or one click away.
 - **Menus take less reading.** Browsing finds about as much as in the menus the catalogs came with, for up to 40% less reading. Next to a menu that an LLM drafts, files and revises twice over, it takes up to a third less.
 - **Searching is quick and private.** It runs on your machine and never waits for a language model.
+- **It keeps up with a catalog that changes.** The core is written in Rust. Without a language model, it builds or retrains a menu of 4,687 things in about 0.15 seconds.
 - **The menu stays put.** It changes only when you ask for a retrain and accept the result.
 
 Every catalog is different, so [score your own](#try-it-and-score-it). [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) explains how ours works, and [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) has the numbers.
@@ -50,18 +51,17 @@ Every catalog is different, so [score your own](#try-it-and-score-it). [BENCHMAR
 With Python 3.11 or later:
 
 ```bash
-pip install 'tekmor[embed] @ git+https://github.com/rhoekstr/tekmor'
+pip install 'tekmor @ git+https://github.com/rhoekstr/tekmor'
 ```
 
-The words in brackets choose what comes with it:
+It has no dependencies, and comes with search by meaning. Until the first release is on PyPI, installing it builds the core, which needs [Rust](https://rustup.rs). Two extras add models:
 
-| Extras | What you get |
+| Extra | What you get |
 | --- | --- |
-| `[embed]` | A small embedding model that runs on your machine |
-| `[embed,claude]` | And Claude, for better headings and filing |
-| `[sentence,claude]` | A larger embedding model that searches a little better, 149 MB instead of 59. Also pass `embedder=tekmor.sentence_embedder()` to `fit` |
+| `tekmor[claude]` | Claude, for better headings and filing |
+| `tekmor[sentence]` | A larger embedding model that searches a little better. Also pass `embedder=tekmor.sentence_embedder()` to `fit` |
 
-Tekmor itself needs only NumPy. With your own embedder and language model, leave the brackets out.
+**For JavaScript,** in Node, browsers and React, see [its own page](https://github.com/rhoekstr/tekmor/blob/main/js/README.md). It has the same calls, gives the same menus, and opens menus that were built in Python.
 
 ## Quick start
 
@@ -144,6 +144,7 @@ With `llm=`, simulated people also search and browse. Every score can be put aga
 | Document | What is in it |
 | --- | --- |
 | [GUIDE](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md) | How to do each thing, with code |
+| [JavaScript](https://github.com/rhoekstr/tekmor/blob/main/js/README.md) | The package for Node, browsers and React |
 | [HOW_IT_WORKS](https://github.com/rhoekstr/tekmor/blob/main/docs/HOW_IT_WORKS.md) | The method, and every setting |
 | [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) | The scores, and what was tried and dropped |
 | [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) | How it is scored |
@@ -155,8 +156,11 @@ With `llm=`, simulated people also search and browse. Every score can be put aga
 
 ```bash
 git clone https://github.com/rhoekstr/tekmor && cd tekmor
-uv venv --python 3.13 && uv pip install -e '.[bench,dev]'
-.venv/bin/pytest                    # no model and no network needed
+uv venv --python 3.13 && uv pip install -e '.[bench,dev]'    # needs Rust, and again after a change in crates/
+.venv/bin/pytest                                             # no model and no network needed
+cargo test -p tekmor                                         # the core by itself
+rustup target add wasm32-unknown-unknown
+cd js && node build.js && node --test                        # the JavaScript package
 ```
 
 ## License

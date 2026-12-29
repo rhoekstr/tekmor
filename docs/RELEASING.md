@@ -1,10 +1,10 @@
 # Releasing
 
-`.github/workflows/release.yml` does the work. Every push to `main` is tested on Python 3.11 to 3.13 and built. A pushed tag also makes a GitHub release with the package attached. Publishing to PyPI is a separate step, started by hand.
+`.github/workflows/release.yml` does the work. Every push to `main` tests the core, the Python package on Linux, Mac and Windows, and the JavaScript package, and builds them all. A pushed tag also makes a GitHub release with the packages attached. Publishing to PyPI and npm are separate steps, started by hand.
 
 ## Once, before the first release
 
-PyPI has to know which workflow may publish. Sign in, open https://pypi.org/manage/account/publishing/, and add a pending publisher for GitHub:
+**PyPI** has to know which workflow may publish. Sign in, open https://pypi.org/manage/account/publishing/, and add a pending publisher for GitHub:
 
 | Field | Value |
 | --- | --- |
@@ -14,11 +14,16 @@ PyPI has to know which workflow may publish. Sign in, open https://pypi.org/mana
 | Workflow name | `release.yml` |
 | Environment name | `pypi` |
 
-Then change the install lines in `README.md` from the GitHub address to `pip install 'tekmor[embed]'`. Do it before the tag, because PyPI shows the README as it was at the tag.
+**npm** needs an account, and `npm login` on the machine that publishes.
+
+**The install lines.** Do this before the tag, because PyPI and npm show each README as it was then:
+
+- In `README.md`, change the GitHub address to `pip install tekmor`, and drop the sentence about Rust.
+- In `js/README.md`, change the part under "Install" to `npm install tekmor`.
 
 ## Each release
 
-1. Set `__version__` in `src/tekmor/__init__.py`.
+1. Set the version in `Cargo.toml`, which Python uses too, and in `js/package.json`. Run `cargo check`, so that `Cargo.lock` follows. A test fails when the two differ.
 2. In `CHANGELOG.md`, put the date in place of "unreleased". That part becomes the release notes.
 3. Commit, push `main`, and wait for its run to pass.
 4. Push a tag with the same number, and wait for the GitHub release:
@@ -33,4 +38,10 @@ git tag -a v1.0.0 -m "Tekmor 1.0.0" && git push origin v1.0.0
 gh workflow run release.yml --ref v1.0.0
 ```
 
-A version can never be uploaded to PyPI twice, not even after it is deleted. A mistake needs a new number.
+6. Publish the same file that is attached to the GitHub release to npm:
+
+```bash
+gh release download v1.0.0 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.0.0.tgz
+```
+
+A version can never be uploaded to PyPI or npm twice, not even after it is deleted. A mistake needs a new number.

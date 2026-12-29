@@ -6,6 +6,8 @@ The first full version.
 
 **What it does**
 
+- **Works in Python and JavaScript.** One core, written in Rust, with a package for each: Python on Mac, Windows and Linux, and JavaScript for Node, browsers and React. Both give the same menus, and read each other's saved files. Neither has any dependencies.
+- **Keeps up with a catalog that changes all the time.** Without a language model, a menu of 4,687 things is built or retrained in about 0.15 seconds.
 - **Builds menus.** `fit` turns a list of things into categories with headings of one or two words. Every item is in the menu, and no category has fewer than three. A thing can stand in several places, and other ways to look, such as by author or by use, get a branch of their own.
 - **Searches.** `screen` shows a few results with the best headings beside them, for what someone typed or for what an app knows about them. `search` gives a plain list. Both work by meaning and by words, on your machine, without asking a language model.
 - **Opens in the right place.** `place` makes a start screen for a person and a moment. `open` puts the best few of a category first, and `beside` finds what goes next to one item.

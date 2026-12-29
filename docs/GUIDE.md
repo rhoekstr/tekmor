@@ -1,6 +1,6 @@
 # Guide
 
-How to do each thing with Tekmor. [HOW_IT_WORKS](HOW_IT_WORKS.md) explains what happens inside and lists every setting.
+How to do each thing with Tekmor, in Python. JavaScript has the same calls, with names like `seenBy` for `seen_by`, and [its own page](../js/README.md) shows what differs. [HOW_IT_WORKS](HOW_IT_WORKS.md) explains what happens inside and lists every setting.
 
 - **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
 - **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages) · [Tune it](#tune-it)
@@ -243,22 +243,21 @@ menu = tekmor.fit(items, llm=llm, workers=2)
 
 ## Use another embedder
 
-The embedder turns text into vectors, for every search. There are two built in:
+The embedder turns text into vectors, for every search. There are three built in:
 
 | Embedder | Extra | Download |
 | --- | --- | --- |
-| `small_embedder()`, the default | `[embed]` | 30 MB, once |
+| `small_embedder()`, the default | None | 30 MB, once |
+| `words_embedder()` | None | Nothing. It goes by shared words alone, so it misses what is only close in meaning |
 | `sentence_embedder(file="vectors.sqlite")` | `[sentence]` | 90 MB, once. Searches a little better, and slower. Without a `file`, a large menu takes a minute to open |
 
-Any object with a `name` and `vectors(texts)` works too. It must return one unit vector for each text. `RememberingEmbedder` makes one from a function, scales the vectors, and remembers them. This toy only counts letters:
+Any object with a `name` and `vectors(texts)` works too. It must return one row of numbers for each text, as lists or as an array of NumPy or the like. `OwnEmbedder` makes one from a function, and keeps the vectors on disk when you pass a `file`. Tekmor scales them and remembers them while it runs. This toy only counts letters:
 
 ```python
-import numpy as np
+def encode(texts: list[str]) -> list[list[int]]:
+    return [[text.lower().count(letter) for letter in "abcdefghijklmnopqrstuvwxyz"] for text in texts]
 
-def encode(texts: list[str]) -> np.ndarray:
-    return np.array([[text.lower().count(letter) for letter in "abcdefghijklmnopqrstuvwxyz"] for text in texts])
-
-letters = tekmor.RememberingEmbedder("letters", encode)
+letters = tekmor.OwnEmbedder("letters", encode)
 toy = tekmor.fit(items, embedder=letters)
 ```
 
@@ -266,7 +265,7 @@ A menu remembers the name of its embedder, because vectors from two models canno
 
 ## Other languages
 
-Nothing in the engine needs English. Three things do by default, and you can replace each: the embedder, the language model, and a `Language` with the words, limits and labels. Both built-in embedders were trained on English, so bring your own. The one from the last section stands in for it here:
+Nothing in the engine needs English. Three things do by default, and you can replace each: the embedder, the language model, and a `Language` with the words, limits and labels. The built-in embedders that know meaning were trained on English, so bring your own. The one from the last section stands in for it here:
 
 ```python
 welsh = tekmor.Language(
@@ -330,7 +329,7 @@ menu.save("catalog.tekmor.json")
 menu = tekmor.Menu.load("catalog.tekmor.json")
 ```
 
-The file is readable JSON. It holds the items, the menu, the descriptions and the recorded visits, with the words people typed. It is written whole or not at all, so a crash cannot leave half a menu.
+The file is readable JSON, and Python and JavaScript read each other's. It holds the items, the menu, the descriptions and the recorded visits, with the words people typed. It is written whole or not at all, so a crash cannot leave half a menu.
 
 Models, your own search, your own embedder and a `Language` are not saved. Pass `llm=`, `planner=`, `search=`, `embedder=` and `language=` again. The built-in embedders come back by themselves.
 

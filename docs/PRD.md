@@ -161,11 +161,20 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 - **A check by another company's model** has not been done, and no model is chosen. 1.0.0 is released without it.
 - **Every reply is kept on disk,** so a rerun costs nothing and a stopped `fit` picks up where it was.
 - **A `fit` takes** about 200 calls for 300 groceries, 480 for 754 Census tables and 770 for 1,205 books. A retrain asks only the ones that build the menu, about 60% of that.
-- **Embeddings** come from a small static model that also has a Rust version, `potion-base-8M` **(default)** [4].
+- **Embeddings** come from a small static model that the core reads by itself, `potion-base-8M` **(default)** [4].
 
 **Apple's models are out for now.** Version 27.0.1 of macOS has no `pcc`, the larger one, and the small one was too slow to play the people. Look again after an update. Others report [2][3] that `pcc` answers only if `fm serve` was started from Terminal.app and gives an error 503 otherwise, that its window is 32,768 tokens, that `max_tokens` is ignored, and that a refusal can arrive as an error 500.
 
-## 9. Proof
+## 9. Languages
+
+The whole library is one core in Rust, for Python and JavaScript alike (Robert, December 29, 2026). A catalog that changes all the time needs quick retraining, and apps in other languages should get the same menus.
+
+- **The core never calls anything itself.** It asks the package around it for a model's reply, vectors, an app's own search or a recommender's scores. So each of these can be written in the app's own language.
+- **Same input, same menu,** in every language. A test compares them.
+- **People install it ready made,** without Rust: for Mac, Windows and Linux in Python, and as one package for Node and browsers in JavaScript.
+- **A browser downloads nothing extra by default.** Search by words works at once, and an app may add the 30 MB model for search by meaning.
+
+## 10. Proof
 
 `docs/BENCHMARK.md` has the method. **The benchmark is how the algorithm gets better, not a test of whether to build it** (Robert, December 24, 2026).
 
@@ -179,7 +188,7 @@ Any object with a `name` and `complete(system, user, schema)` works as an LLM, a
 - Work on tuning goals. Held-out goals are scored only for a numbered version, and each look is logged, so a gain is real and not fitted to our own test.
 - Report every version against the marks, including the ones that lose.
 
-## 10. What is left
+## 11. What is left
 
 Robert ended testing for this release on December 26, 2026. These stay open:
 
@@ -187,10 +196,9 @@ Robert ended testing for this release on December 26, 2026. These stay open:
 - **The first two tables in VERSIONS,** on discovery and on finding a known item, scored again with the code as it is now. The Store also has to be built again, and compared with a plain LLM's menu.
 - **People.** A browser page and about 30 testers, to check the simulated ones.
 - **Not built:** locks on categories, retraining one branch, titles for different audiences, the number of calls before a `fit`, and the add-a-department test.
-- **Rust.** The core moves there once the method has settled: tree, effort, search, placement and saved format. Python keeps the model adapters **(default)**.
-- **Release (default):** public repository, then PyPI as `tekmor`, then our own apps. The license is Apache 2.0, chosen by Robert to match Kindling and Gravel. `reference/` comes from another, private repository, so it is gitignored and never enters the history.
+- **Release (default):** public repository, then PyPI and npm as `tekmor`, then our own apps. The license is Apache 2.0, chosen by Robert to match Kindling and Gravel. `reference/` comes from another, private repository, so it is gitignored and never enters the history.
 
-## 11. Quality bar
+## 12. Quality bar
 
 | What | Target |
 | --- | --- |
@@ -205,7 +213,7 @@ Robert ended testing for this release on December 26, 2026. These stay open:
 
 Speed targets are **(default)**.
 
-## 12. Risks
+## 13. Risks
 
 | Risk | What we do |
 | --- | --- |
@@ -214,7 +222,7 @@ Speed targets are **(default)**.
 | The LLM has memorized the catalog | One test catalog is written from scratch, so no model has seen it. It has not been scored yet |
 | Titles drift from official meaning | Official names are never rewritten |
 
-## 13. Open questions for Robert
+## 14. Open questions for Robert
 
 1. Which paid API for the outside check? Not Anthropic, because Claude writes the test goals.
 2. Who could be the 30 testers, and can any be federal analysts for the Census catalog?
