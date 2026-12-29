@@ -32,6 +32,24 @@ Any other key is an error. Keep prices, stock and pictures in your own data, and
 
 Two fields have a job of their own. `hint` is shown after the name. `category` is where you keep the thing, and settles names that could mean two things.
 
+**From a CSV file,** pick the columns that people would look for things by, and keep the rest beside the menu:
+
+```python
+import csv
+
+with open("products.csv", newline="", encoding="utf-8") as file:
+    rows = {row["sku"]: row for row in csv.DictReader(file)}
+
+shop = tekmor.fit(
+    {"id": sku, "name": row["name"], "text": row["description"], "fields": {"department": row["department"]}}
+    for sku, row in rows.items()
+)
+for entry in shop.screen("hang a picture").results:
+    print(entry.label, rows[entry.id]["price"])
+```
+
+**Without a language model,** things are grouped by how close their descriptions are, and headings are made of words from their names, such as "Hammer & Drill". Some things land in a group you would not have picked. Search still goes by meaning and by words, and your own `fields` give branches with your own headings, such as the departments of a shop. When people will browse the main menu, add a [language model](#use-a-language-model).
+
 **Names.** Menu headings have one or two words. A `name` longer than four words or 36 letters gets a short name when there is a language model. `entry.label` is what to show, and `entry.name` stays the official one.
 
 **Short lists stay flat.** A menu of categories needs about 50 things or more. The largest catalog tested has 4,687.

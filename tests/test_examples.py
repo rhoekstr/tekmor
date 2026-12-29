@@ -27,6 +27,10 @@ def offline(monkeypatch, tmp_path):
     monkeypatch.setattr("tekmor.api.small_embedder", tekmor.words_embedder)
     monkeypatch.syspath_prepend(str(HERE / "examples"))
     monkeypatch.chdir(tmp_path)
+    products = (
+        "sku,name,description,department,price\na1,Spirit level,Is a picture straight?,Tools,15\n"
+    )
+    Path("products.csv").write_text(products, encoding="utf-8")  # the guide reads it
 
 
 def test_every_example_is_here():
