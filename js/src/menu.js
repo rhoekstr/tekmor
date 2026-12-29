@@ -150,7 +150,9 @@ export class Menu extends Readable {
     checkedCount(workers, "workers", 1);
     const job = ask("menu.retrain", this._number, refreshLookalikes, showSearches, workers);
     const number = await this._host.run(job);
-    return new Draft(OURS, number, () => this.#change(() => ask("draft.accept", number, this._number)));
+    return new Draft(OURS, number, (draft) =>
+      this.#change(() => ask("draft.accept", draft(), this._number)),
+    );
   }
 
   /** Go back to the menu as it was before the last accepted retrain. */
@@ -228,7 +230,7 @@ class Draft {
   }
 
   async accept() {
-    await this.#accept();
+    await this.#accept(() => this.#number); // Kept in use until then, so that it is not let go.
   }
 }
 

@@ -6,6 +6,16 @@ Tekmor turns a list of things into a menu people can find things in. It also dec
 
 It runs in Node 20.16 or later and in browsers, with React or anything else. The work is done by a compiled core that comes inside the package. It has no dependencies, and people's searches stay on their own machine.
 
+## Install
+
+It will be on npm with the first release. Until then, build it from a checkout, which needs [Rust](https://rustup.rs):
+
+```bash
+git clone https://github.com/rhoekstr/tekmor && cd tekmor/js
+rustup target add wasm32-unknown-unknown
+node build.js && npm pack        # then npm install the file it makes
+```
+
 ## Quick start
 
 ```js
@@ -148,7 +158,7 @@ A context is what someone typed, or an object with everything the app knows, the
 
 - The core is about 800 KB, compressed. It loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.
-- It is quick. On a laptop, a menu of 4,700 things is built in half a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.
+- It is quick. On a Mac, a menu of 4,700 things is built in half a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.
 
 ## License
 

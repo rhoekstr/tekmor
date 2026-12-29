@@ -98,6 +98,9 @@ test("a recommender hears where someone is, and puts things in order", async () 
     ids((await menu.open(heading.id, { likes: new Map([[spot.items.at(-1), 3]]) })).items),
     ids(opened.items),
   );
+  const [first, second] = spot.items;
+  const strong = { [first]: -Infinity, [second]: Infinity };
+  assert.equal((await menu.open(heading.id, { likes: strong })).items[0].id, second);
   await assert.rejects(menu.search("red", { likes: { i1: NaN } }), TypeError);
 });
 

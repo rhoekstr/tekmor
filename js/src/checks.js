@@ -87,8 +87,10 @@ export function scored(likes) {
       throw new TypeError(`The score of item ${shown(id)} must be a number.`);
     }
   }
-  // JSON has no word for infinity.
-  return rows.map(([id, score]) => [id, Math.min(Math.max(score, -Number.MAX_VALUE), Number.MAX_VALUE)]);
+  // JSON has no word for infinity. An item without a score is ruled out as well.
+  return rows
+    .filter(([, score]) => score !== -Infinity)
+    .map(([id, score]) => [id, Math.min(score, Number.MAX_VALUE)]);
 }
 
 export function checkedCount(count, name, least = 0) {

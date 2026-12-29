@@ -28,6 +28,7 @@ export class Host {
     const waiting = new Set();
     const failed = new Map();
     let over = false;
+    let broken;
     const answer = (kind, ticket, ...given) => over || ask(`job.${kind}`, job, ticket, ...given);
     try {
       for (;;) {
@@ -35,12 +36,14 @@ export class Host {
         if (!step.needs) return step.done;
         for (const [ticket, kind, ...need] of step.needs) {
           const work = this.#meet({ job, ticket, kind, need, likes, seconds, failed, answer, isOver: () => over });
-          waiting.add(work);
-          const done = () => waiting.delete(work);
-          work.then(done, done);
+          const done = work
+            .catch((error) => (broken ??= { error }))
+            .finally(() => waiting.delete(done));
+          waiting.add(done);
         }
         if (!waiting.size) throw new Error("A job needs nothing and is not done.");
         await Promise.race(waiting);
+        if (broken) throw broken.error;
       }
     } catch (error) {
       // The app's own error says more, such as what caused it.
