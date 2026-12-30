@@ -48,7 +48,7 @@ cd js && node build.js && node --test
 3. Search is part of Tekmor. The mark to beat is the same search alone, with the same descriptions: find more, without slowing down what it already finds.
 4. Discovery counts as much as finding. People should come across useful things they did not know to ask for.
 5. Score menus with and without things that stand in more than one place.
-6. If search or a plain LLM wins, say so in the first line.
+6. If search or a plain LLM wins, say so in the first line of your pull request.
 
 Building and scoring menus with a model costs money on your own account. If you can't run it, say so in the pull request.
 
