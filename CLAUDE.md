@@ -33,6 +33,10 @@ Read `docs/HOW_IT_WORKS.md` for the method and its settings, then `docs/PRD.md` 
 - Python and JavaScript must give the same menus. `tests/test_both_languages.py` and `js/test/both.test.js` check it.
 - A change to a prompt or a sample makes kept replies useless. Do it only on purpose.
 
+## After every push
+- Tell the "awrylabs" session, which keeps awrylabs.com, what changed for people: anything new they can do or see, a changed look or status, a change in what is saved or contacted, or a claim that is no longer true. If nothing did, say so in one line. Never edit that site from here.
+- That session also knows how people and AI models find and use our public repositories: search, GitHub descriptions and topics, and documentation a model can follow. Its standard is `AGENT-DOCS.md` in the `awrylabs.github.io` folder. Ask it before restructuring the README, and consider its advice.
+
 ## Reference code
 `reference/` is copied from another project's result intake and is a starting point, not a dependency. It imports as part of that package, so adapt it. Needed changes: name the 503 "start it from Terminal" error, treat a 500 refusal as a refusal, add embeddings and structured output, make the token budget a setting.
 
