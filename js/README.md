@@ -206,7 +206,7 @@ A context is what someone typed, or an object with everything the app knows, the
 - The core is about 800 KB, compressed. It loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site.
 - In Vue, keep a menu in a `shallowRef`, because a deep `ref` wraps it in a way that its methods cannot work with.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.
-- It is quick. On a Mac, a menu of 4,700 things is built in half a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.
+- It is quick. On a Mac, a menu of 4,700 things is built in under a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.
 
 ## License
 
