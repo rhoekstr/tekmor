@@ -205,6 +205,8 @@ rustup target add wasm32-unknown-unknown
 cd js && node build.js && node --test                        # the JavaScript package
 ```
 
+[CONTRIBUTING](https://github.com/rhoekstr/tekmor/blob/main/CONTRIBUTING.md) says what fits, how changes are scored, and what a good pull request has.
+
 ## License
 
 Apache 2.0. See [LICENSE](https://github.com/rhoekstr/tekmor/blob/main/LICENSE).

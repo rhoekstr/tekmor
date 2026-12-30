@@ -1,5 +1,9 @@
-# Private code from another project, kept locally only. Never commit it: history would outlive a later delete.
+# Local files
 reference/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
 
 # Downloaded catalogs and cached model replies
 data/

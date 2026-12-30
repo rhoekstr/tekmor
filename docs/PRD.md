@@ -12,7 +12,7 @@ Items marked **(default)** were chosen while writing this, not by Robert. Follow
 
 Tekmor takes a list of things with descriptions and builds a layered menu that people can find things in. Give it a sentence about who is looking and what they are doing, and it opens the menu at the best place for them.
 
-It is a general library, not a feature of one app. The first users are two apps of our own, one for performance measures and one for habits. It has to work as well for a grocery list.
+It is a general library, not a feature of one app.
 
 The name is Greek: a *tekmor* is a fixed sign or goal that you steer by.
 
@@ -50,7 +50,7 @@ The README lists every call, and [GUIDE](GUIDE.md) shows how to use them. These 
 
 **Items.** `id` and `text` are required. `name`, `fields` (type, owner, year) and `variant_of` are optional. A `category` field settles bare names that could be two things, and is ignored for clear ones. An official name is never rewritten. When it is longer than four words, the menu shows a short name written by the LLM, and the official one is kept beside it for the app to show on the item itself.
 
-**Variants (default).** Items that share a `variant_of` value appear as one entry with a picker inside it. Without this, near-copies fill whole menus. The Census publishes "Sex by Age" and then the same table again for each race group, and an app for measures will have the same one for many agencies and years.
+**Variants (default).** Items that share a `variant_of` value appear as one entry with a picker inside it. Without this, near-copies fill whole menus. The Census publishes "Sex by Age" and then the same table again for each race group, and a shop sells the same shirt in every size and color.
 
 ## 4. Building the menu
 
@@ -101,7 +101,7 @@ In a catalog of thousands, a person should see a few lines and not a list.
 
 **A search screen** has 3 to 5 results and 1 to 3 menus, because people do not scroll (Robert, December 25, 2026).
 
-**Before anyone types,** the same screen can be filled with a word or two about them, such as their agency or where they are in the app. What they type then replaces it (Robert, December 25, 2026).
+**Before anyone types,** the same screen can be filled with a word or two about them, such as what they cook or which part of the shop they are in. What they type then replaces it (Robert, December 25, 2026).
 
 **What someone likes comes first.** A recommender is about order: of search results, of the menus around them, and of the things in a category. An app plugs in its own. A long category can show its best few with the rest behind a line, and the recommender may be told which categories lead there (Robert, December 25, 2026). Headings inside a category keep their place **(default)**.
 
@@ -196,7 +196,7 @@ Robert ended testing for this release on December 26, 2026. These stay open:
 - **The first two tables in VERSIONS,** on discovery and on finding a known item, scored again with the code as it is now. The Store also has to be built again, and compared with a plain LLM's menu.
 - **People.** A browser page and about 30 testers, to check the simulated ones.
 - **Not built:** locks on categories, retraining one branch, titles for different audiences, the number of calls before a `fit`, and the add-a-department test.
-- **Release (default):** public repository, then PyPI and npm as `tekmor`, then our own apps. The license is Apache 2.0, chosen by Robert to match Kindling and Gravel. `reference/` comes from another, private repository, so it is gitignored and never enters the history.
+- **Release (default):** PyPI and npm, as `tekmor`. The license is Apache 2.0.
 
 ## 12. Quality bar
 
@@ -221,12 +221,6 @@ Speed targets are **(default)**.
 | The LLM grades its own work | Haiku builds and judges for now. A check found no sign that it favors its own menus |
 | The LLM has memorized the catalog | One test catalog is written from scratch, so no model has seen it. It has not been scored yet |
 | Titles drift from official meaning | Official names are never rewritten |
-
-## 14. Open questions for Robert
-
-1. Which paid API for the outside check? Not Anthropic, because Claude writes the test goals.
-2. Who could be the 30 testers, and can any be federal analysts for the Census catalog?
-3. In an app that many agencies share, who may accept a retrain: one administrator or each agency for its own branch?
 
 ## Sources
 
