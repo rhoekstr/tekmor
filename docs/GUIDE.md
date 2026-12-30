@@ -24,8 +24,8 @@ An item is a dictionary or a `tekmor.Item`:
 | --- | --- | --- |
 | `id` | Yes | Text, and different for every item |
 | `text` | Yes | What the thing is, in a sentence or more |
-| `name` | No | The official name. It is never changed. Without one, the text is shown |
-| `fields` | No | What people would look for things by, as text: `{"author": "Jane Austen"}`. Each may become [another way to look](#more-than-one-way-to-look) |
+| `name` | No | The official name. It is never changed. Without one, the start of the text is shown. A name of your own is better, and costs less with a language model |
+| `fields` | No | What people would look for things by, as text: `{"author": "Jane Austen"}`. Each may become [another way to look](#more-than-one-way-to-look). Write a value the same way each time, because "Acme" and "ACME" get a heading each |
 | `variant_of` | No | The ID of the main item, when this is a version of it. They share one entry in the menu, with the ID of the main item. `entry.item_ids` lists all of them, so go by that to find one. It may not point to another variant |
 
 Any other key is an error. Keep prices, stock and pictures in your own data, and look them up by `id`.

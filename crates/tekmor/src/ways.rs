@@ -15,7 +15,7 @@ use crate::desk::Desk;
 use crate::embed::Embedder;
 use crate::error::Result;
 use crate::items::{Entry, Id, Item};
-use crate::language::Language;
+use crate::language::{repeated, Language};
 use crate::menu::{Category, Choice, LARGEST_MENU, MIN_CATEGORY_SIZE};
 use crate::text::{folded, on_one_line, start, trimmed};
 use crate::vectors::largest;
@@ -27,6 +27,9 @@ pub const FIELD: &str = "field:";
 pub const LEVEL: &str = "level:";
 /// Comes before the name that a stretch of the alphabet starts from, in the ID of that stretch.
 const STRETCH: &str = "/from:";
+/// Letters of a name in the title of a stretch, and how many more it may take to tell two apart.
+const STRETCH_LETTERS: usize = 3;
+const MOST_STRETCH_LETTERS: usize = 40;
 /// Fields that already have a job of their own.
 const KEPT_ASIDE: [&str; 2] = ["hint", "category"];
 
@@ -245,8 +248,11 @@ impl Branch<'_> {
                 }
             }
         }
-        if self.plan.is_none() && branches.len() == 1 && loose.is_empty() {
-            return branches[0].options.clone();
+        // With so few lines, what is in them stands here itself.
+        if self.plan.is_none() && branches.len() + loose.len() < MIN_CATEGORY_SIZE {
+            let inside = branches.iter().flat_map(|branch| branch.options.iter().cloned());
+            let all = inside.chain(loose.into_values()).map(|option| (option.id().clone(), option));
+            return all.collect::<IndexMap<_, _>>().into_values().collect();
         }
         branches.into_iter().map(Choice::from).chain(loose.into_values()).collect()
     }
@@ -273,10 +279,10 @@ impl Branch<'_> {
             let name = folded(&line.0);
             stretches[starts.partition_point(|start| *start <= name).saturating_sub(1)].push(line);
         }
+        let titles = stretch_titles(&stretches);
         let mut shown = Vec::new();
-        for (first, stretch) in starts.iter().zip(stretches) {
-            if let (Some(from), Some(to)) = (stretch.first(), stretch.last()) {
-                let title = format!("{}–{}", trimmed(start(&from.0, 3)), trimmed(start(&to.0, 3)));
+        for ((first, stretch), title) in starts.iter().zip(stretches).zip(titles) {
+            if let Some(title) = title {
                 let own = format!("{start_of}{}", safe(first));
                 let options = self.alphabet(&own, stretch);
                 shown.push(Category { step: true, ..Category::new(own, title, options) }.into());
@@ -284,6 +290,23 @@ impl Branch<'_> {
         }
         shown
     }
+}
+
+/// What each stretch goes from and to, in as few letters as tell them apart. None for an empty one.
+fn stretch_titles(stretches: &[Vec<Line>]) -> Vec<Option<String>> {
+    let titled = |letters: usize| -> Vec<Option<String>> {
+        let ends = |stretch: &Vec<Line>| {
+            let (from, to) = (stretch.first()?, stretch.last()?);
+            Some(format!("{}–{}", trimmed(start(&from.0, letters)), trimmed(start(&to.0, letters))))
+        };
+        stretches.iter().map(ends).collect()
+    };
+    let apart =
+        |titles: &Vec<Option<String>>| repeated(titles.iter().flatten().map(String::as_str)).is_empty();
+    (STRETCH_LETTERS..=MOST_STRETCH_LETTERS)
+        .map(titled)
+        .find(apart)
+        .unwrap_or_else(|| titled(STRETCH_LETTERS))
 }
 
 /// The names at which stretches of the alphabet start, or none when one list will do.

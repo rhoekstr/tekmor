@@ -120,11 +120,10 @@ impl Category {
         };
         match rest.strip_suffix(ODD) {
             Some("") => true,
-            Some(place) => {
-                place.len() > 1
-                    && place.ends_with('.')
-                    && place.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-            }
+            Some(place) => place.strip_suffix('.').is_some_and(|place| {
+                let numbered = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+                place.split('.').all(|part| part == ODD || numbered(part))
+            }),
             None => false,
         }
     }

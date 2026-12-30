@@ -99,13 +99,13 @@ fn telling_words(siblings: &Groups, language: &Language) -> Vec<Vec<String>> {
 
 /// Words of four letters or more in lower case, once each.
 fn common_words(text: &str) -> HashSet<String> {
-    let in_word = |c: char| text::is_alphanumeric(c) || c == '_';
+    let in_word = |c: char| text::is_alphanumeric(c) || text::is_in_word(c) || c == '_';
     let mut found = HashSet::new();
     let mut before = ' ';
     for piece in text.split_inclusive(|c| !in_word(c)) {
         let word = piece.trim_end_matches(|c| !in_word(c));
-        let plain = word.chars().all(text::is_letter) && text::length(word) >= 4;
-        if plain && before != '.' && word.to_lowercase() == word && word.to_uppercase() != word {
+        let plain = word.chars().all(text::is_in_word) && text::length(word) >= 4;
+        if plain && before != '.' && word.to_lowercase() == word {
             found.insert(word.to_owned());
         }
         before = piece.chars().next_back().unwrap_or(' ');
@@ -116,7 +116,7 @@ fn common_words(text: &str) -> HashSet<String> {
 /// Runs of three letters or more, once each, without the words that say nothing.
 fn name_words(name: &str, language: &Language) -> HashSet<String> {
     let lower = name.to_lowercase();
-    let runs = lower.split(|c| !text::is_letter(c)).filter(|run| text::length(run) >= 3);
+    let runs = lower.split(|c| !text::is_in_word(c)).filter(|run| text::length(run) >= 3);
     runs.filter(|run| !language.small.contains(*run)).map(str::to_owned).collect()
 }
 

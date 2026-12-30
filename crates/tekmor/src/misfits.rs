@@ -13,7 +13,6 @@ use crate::asking::{
 };
 use crate::error::Result;
 use crate::items::{Entry, Id};
-use crate::text;
 
 const SYSTEM: &str = prompt!("misfits");
 /// Things under one heading that are checked together.
@@ -62,8 +61,5 @@ pub async fn misfits(
 }
 
 fn about(entry: &Entry) -> String {
-    if entry.text == entry.name {
-        return entry.full();
-    }
-    format!("{}: {}", entry.full(), text::start(&text::squeezed(&entry.text), LONGEST))
+    entry.full_summary(LONGEST)
 }

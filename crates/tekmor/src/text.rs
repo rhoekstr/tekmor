@@ -57,6 +57,12 @@ pub fn is_letter(c: char) -> bool {
     is_alphanumeric(c) && !c.is_numeric()
 }
 
+/// A letter, or a mark on one. Words in Hindi and Thai would break without those, and so do letters
+/// whose accent is a character of its own.
+pub fn is_in_word(c: char) -> bool {
+    is_letter(c) || is_combining_mark(c)
+}
+
 fn is_letter_in_a_sign(c: char) -> bool {
     matches!(u32::from(c), 0x24B6..=0x24E9 | 0x1F130..=0x1F149 | 0x1F150..=0x1F169 | 0x1F170..=0x1F189)
 }

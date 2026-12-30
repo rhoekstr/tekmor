@@ -27,6 +27,8 @@ const SLACK: f64 = 1.6;
 const PULL: f32 = 0.5;
 /// How often titles and places are reconsidered without a model.
 const ROUNDS: usize = 3;
+/// Levels below the top. A poor model could go on for so long that the menu cannot be read back.
+const DEEPEST: usize = 12;
 
 type Members = Vec<Vec<Arc<Entry>>>;
 
@@ -72,7 +74,7 @@ impl Fitter {
                 ways = MenuSizer::with(self.sizer.effort, 0.2, 1.0).ways(entries.len());
             }
             let flat = |entries: Vec<Arc<Entry>>| entries.into_iter().map(Choice::from).collect();
-            if ways < 2 {
+            if ways < 2 || above.len() >= DEEPEST {
                 return Ok(flat(entries));
             }
             let divided = self.divide(&entries, ways, &above).await?;

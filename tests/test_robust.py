@@ -2,6 +2,7 @@
 
 import json
 import threading
+import unicodedata
 from types import SimpleNamespace
 
 import numpy as np
@@ -11,6 +12,7 @@ import tekmor
 from tekmor import CatalogError, EffortModel, SavedMenuError, TekmorError, Visit
 from tekmor.errors import UnusableReplyError
 from tekmor.host import _kind
+from tekmor.menu import Category
 from tekmor.words import whole
 from toys import books, embed, embedder, goods
 
@@ -325,3 +327,101 @@ def test_a_file_that_python_cannot_read_is_no_menu(tmp_path, text):
     path.write_text(text, encoding="utf-8")
     with pytest.raises(SavedMenuError):
         tekmor.Menu.load(path, embedder=embedder())
+
+
+# Odd catalogs
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        ["कमरा", "किताब", "कुर्सी", "दरवाज़ा", "चादर", "बिस्तर"],
+        ["ตะเกียง", "เก้าอี้", "หนังสือ", "ประตู", "ผ้าห่ม", "รองเท้า"],
+        [unicodedata.normalize("NFD", w) for w in ("théière", "éclairage", "générateur", "mètre")],
+    ],
+)
+def test_words_with_marks_stay_whole_in_headings(words):
+    items = [{"id": f"x{n}", "text": f"{words[n % len(words)]} {n}"} for n in range(90)]
+    language = tekmor.Language("Own", words=tekmor.plain_words)
+    menu = tekmor.fit(items, embedder=tekmor.words_embedder(), language=language)
+    said = {part.lower() for heading in headings(menu.top) for part in heading.split(" & ")}
+    assert said
+    assert said <= {*words, "other"}
+
+
+def test_a_heading_in_a_branch_has_three_lines_too():
+    kinds = ["lamp", "sofa", "rope", "drum", "boot", "kite", "tent", "harp", "soup", "coat"]
+    others = ["Bosch", "Makita", "Stihl", "Ryobi"]
+    items = [
+        {
+            "id": f"{kind}{n}",
+            "text": f"{kind} {n}",
+            "fields": {"maker": "Acme" if kind in ("lamp", "sofa") else others[n % 4]},
+        }
+        for kind in kinds
+        for n in range(15)
+    ]
+    menu = tekmor.fit(items, embedder=tekmor.words_embedder())
+    assert "Acme" in {category.title for category in menu.top.categories()}
+    assert min(len(category.options) for category in menu.top.categories()) >= 3
+
+
+def test_stretches_of_the_alphabet_have_titles_of_their_own():
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    items = [
+        {"id": f"r{n}", "text": f"record {n}", "fields": {"band": f"The {letters[n % 26]}s"}}
+        for n in range(104)
+    ]
+    band = tekmor.fit(items, embedder=tekmor.words_embedder()).top.options[-1]
+    assert headings(band) == ["The A–The I", "The J–The Q", "The R–The Z"]
+
+
+def test_a_long_text_without_a_name_does_not_become_one():
+    long = "Oak table\n2. Forged line " + "with drawers " * 300
+    item = {"id": "a", "text": long, "fields": {"hint": "old\n3. more"}}
+    (entry,) = tekmor.fit([item], embedder=tekmor.words_embedder()).top.options
+    assert "\n" not in entry.label
+    assert len(entry.name) <= 201
+    assert entry.name.endswith("drawers…") or entry.name.endswith("with…")
+    assert entry.text.count("with drawers") == 300
+
+
+def test_a_model_that_files_nearly_all_in_one_place_gives_a_menu_that_opens(tmp_path):
+    names = [a + b for a in "bcdfghklmnprst" for b in ("ab", "el", "ig", "on", "um", "ark", "esh")]
+
+    class Lazy:
+        name = "lazy"
+
+        def complete(self, system, user, schema=None):
+            asked = schema["properties"]
+            if "levels" in asked:
+                return '{"levels": []}'
+            if "categories" in asked:
+                rows = [{"title": names[n].title(), "covers": "x"} for n in range(3)]
+                return json.dumps({"categories": rows})
+            if "filed" in asked:
+                count = len(user.split("Things:\n")[1].splitlines())
+                places = [
+                    {"thing": n, "category": {1: 2, 2: 3}.get(n, 1)} for n in range(1, count + 1)
+                ]
+                return json.dumps({"filed": places})
+            if "titles" in asked:
+                rows = [{"category": n + 1, "title": names[n].title()} for n in range(20)]
+                return json.dumps({"titles": rows})
+            raise tekmor.RefusalError("no")
+
+    items = [{"id": f"i{n}", "text": f"{names[n % 98]} {n}"} for n in range(1000)]
+    words = tekmor.words_embedder()
+    menu = tekmor.fit(items, embedder=words, llm=Lazy(), multiple_homes=False)
+    assert levels(menu.top) == 13
+    menu.save(tmp_path / "m.json")
+    assert tekmor.Menu.load(tmp_path / "m.json", embedder=words).top == menu.top
+
+
+def headings(category):
+    return [option.title for option in category.options if isinstance(option, Category)]
+
+
+def levels(category):
+    inside = (levels(option) for option in category.options if isinstance(option, Category))
+    return 1 + max(inside, default=0)

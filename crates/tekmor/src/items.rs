@@ -26,14 +26,6 @@ pub struct Item {
 }
 
 impl Item {
-    pub fn shown_name(&self) -> &str {
-        if self.name.is_empty() {
-            &self.text
-        } else {
-            &self.name
-        }
-    }
-
     /// The ID of the entry that shows this item.
     pub fn entry_id(&self) -> &Id {
         match &self.variant_of {
@@ -57,7 +49,29 @@ pub struct Entry {
     pub category: String,
 }
 
+/// Letters of a text that stand in for a name that was not given.
+const NAME_FROM_TEXT: usize = 200;
+/// What such a name ends with when there is more.
+const MORE: char = '…';
+
+/// The start of a text, up to the end of a word.
+fn name_from(text: &str) -> String {
+    let begun = text::start(text, NAME_FROM_TEXT);
+    if begun.len() == text.len() {
+        return begun.to_owned();
+    }
+    // Some languages have no spaces, and there it ends at a letter.
+    let whole = begun.rfind(text::is_space).map_or(begun, |end| text::trimmed(&begun[..end]));
+    format!("{}{MORE}", if whole.is_empty() { begun } else { whole })
+}
+
 impl Entry {
+    /// Whether the name only repeats the text, or the start of it, because no name was given.
+    fn is_named_by_text(&self) -> bool {
+        let start = self.name.strip_suffix(MORE);
+        self.text == self.name || start.is_some_and(|start| self.text.starts_with(start))
+    }
+
     /// What a menu shows.
     pub fn label(&self) -> String {
         with_hint(if self.short.is_empty() { &self.name } else { &self.short }, &self.hint)
@@ -79,8 +93,8 @@ impl Entry {
 
     /// What is turned into a vector to compare it with others.
     pub fn embedded(&self) -> String {
-        if self.text == self.name {
-            self.name.clone()
+        if self.is_named_by_text() {
+            self.text.clone()
         } else {
             self.name_and_text()
         }
@@ -93,11 +107,20 @@ impl Entry {
 
     /// The name and the start of the text. The name alone when the text adds nothing.
     pub fn summary(&self, longest: usize) -> String {
-        if self.text == self.name {
-            return self.name.clone();
-        }
-        format!("{}: {}", self.name, text::start(&text::squeezed(&self.text), longest))
+        summed_up(&self.name, self, longest)
     }
+
+    /// The same, with the hint after the name.
+    pub fn full_summary(&self, longest: usize) -> String {
+        summed_up(&self.full(), self, longest)
+    }
+}
+
+fn summed_up(name: &str, entry: &Entry, longest: usize) -> String {
+    if entry.is_named_by_text() {
+        return name.to_owned();
+    }
+    format!("{name}: {}", text::start(&text::squeezed(&entry.text), longest))
 }
 
 fn with_hint(name: &str, hint: &str) -> String {
@@ -124,12 +147,19 @@ pub fn group<'a>(items: impl IntoIterator<Item = &'a Item>) -> Result<Vec<Entry>
     let entry = |(key, members): (&Id, Vec<&Item>)| {
         let lead = members.iter().find(|item| item.id == *key).unwrap_or(&members[0]);
         let field = |name: &str| lead.fields.get(name).cloned().unwrap_or_default();
+        // On one line, because a model gets names and hints in numbered lists, one to a line.
+        let (name, text) = if lead.name.is_empty() {
+            let text = text::on_one_line(&lead.text);
+            (name_from(&text), text)
+        } else {
+            (lead.name.clone(), lead.text.clone())
+        };
         Entry {
             id: key.clone(),
-            name: lead.shown_name().to_owned(),
-            text: lead.text.clone(),
+            name,
+            text,
             item_ids: members.iter().map(|item| item.id.clone()).collect(),
-            hint: field("hint"),
+            hint: text::on_one_line(&field("hint")),
             short: String::new(),
             category: field("category"),
         }

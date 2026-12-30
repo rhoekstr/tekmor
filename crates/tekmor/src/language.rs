@@ -198,7 +198,8 @@ impl Language {
         }
         let lower = text.to_lowercase();
         let vague = text::words(&lower).any(|word| self.vague.contains(text::unpunctuated(word)));
-        vague.then(|| "is vague".into())
+        // The label for what fits nowhere is one too, in any language.
+        (vague || folded(text) == folded(&self.other)).then(|| "is vague".into())
     }
 
     /// Why a short name cannot be used, or nothing when it can.
@@ -261,6 +262,8 @@ mod tests {
         ] {
             assert_eq!(english.heading_problem(text).as_deref(), Some(problem));
         }
+        let dutch = Language { other: "Overig".into(), ..Language::default() };
+        assert_eq!(dutch.heading_problem("overig").as_deref(), Some("is vague"));
     }
 
     #[test]
