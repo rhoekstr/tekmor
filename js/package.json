@@ -9,15 +9,18 @@
   "repository": { "type": "git", "url": "git+https://github.com/rhoekstr/tekmor.git", "directory": "js" },
   "type": "module",
   "sideEffects": false,
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
   "exports": {
     ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
     "./tekmor.wasm": "./tekmor.wasm",
     "./package.json": "./package.json"
   },
-  "files": ["src", "tekmor.wasm"],
+  "files": ["src", "tekmor.wasm", "THIRD-PARTY-NOTICES"],
   "engines": { "node": ">=20.16" },
   "scripts": {
     "build": "node build.js",
+    "prepack": "node build.js",
     "test": "node --test"
   }
 }

@@ -1,6 +1,6 @@
 # Tekmor: product requirements
 
-**Status:** 1.0.0 is the first full version. Building menus, opening them and learning from visits all work. Section 10 says what is left.
+**Status:** 1.0.0 is the first full version. Building menus, opening them and learning from visits all work. Section 11 says what is left.
 **Owner:** Robert Hoekstra, awryLabs
 **Read next:** [HOW_IT_WORKS](HOW_IT_WORKS.md) for the method and its settings, [BENCHMARK](BENCHMARK.md) for how it is scored, [VERSIONS](VERSIONS.md) for the scores.
 
@@ -16,7 +16,7 @@ It is a general library, not a feature of one app. The first users are two apps 
 
 The name is Greek: a *tekmor* is a fixed sign or goal that you steer by.
 
-**The claim to prove:** search results with a Tekmor menu beneath them find what search alone misses, without slowing down what search already finds. Search is part of Tekmor, not its rival (Robert, December 24, 2026). The menu must also beat the same LLM simply asked to organize the list. Section 9 says how far both are met.
+**The claim to prove:** search results with a Tekmor menu beneath them find what search alone misses, without slowing down what search already finds. Search is part of Tekmor, not its rival (Robert, December 24, 2026). The menu must also beat the same LLM simply asked to organize the list. Section 10 says how far both are met.
 
 **What matters most, in order**
 1. People find things faster, measured against a plain LLM and not assumed.

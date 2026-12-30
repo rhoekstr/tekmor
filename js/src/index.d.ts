@@ -101,7 +101,12 @@ export interface Layout {
 }
 
 /** What someone typed, or everything the app knows by name, the most important first. */
-export type Context = string | null | undefined | Record<string, string | null | undefined>;
+export type Context =
+  | string
+  | null
+  | undefined
+  | Record<string, string | null | undefined>
+  | ReadonlyMap<string, string | null | undefined>;
 
 /** A score for each item ID, on any scale, or only the IDs, best first. Items may be left out. */
 export type Scored = Record<string, number> | ReadonlyMap<string, number> | Iterable<string>;
@@ -143,6 +148,10 @@ export interface Embedder {
   readonly name: string;
   /** One vector for each text, all equally long. Tekmor remembers them. */
   vectors(texts: string[]): Rows | Promise<Rows>;
+}
+/** An embedder that comes with Tekmor. The work is done in its core. */
+export interface BuiltInEmbedder {
+  readonly name: string;
 }
 export type Rows = ArrayLike<ArrayLike<number>>;
 
@@ -212,8 +221,8 @@ export interface Tuning {
 
 /** What an app brings along for its menu. */
 export interface Brought {
-  /** Usually `wordsEmbedder()`, or for a saved menu the one it was made with. */
-  embedder?: Embedder;
+  /** Usually `wordsEmbedder()`. A saved menu needs the one it was made with. */
+  embedder?: Embedder | BuiltInEmbedder;
   /** Writes the headings and descriptions, and can read a context for `place`. */
   llm?: LanguageModel;
   /** A stronger model for the few questions that decide the shape of the menu. */
@@ -304,7 +313,7 @@ export interface Readable {
   search(text: string, options?: { limit?: number; likes?: Likes }): Promise<Entry[]>;
   /** The titles above an item. */
   path(itemId: string): string[];
-  /** Frees its memory now. Without this, that happens some time after the last use. */
+  /** Frees its memory now, or with the last of its views. Without this, that happens some time later. */
   close(): void;
 }
 
@@ -317,9 +326,9 @@ export interface Menu extends Readable {
   /** The menu as one person may see it: the IDs of what they may see, or a question for each ID. */
   seenBy(canSee: Iterable<string> | ((itemId: string) => boolean)): Readable;
   /** File new items into the categories that suit them best. Categories never change. */
-  add(items: Iterable<Item>): Promise<Filed[]>;
+  add(items: Iterable<Item>, options?: { workers?: number }): Promise<Filed[]>;
   /** Take in new versions of items that are here already, and say which of them changed. */
-  update(items: Iterable<Item>): Promise<string[]>;
+  update(items: Iterable<Item>, options?: { workers?: number }): Promise<string[]>;
   /** Take items out. A category may be left short, and `health` will say so. */
   remove(itemIds: Iterable<string>): Promise<void>;
   /** Rank, open and learn by these settings from now on. Those left out stay as they are. */
@@ -354,19 +363,20 @@ export function fit(items: Iterable<Item>, options?: FitOptions): Promise<Menu>;
 export function load(saved: string, options?: LoadOptions): Promise<Menu>;
 /**
  * Loads the core. Everything that needs it does so by itself, so call this only to load it early, or
- * with `wasm` to load `tekmor/tekmor.wasm` from a place of your own.
+ * with `wasm` to load `tekmor/tekmor.wasm` from a place of your own. That may also be its bytes or a
+ * compiled `WebAssembly.Module`. Only the first call counts.
  */
 export function ready(options?: {
-  wasm?: string | URL | Response | BufferSource | WebAssembly.Module | Promise<Response>;
+  wasm?: string | URL | object;
 }): Promise<void>;
 
 /** Goes by shared words alone. Needs no model, and nothing is downloaded. */
-export function wordsEmbedder(): Embedder;
+export function wordsEmbedder(): BuiltInEmbedder;
 /**
  * Small and fast, and knows what words mean. Its two files are 30 MB, and are kept after the first
  * time. `source` is the address of the folder they are in, for an app that serves them itself.
  */
-export function smallEmbedder(options?: { source?: string | URL }): Promise<Embedder>;
+export function smallEmbedder(options?: { source?: string | URL }): Promise<BuiltInEmbedder>;
 
 /** Any server that speaks the OpenAI chat format: Ollama, LM Studio, llama.cpp or one of your own. */
 export class ServerModel implements LanguageModel {
@@ -386,12 +396,12 @@ export class ClaudeModel implements LanguageModel {
   complete(system: string, user: string, shape?: object | null): Promise<string>;
 }
 
-/** Where `cached` keeps replies: a Map, or anything with these two. */
+/** Where `cached` keeps replies: a Map, or anything with these two that gives back what it was given. */
 export interface ReplyStore {
   get(key: string): unknown;
   set(key: string, reply: { reply: string } | { refusal: string }): unknown;
 }
-/** The same model, with every reply kept. A build that was interrupted goes on for free. */
+/** The same model, with every usable reply kept. A build that was interrupted goes on for free. */
 export function cached(model: LanguageModel, store: ReplyStore): LanguageModel;
 
 /** Every error Tekmor raises on purpose, besides TypeError and RangeError. */

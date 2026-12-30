@@ -51,7 +51,7 @@ thread_local! {
 }
 
 fn missing() -> Error {
-    Error::other("There is nothing with this number any more.")
+    Error::other("This menu is closed.")
 }
 
 pub fn keep(kept: Kept) -> u32 {

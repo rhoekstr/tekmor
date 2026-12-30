@@ -60,7 +60,7 @@ for (const group of await menu.beside("sku-107", { limit: 3 })) {
 
 An item has an `id` and a `text`, and if you like a `name` and `fields`. Put in `fields` what people would look for things by, such as a brand or a department, as text. Anything else, such as a price, stays in your own table.
 
-An option is an item to pick or a heading to open: `option.kind` is `"item"` or `"heading"`. Pass a heading's `id` to `menu.open`. Headings start at about 50 things, because below that they only slow people down.
+An option is an item to pick or a heading to open: `option.kind` is `"item"` or `"heading"`. Pass a heading's `id` to `menu.open`. Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50, because below that they only slow people down.
 
 ## Build once, open anywhere
 
@@ -76,7 +76,14 @@ import { load } from "tekmor";
 const menu = await load(await (await fetch("/menu.json")).text());
 ```
 
-Both languages read each other's files, and give the same menus and the same screens.
+A menu needs the embedder it was made with. Python makes its menus with the small model unless told otherwise, so open those like this:
+
+```js
+import { load, smallEmbedder } from "tekmor";
+const menu = await load(saved, { embedder: await smallEmbedder() });
+```
+
+Or build with `embedder=tekmor.words_embedder()` in Python, and the page downloads nothing more. With the same embedder, both languages give the same menus and the same screens.
 
 ## When the catalog changes
 
@@ -107,7 +114,7 @@ const menu = await fit(items, { embedder });
 const again = await load(menu.save(), { embedder });
 ```
 
-A browser keeps the files after the first visit. To serve them from your own site, pass `{ source: "/model/" }`. A saved menu needs the embedder it was made with.
+A browser keeps the files after the first visit. To serve them from your own site, pass `{ source: "/model/" }`.
 
 ## In React
 
@@ -158,7 +165,7 @@ const llm = cached(new ClaudeModel(new Anthropic()), new Map());
 const menu = await fit(items, { llm });
 ```
 
-`cached` keeps every reply in what you pass, so a build that was interrupted goes on without paying twice. Anything with `get` and `set` will do. The text of your items goes to the model you pass, and nowhere else.
+`cached` keeps every reply in what you pass, so a build that was interrupted goes on without paying twice. Anything with `get` and `set` that gives back what it was given will do. The text of your items goes to the model you pass, and nowhere else.
 
 ## Your own search and recommender
 
@@ -197,6 +204,7 @@ A context is what someone typed, or an object with everything the app knows, the
 ## Good to know
 
 - The core is about 800 KB, compressed. It loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site.
+- In Vue, keep a menu in a `shallowRef`, because a deep `ref` wraps it in a way that its methods cannot work with.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.
 - It is quick. On a Mac, a menu of 4,700 things is built in half a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.
 

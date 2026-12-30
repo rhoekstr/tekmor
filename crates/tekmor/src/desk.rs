@@ -170,6 +170,7 @@ impl<T> Job<T> {
     }
 
     /// Runs to the end with one function that answers every need.
+    #[cfg(test)]
     pub fn run(mut self, mut answer: impl FnMut(Need) -> Result<Answer>) -> Result<T> {
         loop {
             match self.step() {

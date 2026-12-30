@@ -16,9 +16,16 @@ __pycache__/
 dist/
 target/
 results/
+node_modules/
 
 # What paid calls have cost so far. Deleting it would reset the spending cap.
 spend.sqlite
+
+# What the guide's own examples write: menus, replies and vectors. They hold catalog text.
+*.sqlite
+*.sqlite-*
+*.tekmor.json
+!js/test/python.tekmor.json
 
 # Sheets for reading goals by hand. They show held-out goals.
 review/
@@ -31,4 +38,5 @@ src/tekmor/_core.pyd
 js/src/wasm.js
 js/tekmor.wasm
 js/LICENSE
+js/THIRD-PARTY-NOTICES
 js/*.tgz

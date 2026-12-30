@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b  # v1.51.0
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.linux }}
@@ -137,6 +137,11 @@ jobs:
         run: |
           cd /tmp && pip install "$GITHUB_WORKSPACE"/dist/*.tar.gz
           python -c "import tekmor; print(tekmor.__version__)"
+      - name: A tag must not go out with the texts from before the release
+        if: github.ref_type == 'tag'
+        run: |
+          if grep -nE 'unreleased|git\+https|Until the first release|will be on npm' CHANGELOG.md README.md js/README.md
+          then exit 1; fi
       - name: The tag and the version must agree
         if: github.ref_type == 'tag'
         run: |
@@ -185,4 +190,4 @@ jobs:
           pattern: python-*
           path: dist
           merge-multiple: true
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

@@ -2,14 +2,17 @@
 
 import json
 import threading
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 import tekmor
 from tekmor import CatalogError, EffortModel, SavedMenuError, TekmorError, Visit
+from tekmor.errors import UnusableReplyError
+from tekmor.host import _kind
 from tekmor.words import whole
-from toys import books, embed, embedder
+from toys import books, embed, embedder, goods
 
 HALF = "whales \ud83d"
 
@@ -217,6 +220,42 @@ def test_a_very_long_wait_is_fine(library, tmp_path, seconds):
     start = menu.place("whales", seconds=seconds)
     assert start.source == "llm"
     assert len(start.menu.options) > 1
+
+
+def test_a_model_that_gives_no_text_is_named(tmp_path):
+    model = SimpleNamespace(name="odd", complete=lambda *_: None)
+    with pytest.raises(TypeError, match="must reply with text, not NoneType"):
+        tekmor.fit(goods(), embedder=embedder(), llm=model)
+
+
+def test_an_error_of_an_apps_own_kind_counts_as_what_it_is():
+    class Policy(tekmor.RefusalError):
+        pass
+
+    class UnusableError(UnusableReplyError):
+        pass
+
+    assert [_kind(error("no")) for error in (Policy, UnusableError, tekmor.ModelError)] == [
+        "RefusalError",
+        "RefusalError",
+        "ModelError",
+    ]
+
+
+WIDTH = [4]
+
+
+def test_an_embedder_that_changes_its_mind_is_refused():
+    menu = tekmor.fit(
+        goods(5),
+        embedder=tekmor.OwnEmbedder("fickle", lambda texts: np.ones((len(texts), WIDTH[0]))),
+    )
+    WIDTH[0] = 8
+    try:
+        with pytest.raises(tekmor.TekmorError, match="the same length"):
+            menu.search("something new")
+    finally:
+        WIDTH[0] = 4
 
 
 # Damaged files

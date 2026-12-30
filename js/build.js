@@ -13,5 +13,5 @@ execFileSync("cargo", ["build", "--locked", "-p", "tekmor-js", "--target", targe
 });
 const made = here(`../target/${target}/small/tekmor_js.wasm`);
 copyFileSync(made, here("tekmor.wasm"));
-copyFileSync(here("../LICENSE"), here("LICENSE"));
+for (const name of ["LICENSE", "THIRD-PARTY-NOTICES"]) copyFileSync(here(`../${name}`), here(name));
 writeFileSync(here("src/wasm.js"), `export default "${readFileSync(made).toString("base64")}";\n`);

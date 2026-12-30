@@ -9,7 +9,7 @@ from tekmor.items import Entry
 from tekmor.menu import Category, Option
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Layout:
     """How many lines each part of a screen gets. Zero leaves a part out."""
 

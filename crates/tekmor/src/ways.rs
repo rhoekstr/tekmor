@@ -17,7 +17,7 @@ use crate::error::Result;
 use crate::items::{Entry, Id, Item};
 use crate::language::Language;
 use crate::menu::{Category, Choice, LARGEST_MENU, MIN_CATEGORY_SIZE};
-use crate::text::{folded, start, trimmed};
+use crate::text::{folded, on_one_line, start, trimmed};
 use crate::vectors::largest;
 
 /// Lines in one stretch of the alphabet.
@@ -88,7 +88,8 @@ pub fn raw(
         for item in items {
             let value = item.fields.get(field).map_or("", |value| trimmed(value));
             if !value.is_empty() {
-                found.entry(item.entry_id().clone()).or_insert_with(|| value.to_owned());
+                // On one line, because a model gets the values in numbered lists.
+                found.entry(item.entry_id().clone()).or_insert_with(|| on_one_line(value));
             }
         }
     } else if let (Some(described), Some(level)) = (described, level_of(source)) {

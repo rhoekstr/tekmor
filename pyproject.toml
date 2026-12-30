@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Library for Python, Node and the browser, with a Rust core, that turns a product catalog, or any list, into browsable category menus, with semantic search and related items built in."
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES"]
 requires-python = ">=3.11"
 authors = [{ name = "Robert Hoekstra", email = "rhoekstr@gmail.com" }]
 maintainers = [{ name = "awryLabs" }]
@@ -39,7 +39,7 @@ awryLabs = "https://awrylabs.com/"
 [project.optional-dependencies]
 sentence = ["fastembed>=0.7"]
 bench = ["tekmor[sentence,claude]", "numpy>=1.26"]
-claude = ["anthropic>=1.0,<2"]
+claude = ["anthropic>=1.0,<3"]
 dev = ["pytest>=8.0", "hypothesis>=6.100", "ruff>=0.5,<0.16", "mypy>=1.11,<2"]
 
 [tool.maturin]
@@ -47,7 +47,7 @@ manifest-path = "crates/python/Cargo.toml"
 module-name = "tekmor._core"
 python-source = "src"
 python-packages = ["tekmor"]  # tekmor_bench stays in the repository
-include = [{ path = "LICENSE", format = "sdist" }]
+include = [{ path = "LICENSE", format = "sdist" }, { path = "THIRD-PARTY-NOTICES", format = "sdist" }]
 
 [tool.ruff]
 line-length = 100

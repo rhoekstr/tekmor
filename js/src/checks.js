@@ -2,6 +2,10 @@
 
 import { CatalogError, TekmorError } from "./errors.js";
 
+/** The longest a timer can run, in milliseconds. */
+export const LONGEST = 2 ** 31 - 1;
+/** The highest count that the core can read, which is more than anything holds. */
+const MOST = 2 ** 32 - 1;
 const HALVES = /\p{Surrogate}/gu;
 const ITEM = ["id", "text", "name", "fields", "variantOf"];
 
@@ -21,10 +25,26 @@ function shown(value) {
   return String(JSON.stringify(value) ?? typeof value).slice(0, 60);
 }
 
+/** The options of a call. One with a wrong name would do nothing, and nobody would notice. */
+export function chosen(options, names) {
+  if (options === null || options === undefined) return {};
+  if (typeof options !== "object") throw new TypeError(`Options must be an object, not ${shown(options)}.`);
+  const strange = Object.keys(options).find((name) => !names.includes(name));
+  if (strange !== undefined) {
+    throw new TypeError(`There is no option "${strange}" here. There is ${names.join(", ")}.`);
+  }
+  return options;
+}
+
+function refusePromise(value, what) {
+  if (typeof value?.then === "function") throw new TypeError(`${what} is a promise. Await it first.`);
+}
+
 /** The name and words of every layer of a context that says something. */
 export function layersOf(context) {
+  refusePromise(context, "The context");
   const layers = context !== null && typeof context === "object" ? context : { context };
-  return Object.entries(layers)
+  return (layers instanceof Map ? [...layers] : Object.entries(layers))
     .map(([name, words]) => [name, typed(words)])
     .filter(([, words]) => words.trim());
 }
@@ -43,7 +63,7 @@ function checkedItem(item, number) {
   }
   const { id, text, name = "", fields = {}, variantOf } = item;
   const strange = Object.keys(item).find((key) => !ITEM.includes(key));
-  if (strange) {
+  if (strange !== undefined) {
     throw problem(
       ` has "${strange}", which is not part of an item. Keep it in your own data and look it up by the ` +
         `item's id. Or put it in "fields", as text, if people would look for things by it. ` +
@@ -78,8 +98,8 @@ export function idList(ids) {
     throw new TypeError("Item IDs must come as a list, not as one text.");
   }
   const found = Array.from(ids);
-  const strange = found.find((id) => typeof id !== "string");
-  if (strange !== undefined) throw new TypeError(`Item IDs must be text, not ${shown(strange)}.`);
+  const at = found.findIndex((id) => typeof id !== "string");
+  if (at >= 0) throw new TypeError(`Item IDs must be text, not ${shown(found[at])}.`);
   return found;
 }
 
@@ -89,6 +109,7 @@ export function scored(likes) {
   if (typeof likes !== "object") {
     throw new TypeError("likes must be a score for each item ID, or item IDs, best first.");
   }
+  refusePromise(likes, "likes");
   const isList = !(likes instanceof Map) && typeof likes[Symbol.iterator] === "function";
   if (isList) return [...new Set(idList(likes))].map((id, place) => [id, -place]);
   const rows = likes instanceof Map ? [...likes] : Object.entries(likes);
@@ -108,7 +129,18 @@ export function checkedCount(count, name, least = 0) {
   if (!Number.isInteger(count) || count < least) {
     throw new RangeError(`${name} must be a whole number of ${least} or more.`);
   }
-  return count;
+  return Math.min(count, MOST);
+}
+
+/** A layout with every count checked. */
+export function checkedLayout(layout) {
+  const lines = { ...checkedNumbers(layout, "a layout") };
+  for (const [name, least] of Object.entries({ results: 0, fewest: 0, more: 0, menus: 0, above: 1 })) {
+    if (lines[name] !== undefined && lines[name] !== null) {
+      lines[name] = checkedCount(lines[name], `In a layout, ${name}`, least);
+    }
+  }
+  return lines;
 }
 
 /** Settings by name. JSON would turn a number that is none into nothing, and nobody would notice. */

@@ -50,13 +50,8 @@ class Entry:
     def full(self) -> str:
         """The official name, with the hint. What a model gets to see."""
     @property
-    def explained(self) -> str:
-        """The text, with the owner's category when there is one."""
-    @property
     def embedded(self) -> str:
         """What is turned into a vector to compare it with others."""
-    def summary(self, longest: int) -> str:
-        """The name and the start of the text. The name alone when the text adds nothing."""
 
 class Category:
     """An option that opens another menu. The top of a menu is a category too."""
@@ -84,9 +79,6 @@ class Category:
     @property
     def label(self) -> str:
         """What a menu shows."""
-    @property
-    def is_other(self) -> bool:
-        """Whether this holds what fits under no heading of its menu."""
     def categories(self) -> list[Category]:
         """This category and every category below it, top first."""
     def entries(self) -> list[Entry]:

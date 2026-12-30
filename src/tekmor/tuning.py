@@ -10,7 +10,7 @@ from typing import Any
 from tekmor import _core
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Tuning:
     """How a menu ranks things, opens, and learns. Name only what should differ from the default.
 
@@ -55,7 +55,7 @@ class Tuning:
     """And at most this many."""
     things: float = 0.5
     """Things against headings: 0 shows headings only, and 1 things only. It is how often people are
-    taken to pick the wrong heading."""
+    taken to pick the wrong heading. It counts for the headings of ``screen`` too."""
     trust: float = 0.5
     """How much a language model's guess counts, against going by meaning alone."""
     suggestions: int = 5

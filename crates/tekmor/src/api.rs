@@ -40,6 +40,9 @@ impl Default for Plan {
 /// second one that began before the first was done is refused when it ends.
 pub struct Menu {
     tools: Tools,
+    /// The name of the embedder it was built with. One that goes by words alone may open it after that,
+    /// and must not take its place in the file.
+    made_with: String,
     inside: Mutex<Inside>,
 }
 
@@ -79,15 +82,16 @@ impl Menu {
             ways: Arc::new(ways),
             learned: Default::default(),
         };
-        Ok(Self::new(tools, state, Vec::new()))
+        let made_with = tools.embedder.name.clone();
+        Ok(Self::new(tools, made_with, state, Vec::new()))
     }
 
-    fn new(tools: Tools, state: State, visits: Vec<Arc<Visit>>) -> Self {
+    fn new(tools: Tools, made_with: String, state: State, visits: Vec<Arc<Visit>>) -> Self {
         let mut visits = VecDeque::from(visits);
         visits.drain(..visits.len().saturating_sub(state.tuning.remembered));
         let memory = Arc::new(Memory::new(visits.iter().map(|visit| &**visit), state.tuning.remembered));
         let now = Arc::new(Engine::new(Arc::new(state), tools.clone(), memory.clone(), None));
-        Self { tools, inside: Mutex::new(Inside { now, earlier: None, visits, memory }) }
+        Self { tools, made_with, inside: Mutex::new(Inside { now, earlier: None, visits, memory }) }
     }
 
     /// Opens a menu that was read with `saved::load`. `tuning` takes the place of the settings it was
@@ -107,7 +111,7 @@ impl Menu {
         if let Some(tuning) = tuning {
             loaded.state.tuning = tuning;
         }
-        Ok(Self::new(tools, loaded.state, loaded.visits))
+        Ok(Self::new(tools, loaded.embedder, loaded.state, loaded.visits))
     }
 
     pub fn save(&self) -> Result<String> {
@@ -115,7 +119,7 @@ impl Menu {
             let inside = self.lock();
             (inside.now.state.clone(), inside.visits.iter().cloned().collect::<Vec<_>>())
         };
-        saved::save(&state, &self.tools.embedder.name, &self.tools.language.name, &visits)
+        saved::save(&state, &self.made_with, &self.tools.language.name, &visits)
     }
 
     fn lock(&self) -> MutexGuard<'_, Inside> {

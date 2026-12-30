@@ -11,7 +11,7 @@ from tekmor import _core, files
 from tekmor._core import EffortModel
 from tekmor.embedders import Embedder, core_of, embedder_named, small_embedder
 from tekmor.errors import SavedMenuError
-from tekmor.host import Host, Search
+from tekmor.host import Host, Search, id_list
 from tekmor.items import Item, item_parts
 from tekmor.language import ENGLISH, Language
 from tekmor.models import LanguageModel
@@ -65,32 +65,38 @@ class Menu(Readable):
         """
         return View(self, can_see)
 
-    def add(self, items: Iterable[Item | Mapping[str, Any]]) -> list[Filed]:
-        """File new items into the categories that suit them best. Categories never change."""
+    def add(
+        self, items: Iterable[Item | Mapping[str, Any]], *, workers: int = WORKERS
+    ) -> list[Filed]:
+        """File new items into the categories that suit them best. Categories never change.
+
+        ``workers`` is how many questions the model gets at once, as in ``fit``.
+        One change waits for another, so a model or embedder of your own must not change the menu.
+        """
         rows = item_parts(items)
         with self._changing:
-            filed = self._host.run(self._core.add(rows, WORKERS), workers=WORKERS)
+            filed = self._host.run(self._core.add(rows, _checked(workers)))
         return [Filed(key, path, "weak" if weak else "strong") for key, path, weak in filed]
 
-    def update(self, items: Iterable[Item | Mapping[str, Any]]) -> tuple[str, ...]:
+    def update(
+        self, items: Iterable[Item | Mapping[str, Any]], *, workers: int = WORKERS
+    ) -> tuple[str, ...]:
         """Take in new versions of items that are here already, and say which entries changed.
 
         Only entries whose text, name, hint or category changed are described again, so passing the
         whole catalog costs no more than passing the changes. Everything stays where it is in the
         menu. An entry that no longer suits its place is listed by ``health`` as weak.
+
+        ``workers`` is how many questions the model gets at once, as in ``fit``.
         """
         rows = item_parts(items)
         with self._changing:
-            changed: tuple[str, ...] = self._host.run(
-                self._core.update(rows, WORKERS), workers=WORKERS
-            )
+            changed: tuple[str, ...] = self._host.run(self._core.update(rows, _checked(workers)))
         return changed
 
     def remove(self, item_ids: Iterable[str]) -> None:
         """Take items out. A category may be left short, and ``health`` will say so."""
-        if isinstance(item_ids, str):  # Every letter of it would pass for an ID.
-            raise TypeError("Pass the IDs to remove as a list, not as one text.")
-        gone = [str(key) for key in item_ids]
+        gone = id_list(item_ids)
         with self._changing:
             self._core.remove(gone)
 
@@ -145,7 +151,7 @@ class Menu(Readable):
         ``workers`` is how many questions the model gets at once, as in ``fit``.
         """
         job = self._core.retrain(refresh_lookalikes, show_searches, _checked(workers))
-        return Draft(self._core, self._host.run(job, workers=workers))
+        return Draft(self._core, self._host.run(job), self._changing)
 
     def undo(self) -> None:
         """Go back to the menu as it was before the last accepted retrain."""
@@ -234,7 +240,7 @@ def fit(
         multiple_homes,
         _checked(workers),
     )
-    return Menu(host.run(job, workers=workers), host)
+    return Menu(host.run(job), host)
 
 
 def _checked(workers: int) -> int:

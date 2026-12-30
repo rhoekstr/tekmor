@@ -57,8 +57,10 @@ export function errorOf([kind, message]) {
   return new (KINDS[kind] ?? TekmorError)(message);
 }
 
-/** What the core calls this error of a model. */
+/** What the core calls this error of a model, also when it is one of an app's own kinds. */
 export function kindOf(error) {
-  const known = Object.entries(KINDS).find(([, kind]) => error.constructor === kind);
-  return known ? known[0] : error instanceof UnusableReplyError ? "RefusalError" : "ModelError";
+  for (const name of ["RefusalError", "TooLongError", "ContextFullError", "GarbledReplyError"]) {
+    if (error instanceof KINDS[name]) return name;
+  }
+  return error instanceof UnusableReplyError ? "RefusalError" : "ModelError";
 }

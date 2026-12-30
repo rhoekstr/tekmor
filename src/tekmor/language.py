@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 
 from tekmor import _core
 from tekmor._core import english_words, plain_words
@@ -21,6 +21,7 @@ class Language:
 
     name: str = "English"
     """Saved with a menu, because words split in two ways cannot be compared."""
+    _: KW_ONLY
     words: Words = english_words
     note: str = ""
     """Added to everything the models are told, such as "Write everything in Welsh"."""

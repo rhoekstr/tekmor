@@ -26,10 +26,12 @@ def server(monkeypatch):
         def do_POST(self):
             length = int(self.headers["Content-Length"])
             seen.append((dict(self.headers), json.loads(self.rfile.read(length))))
-            code, body = replies.pop(0)
+            code, body, *headers = replies.pop(0)
             data = body if isinstance(body, bytes) else json.dumps(body).encode()
             self.send_response(code)
             self.send_header("Content-Length", str(len(data)))
+            for name, value in headers:
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(data)
 
@@ -87,8 +89,38 @@ def test_a_busy_server_is_asked_again(server):
     assert tekmor.ServerModel(server.url, "small").complete("s", "u") == "done"
 
 
-def test_a_gateway_that_cannot_reach_its_model_is_not_a_refusal(server):
-    server.replies += [(502, "upstream: connection refused")] * 3
+@pytest.mark.parametrize(
+    ("value", "pause"), [("7", 7), ("999999", 60), ("soon", 1), ("nan", 1), ("-5", 1)]
+)
+def test_a_busy_server_says_when_to_come_back(server, monkeypatch, value, pause):
+    paused = []
+    monkeypatch.setattr(models.time, "sleep", paused.append)
+    server.replies += [(429, "slow down", ("Retry-After", value)), (200, says("done"))]
+    assert tekmor.ServerModel(server.url, "small").complete("s", "u") == "done"
+    assert paused == [pause]
+
+
+def test_a_slow_server_is_not_called_absent(monkeypatch):
+    monkeypatch.setattr(models.time, "sleep", lambda _: None)
+
+    def late(*_, **__):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", late)
+    with pytest.raises(tekmor.ModelError, match=r"within 3 seconds.*workers"):
+        tekmor.ServerModel("http://127.0.0.1:9", "small", seconds=3).complete("s", "u")
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "upstream: connection refused",
+        "connect ECONNREFUSED 127.0.0.1:11434",
+        "the target machine actively refused it",
+    ],
+)
+def test_a_gateway_that_cannot_reach_its_model_is_not_a_refusal(server, said):
+    server.replies += [(502, said)] * 3
     with pytest.raises(tekmor.ModelError) as caught:
         tekmor.ServerModel(server.url, "small").complete("s", "u")
     assert not isinstance(caught.value, tekmor.RefusalError)
@@ -105,7 +137,7 @@ def test_no_server_is_named_plainly(monkeypatch):
     [
         ("refusal", tekmor.RefusalError),
         ("max_tokens", tekmor.TooLongError),
-        ("schema_enforcement_failed", tekmor.ModelError),
+        ("schema_enforcement_failed", tekmor.GarbledReplyError),
     ],
 )
 def test_claude_stops_are_named(reason, error):
@@ -140,6 +172,21 @@ def test_replies_and_refusals_are_kept_but_failures_are_not(tmp_path):
     assert asked == ["hi", "no", "down", "down"]
 
 
+def test_a_reply_that_is_of_no_use_is_not_kept(tmp_path):
+    replies = ["", "hi", '{"a": ', '{"a": 1}']
+    inner = SimpleNamespace(name="m", complete=lambda *_: replies.pop(0))
+    model = tekmor.CachedModel(inner, tmp_path / "replies.sqlite")
+    assert [model.complete("s", "u") for _ in range(3)] == ["", "hi", "hi"]
+    assert [model.complete("s", "u", SHAPE) for _ in range(3)] == ['{"a": ', '{"a": 1}', '{"a": 1}']
+
+
+def test_a_reply_that_cannot_be_kept_is_used_all_the_same(tmp_path):
+    inner = SimpleNamespace(name="m", complete=lambda *_: "paid for")
+    model = tekmor.CachedModel(inner, tmp_path / "replies.sqlite")
+    full(tmp_path / "replies.sqlite", "replies")
+    assert model.complete("s", "u") == "paid for"
+
+
 def test_the_same_question_asked_twice_at_once_is_paid_once(tmp_path):
     asked, both_here = [], threading.Barrier(2)
 
@@ -160,6 +207,15 @@ def test_the_same_question_asked_twice_at_once_is_paid_once(tmp_path):
     with ThreadPoolExecutor(2) as pool:
         assert list(pool.map(ask, range(2))) == ["yes", "yes"]
     assert asked == ["hi"]
+
+
+def full(path, table):
+    """Make this file refuse new rows, as a full disk would."""
+    db = sqlite3.connect(path, isolation_level=None)
+    db.execute(
+        f"CREATE TRIGGER full BEFORE INSERT ON {table} BEGIN SELECT RAISE(ABORT, 'full'); END"
+    )
+    return db
 
 
 def test_vectors_kept_in_a_file_are_not_made_again(tmp_path):
@@ -184,11 +240,7 @@ def test_a_failed_write_does_not_break_the_file_of_vectors(tmp_path):
         return np.ones((len(texts), 2), dtype=np.float32)
 
     kept = tekmor.OwnEmbedder("toy", encode, file=tmp_path / "v.sqlite")
-    db = sqlite3.connect(tmp_path / "v.sqlite", isolation_level=None)
-    db.execute(
-        "CREATE TRIGGER full BEFORE INSERT ON vectors BEGIN SELECT RAISE(ABORT, 'full'); END"
-    )
-    with pytest.raises(sqlite3.IntegrityError, match="full"):
-        kept.vectors(["one"])
+    db = full(tmp_path / "v.sqlite", "vectors")
+    assert len(kept.vectors(["one"])) == 1
     db.execute("DROP TRIGGER full")
     assert len(kept.vectors(["two"])) == 1

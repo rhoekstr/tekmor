@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import logging
+import sqlite3
 import sys
 import threading
 from array import array
@@ -14,7 +16,9 @@ from tekmor import _core, host
 from tekmor.errors import SavedMenuError, TekmorError
 from tekmor.files import database, download, kept
 
-Rows = Sequence[Sequence[float]]
+log = logging.getLogger(__name__)
+
+Rows = Sequence[Sequence[float]] | Any
 """One row of numbers for each text. An array of NumPy or of another library is fine."""
 
 
@@ -40,8 +44,10 @@ class BuiltIn:
         return self._core.name
 
     def vectors(self, texts: Sequence[str]) -> Rows:
+        if not texts:
+            return []
         width, numbers = host.run(self._core.vectors(list(texts)))
-        return memoryview(numbers).cast("f", (len(texts), width))  # type: ignore[return-value]
+        return memoryview(numbers).cast("f", (len(texts), width))
 
 
 SMALL, SENTENCE, WORDS = "potion-base-8M", "all-MiniLM-L6-v2", "words"
@@ -178,9 +184,12 @@ class _VectorFile:
 
     def write(self, vectors: dict[str, bytes]) -> None:
         rows = [(self._key(text), _turned(vector)) for text, vector in vectors.items()]
-        with self._lock, self._db:  # Commits, or rolls back when writing fails.
-            self._db.execute("BEGIN IMMEDIATE")
-            self._db.executemany("INSERT OR IGNORE INTO vectors VALUES (?, ?)", rows)
+        try:
+            with self._lock, self._db:  # Commits, or rolls back when writing fails.
+                self._db.execute("BEGIN IMMEDIATE")
+                self._db.executemany("INSERT OR IGNORE INTO vectors VALUES (?, ?)", rows)
+        except sqlite3.Error:  # A finished file may be shipped where nothing can be written.
+            log.warning("New vectors could not be kept, so they are made again.", exc_info=True)
 
     def _key(self, text: str) -> bytes:
         return hashlib.sha256(f"{self._model}\0{text}".encode()).digest()

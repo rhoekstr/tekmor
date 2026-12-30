@@ -5,6 +5,9 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import logging
+import math
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -12,11 +15,25 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Protocol
 
-from tekmor.errors import ContextFullError, ModelError, RefusalError, TekmorError, TooLongError
+from tekmor.errors import (
+    ContextFullError,
+    GarbledReplyError,
+    ModelError,
+    RefusalError,
+    TekmorError,
+    TooLongError,
+)
 from tekmor.files import database
 from tekmor.words import whole
 
+log = logging.getLogger(__name__)
+
 Schema = dict[str, Any]
+
+LONGEST_PAUSE = 60
+"""Seconds to wait at most when a busy server says when to come back."""
+REFUSALS = ("guardrail", "unsafe", "refusal", "refused to answer", "refused to respond")
+"""How servers say in an error that the model declined. Servers that are down say "refused" too."""
 
 
 class LanguageModel(Protocol):
@@ -101,6 +118,7 @@ class ServerModel:
             # Not passed on when the server sends us to another address, which may be anyone's.
             request.add_unredirected_header("Authorization", f"Bearer {self._key}")
         for attempt in range(1, self._tries + 1):
+            pause = 0.5 * 2**attempt
             try:
                 with urllib.request.urlopen(request, timeout=self._seconds) as reply:
                     answer: dict[str, Any] = json.load(reply)
@@ -111,20 +129,29 @@ class ServerModel:
                     raise problem from error
                 if isinstance(problem, RefusalError | ContextFullError):
                     raise problem from error
+                pause = max(pause, _asked_pause(error))
             except (OSError, http.client.HTTPException) as error:
                 if attempt == self._tries:
-                    raise ModelError(f"No answer from {self._url}. Is it running?") from error
+                    raise ModelError(f"No answer from {self._url}{self._why(error)}") from error
             except (json.JSONDecodeError, UnicodeDecodeError, RecursionError) as error:
                 raise ModelError(f"{self._url} did not reply with JSON.") from error
-            time.sleep(0.5 * 2**attempt)
+            time.sleep(pause)
         raise AssertionError("unreachable")
 
+    def _why(self, error: Exception) -> str:
+        reason = error.reason if isinstance(error, urllib.error.URLError) else error
+        if isinstance(reason, TimeoutError):
+            return (
+                f" within {self._seconds:g} seconds. Give it more `seconds`, or ask it fewer "
+                "questions at once with `workers`."
+            )
+        return ". Is it running?"
+
     def _explain(self, code: int, detail: str) -> ModelError:
-        # A gateway that cannot reach its model says "connection refused", which is no refusal.
-        text = detail.lower().replace("connection refused", "")
+        text = detail.lower()
         if "context size" in text or "context window" in text or "context length" in text:
             return ContextFullError(f"The prompt is too long for {self.name}.")
-        if any(word in text for word in ("refus", "guardrail", "unsafe")):
+        if any(words in text for words in REFUSALS):
             return RefusalError(f"{self.name} declined to answer.")
         if self._key:  # Some servers repeat a key that they do not accept.
             detail = detail.replace(self._key, "(key)")
@@ -176,13 +203,15 @@ class ClaudeModel:
             raise TooLongError(f"{self.name} stopped early: its reply was too long.")
         if reply.stop_reason == "model_context_window_exceeded":
             raise ContextFullError(f"The prompt left {self.name} too little room to reply.")
+        if reply.stop_reason == "schema_enforcement_failed":
+            raise GarbledReplyError(f"{self.name} did not reply in the shape that was asked for.")
         if reply.stop_reason != "end_turn":
             raise ModelError(f"{self.name} stopped early: {reply.stop_reason}.")
         return "".join(block.text for block in reply.content if block.type == "text")
 
 
 class CachedModel:
-    """Keeps every reply on disk. A build that was interrupted picks up where it stopped, for free."""
+    """Keeps every usable reply on disk. A build that was interrupted goes on where it stopped, for free."""
 
     def __init__(self, inner: LanguageModel, path: Path | str):
         self._inner = inner
@@ -224,13 +253,46 @@ class CachedModel:
             row = (whole(self._inner.complete(system, user, schema)), 0)
         except RefusalError as refusal:
             row = (str(refusal), 1)
-        with self._lock:
+        except BaseException:
+            with self._lock:
+                self._asking.pop(key, None)
+            raise
+        with (
+            self._lock
+        ):  # Kept before the question is free, or someone else would pay for it again.
             self.asked += 1
+            if row[1] or _is_usable(row[0], schema):
+                self._keep(key, row)
             self._asking.pop(key, None)
+        return row
+
+    def _keep(self, key: str, row: tuple[str, int]) -> None:
+        try:
             self._db.execute(
                 "INSERT OR REPLACE INTO replies VALUES (?, ?, ?, ?)", (key, self.name, *row)
             )
-        return row
+        except sqlite3.Error:  # It was paid for, so use it all the same.
+            log.warning("A reply could not be kept, so it may be asked for again.", exc_info=True)
+
+
+def _is_usable(reply: str, schema: Schema | None) -> bool:
+    """Whether it is worth keeping. One that is empty or cut off should be asked for again."""
+    if schema is None:
+        return bool(reply.strip())
+    try:
+        json.loads(reply)
+    except (ValueError, RecursionError):
+        return False
+    return True
+
+
+def _asked_pause(error: urllib.error.HTTPError) -> float:
+    """How many seconds a busy server asks us to wait, or 0 when it does not say."""
+    try:
+        seconds = float(error.headers.get("Retry-After") or 0)
+    except ValueError:
+        return 0
+    return min(max(seconds, 0), LONGEST_PAUSE) if math.isfinite(seconds) else 0
 
 
 def _detail(error: urllib.error.HTTPError) -> str:

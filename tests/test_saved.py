@@ -1,6 +1,8 @@
 """The file a menu is kept in: the same each time, checked when it is opened, and what is in a visit."""
 
 import json
+import os
+import stat
 
 import pytest
 
@@ -141,3 +143,29 @@ def test_an_odd_visit_does_not_cost_the_whole_menu(library, path, odd):
 def test_a_visit_of_the_wrong_kind_is_refused_when_it_is_made(path):
     with pytest.raises(TypeError, match="visit"):
         Visit(path, "i1")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such permissions")
+def test_saving_again_keeps_the_permissions_and_the_link(library, tmp_path):
+    real, link = tmp_path / "real.json", tmp_path / "link.json"
+    library.save(real)
+    real.chmod(0o640)
+    link.symlink_to(real)
+    library.save(link)
+    assert link.is_symlink()
+    assert stat.S_IMODE(real.stat().st_mode) == 0o640
+    library.save(tmp_path / ("n" * 250 + ".json"))  # As long as a name may be.
+
+
+def test_a_menu_opened_by_words_alone_still_belongs_to_its_embedder(library, path):
+    library.save(path)
+    borrowed = tekmor.Menu.load(path, embedder=tekmor.words_embedder())
+    borrowed.record(Visit((), "i0", "a thing"))
+    borrowed.save(path)
+    assert len(load(path).visits) == 1
+
+
+def test_a_file_that_an_editor_marked_still_opens(library, path):
+    library.save(path)
+    path.write_text(path.read_text(encoding="utf-8"), encoding="utf-8-sig")
+    assert load(path).top == library.top

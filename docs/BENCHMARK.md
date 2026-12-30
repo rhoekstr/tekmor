@@ -34,7 +34,7 @@ Everything written for the tests is in `benchmark/`, one file for each catalog a
 | `goals/` | `goal`, `answers` with the item it was written for first, `split`, and `for_people` on the 40 meant for them | `write_goals` |
 | `searches/` | `goal`, `answers`, `split`, the kind of `person`, and the words they `typed` | `write_searches` |
 | `contexts/` | `kind`, `layers`, `wants` and `split` | `write_contexts` |
-| `discovery/` | what someone `typed`, what they really `cares_about`, and what would serve them `better` | by hand, with Claude |
+| `discovery/` | what someone `typed`, what they really `cares_about`, and what would serve them `better` | Haiku, and Claude Opus for 60 |
 
 `split` is `tuning` or `held-out`. Haiku wrote every line that names no `author`. Claude Opus wrote the 200 that do.
 

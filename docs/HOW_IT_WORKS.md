@@ -111,7 +111,7 @@ An item can earn several at once. It then gives up a home where fewer than a ten
 
 ## Settings you can pass
 
-They are shown as in Python. JavaScript has the same ones, written like `multipleHomes`.
+They are shown as in Python. JavaScript has the same ones, written like `multipleHomes`. Only the default embedder differs: `wordsEmbedder()` there, so that a page downloads nothing.
 
 ### `tekmor.fit(items, ...)`
 
@@ -148,7 +148,7 @@ The defaults did well on every catalog we tried, so most apps never need this. N
 | `remembered` | 20,000 | The latest visits that count. Lower it when what people want changes quickly |
 | **The start screen of `place`** | | |
 | `shortest`, `longest` | 5, 20 | Its lines, with the last one, which opens the whole menu |
-| `things` | 0.5 | Things against headings: 0 shows headings only, 1 things only |
+| `things` | 0.5 | Things against headings: 0 shows headings only, 1 things only. It counts for the headings of `screen` too |
 | `trust` | 0.5 | Weight of the model's guess, when an app waits for it |
 | `suggestions` | 5 | The most things in `start.related`. 0 turns them off |
 | `related`, `copies` | 0.35, 0.85 | How close a suggestion must be to the need, and when two are so alike that only one shows |
@@ -194,7 +194,7 @@ What the models are told is written in English, whatever the language.
 
 | Call | Setting | Default | What it does |
 | --- | --- | --- | --- |
-| `Menu.load(path)` | `llm`, `planner`, `embedder`, `search`, `language` | none | Models and searches are not saved, so pass them again. The built-in embedders come back by themselves |
+| `Menu.load(path)` | `llm`, `planner`, `embedder`, `search`, `language` | none | Models and searches are not saved, so pass them again. In Python the built-in embedders come back by themselves |
 | `place(context)` | `seconds` | 0 | How long to wait for the model. 0 does not ask it, `None` waits as long as it takes |
 | `screen(context)` | `also` | none | IDs you already found, instead of calling your search |
 | `screen`, `search`, `place`, `open` | `likes` | none | A recommender's scores, IDs in order, or a function that gives them for one `Spot` |
@@ -204,7 +204,7 @@ What the models are told is written in English, whatever the language.
 | `search(text)` | `limit` | 20 | Number of results |
 | `beside(item_id)` | `limit` | 5 | Items in each group |
 | `retrain()` | `refresh_lookalikes` | off | Writes again what sets an item apart, for items whose lookalikes changed |
-| `retrain()` | `workers` | 16 | As in `fit` |
+| `add()`, `update()`, `retrain()` | `workers` | 16 | As in `fit` |
 | `retrain()` | `show_searches` | off | Lets the model read up to 40 searches people typed. They can be personal |
 
 ### Models
@@ -241,7 +241,7 @@ These cannot be passed in. They are the hard rules, and values that belong to ho
 | **Ways to look** | | |
 | Times the model is asked | `wayfinder.rs` `ASKED` | 3 |
 | Share assumed for a field without a model | `wayfinder.rs` `UNASKED` | 1/4 |
-| Searches a model may read, when the app allows it | `wayfinder.rs` `SHOWN` | 40 |
+| Searches a model may read, when the app allows it | `build.rs` `SEARCHES` | 40 |
 | Lines in one stretch of the alphabet, about | `ways.rs` `COMFORTABLE` | 14 |
 | **Search and screens** | | |
 | Choices after which a person is taken to have given up | `place.rs` `MOVES` | 15 |
@@ -265,7 +265,7 @@ The benchmark has its own: `tekmor_bench/ready.py` picks its models, `score.py` 
 
 ## Where things are
 
-The core is written in Rust, in `crates/tekmor`. It never calls anything itself: it says what it needs, such as a model's reply or your search's results, and goes on when that is there. The packages for Python and JavaScript answer it, so both give the same menus.
+The core is written in Rust, in `crates/tekmor`. It never calls anything itself: it says what it needs, such as a model's reply or your search's results, and goes on when that is there. The packages for Python and JavaScript answer it, so both give the same menus with the same embedder.
 
 | Job | Files in `crates/tekmor/src` |
 | --- | --- |

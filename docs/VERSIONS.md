@@ -249,7 +249,7 @@ Effort did not change clearly either. A first wording of the question gave "Figu
 
 So `retrain` keeps it, and only `retrain(refresh_lookalikes=True)` writes it again. Tried on Groceries, growing from 240 items to 300: adding took 15 calls, a retrain 93 for the menu and none for descriptions, and the refresh 4 more, for the 76 items that had moved.
 
-**The two embedding models.** The small one against the sentence model that the scores here use, right item in the top 5: Groceries +1.4 [-1.2, +4.2], Census -2.2 [-4.7, +0.3], Books -4.3 [-7.1, -1.8], Store -2.4 [-4.2, -0.7]. The small one installs in 59 MB instead of 149.
+**The two embedding models.** The small one against the sentence model that the scores here use, right item in the top 5: Groceries +1.4 [-1.2, +4.2], Census -2.2 [-4.7, +0.3], Books -4.3 [-7.1, -1.8], Store -2.4 [-4.2, -0.7].
 
 **Elasticsearch did not earn a place.** Four lines from it beside ten of ours, against fourteen of ours, changed the share of searches with the right item listed by -1.0 to +1.2 points on the four catalogs. Given our descriptions it ranks as well as our search, so the gain comes from the descriptions. Given only the original texts it found 65% of items on Groceries where our search found 98%. Apps can plug in any search as `search=`.
 

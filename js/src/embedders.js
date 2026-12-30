@@ -1,5 +1,6 @@
 /** The models that turn text into vectors. Anything with a name and `vectors(texts)` works. */
 
+import { chosen } from "./checks.js";
 import { ask, askWith, held, ready } from "./core.js";
 import { SavedMenuError, TekmorError } from "./errors.js";
 
@@ -7,6 +8,8 @@ const SMALL = "potion-base-8M";
 const WORDS = "words";
 const SOURCE =
   "https://huggingface.co/minishlab/potion-base-8M/resolve/bf8b056651a2c21b8d2565580b8569da283cab23/";
+/** How long a file may take, in milliseconds. A slow phone needs minutes for the larger one. */
+const PATIENCE = 600_000;
 /** The files of the small model, and what they must add up to. */
 const FILES = {
   "tokenizer.json": "e67e803f624fb4d67dea1c730d06e1067e1b14d830e2c2202569e3ef0f70bb50",
@@ -53,7 +56,8 @@ export function wordsEmbedder() {
  * Small and fast, and knows what words mean. Its two files are 30 MB, and are kept after the first
  * time. `source` is where they are, for an app that serves them itself.
  */
-export async function smallEmbedder({ source = SOURCE } = {}) {
+export async function smallEmbedder(options) {
+  const { source = SOURCE } = chosen(options, ["source"]);
   await ready();
   const folder = String(source).endsWith("/") ? source : `${source}/`;
   const [tokenizer, weights] = await Promise.all(
@@ -80,13 +84,22 @@ async function file(address, name, sum) {
   const store = await kept();
   const known = await store.get(address, name).catch(() => undefined);
   if (known && (await isRight(known, sum))) return known;
-  const reply = await fetch(address);
-  if (!reply.ok) throw new TekmorError(`${address} could not be downloaded: ${reply.status}.`);
-  const bytes = new Uint8Array(await reply.arrayBuffer());
+  const bytes = await downloaded(address);
   if (!(await isRight(bytes, sum))) throw new TekmorError(`${address} is not the file it should be.`);
   // A full disk or a private window is no reason to go without the model.
   await store.set(address, name, bytes).catch(() => undefined);
   return bytes;
+}
+
+async function downloaded(address) {
+  let reply;
+  try {
+    reply = await fetch(address, { signal: AbortSignal.timeout(PATIENCE) });
+    if (reply.ok) return new Uint8Array(await reply.arrayBuffer());
+  } catch (error) {
+    throw new TekmorError(`${address} could not be downloaded: ${error.message}`, { cause: error });
+  }
+  throw new TekmorError(`${address} could not be downloaded: ${reply.status}.`);
 }
 
 async function isRight(bytes, sum) {
@@ -114,7 +127,7 @@ async function kept() {
       },
     };
   }
-  const cache = await globalThis.caches?.open("tekmor").catch(() => undefined);
+  const cache = await browserCache().catch(() => undefined);
   if (!cache) return { get: async () => undefined, set: async () => undefined };
   return {
     get: async (address) => {
@@ -123,4 +136,9 @@ async function kept() {
     },
     set: (address, _, bytes) => cache.put(address, new Response(bytes)),
   };
+}
+
+/** Some frames may not even look at `caches`, which then throws. */
+async function browserCache() {
+  return globalThis.caches?.open("tekmor");
 }

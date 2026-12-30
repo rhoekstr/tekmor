@@ -10,13 +10,20 @@ import json
 import logging
 import threading
 from collections.abc import Callable, Iterable, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future
 from dataclasses import dataclass, field
 from functools import lru_cache
 from queue import SimpleQueue
 from typing import TYPE_CHECKING, Any
 
-from tekmor.errors import ModelError
+from tekmor.errors import (
+    ContextFullError,
+    GarbledReplyError,
+    ModelError,
+    RefusalError,
+    TooLongError,
+    UnusableReplyError,
+)
 from tekmor.words import whole
 
 if TYPE_CHECKING:
@@ -52,38 +59,35 @@ class Host:
         self,
         job: _core.Job,
         *,
-        workers: int = 1,
         likes: Liking | None = None,
         seconds: float | None = None,
     ) -> Any:
         """The result of a job. ``seconds`` is how long a person can wait for the language model."""
         replies: SimpleQueue[tuple[int, str | BaseException]] = SimpleQueue()
         failed: dict[str, ModelError] = {}
-        asked, pool = 0, None
-        try:
-            while (needs := job.step()) is not None:
-                for ticket, kind, *need in needs:
-                    if kind in ("reply", "plan"):
-                        pool = pool or ThreadPoolExecutor(workers, "tekmor")
-                        pool.submit(self._reply, replies, ticket, kind, *need)
-                        asked += 1
-                    else:
-                        self._answer(job, ticket, kind, need, likes, seconds)
-                # Nothing goes on without an answer, unless one was given just now.
-                waiting = all(kind in ("reply", "plan") for _, kind, *_ in needs)
-                while asked and (waiting or not replies.empty()):
-                    ticket, reply = replies.get()
-                    asked, waiting = asked - 1, False
-                    if isinstance(reply, ModelError):
-                        failed[str(reply)] = reply
-                        job.fail(ticket, type(reply).__name__, str(reply))
-                    elif isinstance(reply, BaseException):
-                        raise reply
-                    else:
-                        job.text(ticket, reply)
-        finally:
-            if pool:
-                pool.shutdown(wait=False, cancel_futures=True)
+        asked = 0
+        while (needs := job.step()) is not None:
+            for ticket, kind, *need in needs:
+                if kind in ("reply", "plan"):
+                    # The core asks no more at once than it may. A daemon, so that a program that
+                    # stops does not wait for the model.
+                    given = (replies, ticket, kind, *need)
+                    threading.Thread(target=self._reply, args=given, daemon=True).start()
+                    asked += 1
+                else:
+                    self._answer(job, ticket, kind, need, likes, seconds)
+            # Nothing goes on without an answer, unless one was given just now.
+            waiting = all(kind in ("reply", "plan") for _, kind, *_ in needs)
+            while asked and (waiting or not replies.empty()):
+                ticket, reply = replies.get()
+                asked, waiting = asked - 1, False
+                if isinstance(reply, ModelError):
+                    failed[str(reply)] = reply
+                    job.fail(ticket, _kind(reply), str(reply))
+                elif isinstance(reply, BaseException):
+                    raise reply
+                else:
+                    job.text(ticket, reply)
         try:
             return job.result()
         except ModelError as error:
@@ -102,7 +106,7 @@ class Host:
         try:
             model = self.planner if kind == "plan" and self.planner else self.llm
             assert model is not None
-            replies.put((ticket, whole(model.complete(system, prompt, _read(shape)))))
+            replies.put((ticket, _text(model.complete(system, prompt, _read(shape)))))
         except BaseException as error:  # For whoever waits for it, in their own thread.
             replies.put((ticket, error))
 
@@ -146,9 +150,14 @@ class Host:
         problem = "Too many questions are on their way."
         if self._free.acquire(blocking=seconds is None):
             answer: Future[str] = Future()
+            # A daemon, so that a model that never answers cannot keep the app from closing.
+            asking = threading.Thread(target=self._ask, args=(answer, *need), daemon=True)
             try:
-                # A daemon, so that a model that never answers cannot keep the app from closing.
-                threading.Thread(target=self._ask, args=(answer, *need), daemon=True).start()
+                asking.start()
+            except BaseException:
+                self._free.release()
+                raise
+            try:
                 limit = None if seconds is None else min(seconds, threading.TIMEOUT_MAX)
                 job.text(ticket, answer.result(limit))
                 return
@@ -162,13 +171,27 @@ class Host:
     def _ask(self, answer: Future[str], system: str, prompt: str, shape: str) -> None:
         try:
             assert self.llm is not None
-            reply = whole(self.llm.complete(system, prompt, _read(shape)))
+            reply = _text(self.llm.complete(system, prompt, _read(shape)))
         except BaseException as error:  # Nothing a model does may leave the caller waiting.
             self._free.release()
             answer.set_exception(error if isinstance(error, Exception) else ModelError(str(error)))
         else:
             self._free.release()
             answer.set_result(reply)
+
+
+def _kind(error: ModelError) -> str:
+    """What the core calls this error, also when it is one of an app's own kinds."""
+    for kind in (RefusalError, TooLongError, ContextFullError, GarbledReplyError):
+        if isinstance(error, kind):
+            return kind.__name__
+    return "RefusalError" if isinstance(error, UnusableReplyError) else "ModelError"
+
+
+def _text(reply: Any) -> str:
+    if not isinstance(reply, str):
+        raise TypeError(f"A language model must reply with text, not {type(reply).__name__}.")
+    return whole(reply)
 
 
 def run(job: _core.Job) -> Any:
@@ -179,7 +202,7 @@ def run(job: _core.Job) -> Any:
 def id_list(ids: Iterable[str]) -> list[str]:
     """These IDs, or an error for anything else. Every letter of a single text would pass for one."""
     if isinstance(ids, str):
-        raise TypeError("Item IDs must come as a list, best first, not as one text.")
+        raise TypeError("Item IDs must come as a list, not as one text.")
     found = list(ids)
     if strange := [key for key in found if not isinstance(key, str)]:
         raise TypeError(f"Item IDs must be text, not {strange[0]!r:.60}.")

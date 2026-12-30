@@ -20,10 +20,6 @@ macro_rules! tuning {
         }
 
         impl Tuning {
-            /// Every setting by name, with the least and the most it may be.
-            pub const RANGES: &'static [(&'static str, f64, f64)] =
-                &[$((stringify!($name), $least as f64, $most as f64),)*];
-
             /// Settings by name. Those that are left out keep their default.
             pub fn from_settings(settings: &Map<String, Value>) -> Result<Self> {
                 let mut made = Self::default();

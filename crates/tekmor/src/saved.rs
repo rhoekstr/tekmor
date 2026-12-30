@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::catalog::{checked, entries_of};
+use crate::catalog::{check_variants, checked, entries_of};
 use crate::described::Described;
 use crate::effort::EffortModel;
 use crate::error::{Error, Result};
@@ -18,7 +18,11 @@ use crate::tuning::Tuning;
 use crate::visits::Visit;
 use crate::ways::{Way, FIELD, LEVEL};
 
+/// Every change to what is written needs a new number, a new setting too. A version that does not know
+/// a setting calls the file damaged, and one that does not know a key drops it.
 const FORMAT: u64 = 1;
+/// More retrains than anyone does, and still a whole number in every language.
+const MOST_RETRAINS: u64 = 1 << 53;
 /// Letters on one line of a saved menu. What fits is not broken up.
 const WIDTH: usize = 120;
 
@@ -52,7 +56,7 @@ struct Branch {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, expecting = "an option must be the ID of an item, or a category")]
 enum Twig {
     Entry(Id),
     Category(Branch),
@@ -98,14 +102,17 @@ pub fn save(state: &State, embedder: &str, language: &str, visits: &[Arc<Visit>]
 /// The menu in this text. `from` is what to call the text when something is wrong with it, such as the
 /// name of a file.
 pub fn load(text: &str, from: &str) -> Result<Loaded> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text); // Some editors put this mark first.
     let body: Value = serde_json::from_str(text)
         .map_err(|error| Error::saved(format!("{from} is not a saved menu: {error}")))?;
     let Some(format) = body.get("format") else {
         return Err(Error::saved(format!("{from} is not a saved menu.")));
     };
     if *format != FORMAT {
+        let newer = format.as_u64().is_some_and(|format| format > FORMAT);
+        let hint = if newer { " It was saved by a newer one, so update Tekmor to open it." } else { "" };
         return Err(Error::saved(format!(
-            "{from} has format {format}, and this version of Tekmor reads {FORMAT}."
+            "{from} has format {format}, and this version of Tekmor reads {FORMAT}.{hint}"
         )));
     }
     let damaged = |problem: String| Error::saved(format!("{from} is damaged: {problem}"));
@@ -115,15 +122,17 @@ pub fn load(text: &str, from: &str) -> Result<Loaded> {
 
 fn read(body: Body) -> Result<Loaded> {
     let items = checked(body.items.into_iter().map(Arc::unwrap_or_clone).collect())?;
+    check_variants(&items)?;
     let entries = entries_of(&items, body.described.as_deref())?;
+    let still = |ids: BTreeSet<Id>| ids.into_iter().filter(|id| entries.contains_key(id)).collect();
     let state = State {
         items: Arc::new(items),
         top: Arc::new(grown(body.menu, &entries)?),
         described: body.described,
         effort: body.effort.checked()?,
         tuning: Tuning::from_settings(&body.tuning)?,
-        added: body.added,
-        weak: body.weak,
+        added: still(body.added),
+        weak: still(body.weak),
         generation: body.generation,
         multiple_homes: body.multiple_homes,
         ways: body.ways,
@@ -147,7 +156,9 @@ fn problem(state: &State, entries: &IndexMap<Id, Arc<Entry>>) -> Option<String> 
     };
     let sound = |way: &Way| [way.share, way.judged].iter().all(|n| (0.0..=1.0).contains(n)) && known(way);
     let even = |described: &Arc<Described>| described.by_id.values().all(|a| a.levels.len() == levels);
-    if !state.ways.iter().all(sound) || !state.described.iter().all(even) {
+    let titles: HashSet<&str> = state.ways.iter().map(|way| way.title.as_str()).collect();
+    let apart = titles.len() == state.ways.len() && state.generation < MOST_RETRAINS;
+    if !apart || !state.ways.iter().all(sound) || !state.described.iter().all(even) {
         return Some("a value in it makes no sense.".into());
     }
     let categories = state.top.categories();
@@ -165,6 +176,9 @@ fn problem(state: &State, entries: &IndexMap<Id, Arc<Entry>>) -> Option<String> 
     let ids: HashSet<&Id> = categories.iter().map(|category| &category.id).collect();
     if ids.len() < categories.len() {
         return Some("two of its categories share an ID.".into());
+    }
+    if *state.top.id != *ROOT {
+        return Some(format!("the ID of its top is not '{ROOT}'."));
     }
     if !ids.iter().all(|id| id.starts_with(ROOT)) {
         return Some(format!("the ID of a category in it does not start with '{ROOT}'."));
@@ -314,5 +328,16 @@ mod tests {
         assert!(problem("\"options\": [\"1\", ", "\"options\": [").contains("do not match"));
         assert!(problem("\"options\": [\"1\", ", "\"options\": [\"2\", \"1\", ").contains("do not match"));
         assert!(problem("{", "").contains("is not a saved menu"));
+        assert!(problem("\"id\": \"menu:\"", "\"id\": \"menu:x\"").contains("its top"));
+        assert!(problem("\"options\": [\"1\", ", "\"options\": [1, ").contains("the ID of an item"));
+        assert!(problem("\"generation\": 1", "\"generation\": 18446744073709551615").contains("no sense"));
+    }
+
+    #[test]
+    fn a_file_that_an_editor_or_another_program_touched_still_opens() {
+        let whole = save(&state(&[("a", &["1", "2", "3"])]), "own", "English", &[]).unwrap();
+        let marked = format!("\u{feff}{}", whole.replacen("\"weak\": []", "\"weak\": [\"gone\", \"1\"]", 1));
+        let loaded = load(&marked, "it").unwrap();
+        assert_eq!(loaded.state.weak, ["1".into()].into());
     }
 }

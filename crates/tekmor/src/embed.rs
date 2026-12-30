@@ -40,11 +40,17 @@ struct Known {
     vectors: HashMap<Arc<str>, Arc<[f32]>>,
     /// The oldest first.
     order: VecDeque<Arc<str>>,
+    /// Bytes of text in them.
+    size: usize,
+    /// How many numbers a vector of this embedder has.
+    width: Option<usize>,
 }
 
 impl Embedder {
     /// Vectors remembered unless the app says otherwise.
     pub const REMEMBERED: usize = 100_000;
+    /// Bytes of text remembered. Nothing else limits how much someone may type.
+    const LARGEST: usize = 64 << 20;
 
     pub fn host(name: impl Into<String>, remember: usize) -> Self {
         Self::new(name.into(), Kind::Host, remember)
@@ -87,19 +93,12 @@ impl Embedder {
                 .map(Arc::from)
                 .collect();
             let made = self.make(desk, new).await?;
+            self.keep(&made)?;
             for n in missing {
                 found[n] = made.get(texts[n].as_ref()).cloned();
             }
-            self.keep(made);
         }
         let found: Vec<Arc<[f32]>> = found.into_iter().flatten().collect();
-        if found.windows(2).any(|pair| pair[0].len() != pair[1].len()) {
-            return Err(Error::other(format!(
-                "Not all vectors by {} have the same length. Were some kept in a file by another model \
-                 with that name?",
-                self.name
-            )));
-        }
         Ok(Matrix::from_rows(found.iter().map(|row| &**row)))
     }
 
@@ -132,18 +131,31 @@ impl Embedder {
         Ok(texts.into_iter().zip(made.rows().map(Arc::from)).collect())
     }
 
-    fn keep(&self, made: HashMap<Arc<str>, Arc<[f32]>>) {
+    fn keep(&self, made: &HashMap<Arc<str>, Arc<[f32]>>) -> Result<()> {
         let mut known = self.known.lock().unwrap();
-        let Known { vectors, order } = &mut *known;
-        for (text, vector) in made {
-            if vectors.insert(text.clone(), vector).is_none() {
-                order.push_back(text);
+        let Known { vectors, order, size, width } = &mut *known;
+        for vector in made.values() {
+            // An app's own embedder may move to another model without a new name.
+            if *width.get_or_insert(vector.len()) != vector.len() {
+                return Err(Error::other(format!(
+                    "Not all vectors by {} have the same length. Were some kept in a file by another model \
+                     with that name?",
+                    self.name
+                )));
             }
         }
-        while order.len() > self.remember {
+        for (text, vector) in made {
+            if vectors.insert(text.clone(), vector.clone()).is_none() {
+                *size += text.len();
+                order.push_back(text.clone());
+            }
+        }
+        while order.len() > self.remember || *size > Self::LARGEST {
             let oldest = order.pop_front().expect("there is more than nothing");
+            *size -= oldest.len();
             vectors.remove(&oldest);
         }
+        Ok(())
     }
 }
 
@@ -270,5 +282,23 @@ mod tests {
         let texts = ["a", "b", "c"];
         Job::new(1, |desk| async move { own.vectors(&desk, &texts).await }).run(|_| unreachable!()).unwrap();
         assert_eq!(embedder.known.lock().unwrap().vectors.len(), 2);
+    }
+
+    #[test]
+    fn what_is_remembered_has_a_limit_in_size_too() {
+        let embedder = Embedder::words();
+        let long = |letter: &str| Arc::<str>::from(letter.repeat(Embedder::LARGEST / 2));
+        for letter in ["a", "b", "c"] {
+            embedder.keep(&HashMap::from([(long(letter), Arc::from([1.0f32]))])).unwrap();
+        }
+        assert_eq!(embedder.known.lock().unwrap().order.len(), 2);
+    }
+
+    #[test]
+    fn an_embedder_may_not_change_the_length_of_its_vectors() {
+        let embedder = Embedder::host("own", 9);
+        embedder.keep(&HashMap::from([("a".into(), Arc::from([1.0f32]))])).unwrap();
+        let other = HashMap::from([("b".into(), Arc::from([1.0f32, 0.0]))]);
+        assert!(embedder.keep(&other).unwrap_err().message.contains("the same length"));
     }
 }

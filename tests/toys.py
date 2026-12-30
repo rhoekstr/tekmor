@@ -6,7 +6,6 @@ import numpy as np
 
 import tekmor
 from tekmor.items import Entry, Item
-from tekmor.menu import Category
 
 TOPICS = ("whales", "bridges", "bread", "clocks", "roses")
 WRITERS = ("Ames, Ann", "Boyd, Bo", "Cole, Cy", "Dunn, Di")
@@ -65,21 +64,6 @@ def goods(count=60):
         )
         for n in range(count)
     ]
-
-
-def shelf(kind, count=6):
-    """A category of things named after it, such as ``pets0`` in ``pets``."""
-    return Category(kind, kind.title(), tuple(entry(f"{kind}{n}") for n in range(count)))
-
-
-def shelved(items):
-    """A menu that holds these items ten to a shelf."""
-    entries = [entry(item.id, item.text) for item in items]
-    shelves = [
-        Category(f"menu:{n}", f"Shelf {n}", tuple(entries[n * 10 : n * 10 + 10]))
-        for n in range(-(-len(entries) // 10))
-    ]
-    return Category("menu:", "Top", tuple(shelves))
 
 
 class Counting:

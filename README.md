@@ -14,7 +14,7 @@ With Python 3.11 or later:
 pip install 'tekmor @ git+https://github.com/rhoekstr/tekmor'
 ```
 
-Until the first release is on PyPI, this builds the core, which needs [Rust](https://rustup.rs). There are no other dependencies. For Node, browsers and React, see [the JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md). It has the same calls, gives the same menus, and opens menus that were built in Python. The `tekmor` on crates.io is somebody else's project.
+Until the first release is on PyPI, this builds the core, which needs [Rust](https://rustup.rs). Tekmor has no dependencies. For Node, browsers and React, see [the JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md). It has the same calls, opens menus that were built in Python, and with the same embedder gives the same menus. The `tekmor` on crates.io is somebody else's project.
 
 ## Quick start: a small shop
 
@@ -107,11 +107,11 @@ The whole menu                       Someone types "put up a shelf"
   › Occasion (70)
 ```
 
-Short lists stay flat, because headings would only slow people down. Categories start at about 50 things, and the largest catalog tested has 4,687.
+Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50, because below that they only slow people down. The largest catalog tested has 4,687.
 
 ## How well it works
 
-From our own benchmark, on groceries, Census tables, books and a whole store:
+From our own benchmark on groceries, Census tables, books and a whole store, with menus built by Claude Haiku and the larger embedding model:
 
 - **More gets discovered.** Someone types one thing, and another would serve them better. A few results with menus beside them bring that better thing up roughly 10 to 20 points more often than a longer list of results.
 - **The right thing is close.** About nine times in ten it is on the first screen or one click away.
@@ -120,7 +120,7 @@ From our own benchmark, on groceries, Census tables, books and a whole store:
 - **It keeps up with a catalog that changes.** The core is written in Rust. Without a language model, it builds or retrains a menu of 4,687 things in about 0.15 seconds.
 - **The menu stays put.** It changes only when you ask for a retrain and accept the result.
 
-Every catalog is different, so [score your own](#try-it-and-score-it). [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) explains how ours works, and [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) has the numbers.
+Every catalog is different, so [score your own](https://github.com/rhoekstr/tekmor#try-it-and-score-it). [BENCHMARK](https://github.com/rhoekstr/tekmor/blob/main/docs/BENCHMARK.md) explains how ours works, and [VERSIONS](https://github.com/rhoekstr/tekmor/blob/main/docs/VERSIONS.md) has the numbers.
 
 ## What it covers
 
@@ -131,7 +131,7 @@ Every catalog is different, so [score your own](#try-it-and-score-it). [BENCHMAR
 | **A recommender's ranking** | Pass its scores, and what this person likes comes first |
 | **Grouping into menus** | Categories with headings of one or two words, and other ways to look, such as by author |
 | **Swapping the models** | Claude, a local model or none, and any embedder |
-| **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](#try-it-and-score-it) |
+| **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](https://github.com/rhoekstr/tekmor#try-it-and-score-it) |
 
 ## Every call
 
@@ -170,6 +170,7 @@ python -m tekmor.lab groceries --score    # how often is the right thing on the 
 Or from Python, with the samples or with your own things:
 
 ```python
+import tekmor
 from tekmor import lab
 
 menu = tekmor.fit(lab.catalog("groceries").items)     # or store, movies, census, books

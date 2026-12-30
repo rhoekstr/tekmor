@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass
 from typing import Literal
 
@@ -65,9 +66,10 @@ class Diff:
 class Draft:
     """A retrained copy. The menu stays as it is until ``accept``."""
 
-    def __init__(self, menu: _core.Menu, draft: _core.Draft):
+    def __init__(self, menu: _core.Menu, draft: _core.Draft, changing: threading.RLock):
         self._menu = menu
         self._draft = draft
+        self._changing = changing
 
     @property
     def top(self) -> Category:
@@ -77,4 +79,5 @@ class Draft:
         return Diff(*self._draft.diff())
 
     def accept(self) -> None:
-        self._menu.accept(self._draft)
+        with self._changing:
+            self._menu.accept(self._draft)

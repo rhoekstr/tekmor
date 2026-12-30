@@ -57,7 +57,7 @@ pub fn answer(question: &[u8], extra: &[u8]) -> Result<Value> {
     let mut given = Given(question.into_iter());
     let name: String = given.next()?;
     match name.as_str() {
-        "about" => Ok(json!({ "version": env!("CARGO_PKG_VERSION"), "root": tekmor::menu::ROOT })),
+        "about" => Ok(json!({ "version": env!("CARGO_PKG_VERSION") })),
         "drop" => {
             shelf::drop_it(given.next()?);
             Ok(Value::Null)

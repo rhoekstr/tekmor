@@ -4,14 +4,12 @@
  * The core never calls anything itself. It says what it needs, and goes on when that is there.
  */
 
-import { idList, packed, scored, whole } from "./checks.js";
+import { LONGEST, idList, packed, scored, whole } from "./checks.js";
 import { ask, askWith } from "./core.js";
 import { ModelError, kindOf } from "./errors.js";
 
 /** Questions at work at once for people who wait for a screen. Past that, the core goes without. */
 const WAITING = 8;
-/** The longest a timer can run, in milliseconds. */
-const LONGEST = 2 ** 31 - 1;
 
 /** What an app brought along for its menu. */
 export class Host {

@@ -18,6 +18,7 @@ fn hash(id: &Id) -> u64 {
     hasher.finish()
 }
 
+/// One line in a menu: a single item, or a group of variants behind a picker.
 #[pyclass(frozen, eq, module = "tekmor", name = "Entry")]
 #[derive(PartialEq)]
 pub struct Entry(pub Arc<items::Entry>);
@@ -85,17 +86,8 @@ impl Entry {
     }
 
     #[getter]
-    fn explained(&self) -> String {
-        self.0.explained()
-    }
-
-    #[getter]
     fn embedded(&self) -> String {
         self.0.embedded()
-    }
-
-    fn summary(&self, longest: usize) -> String {
-        self.0.summary(longest)
     }
 
     fn __hash__(&self) -> u64 {
@@ -113,6 +105,7 @@ impl Entry {
     }
 }
 
+/// An option that opens another menu. The top of a menu is a category too.
 #[pyclass(frozen, eq, module = "tekmor", name = "Category")]
 #[derive(PartialEq)]
 pub struct Category(pub Arc<menu::Category>);
@@ -167,11 +160,6 @@ impl Category {
         }
     }
 
-    #[getter]
-    fn is_other(&self) -> bool {
-        self.0.is_other()
-    }
-
     fn categories(&self) -> Vec<Self> {
         fn walk(category: &Arc<menu::Category>, found: &mut Vec<Category>) {
             found.push(Category(category.clone()));
@@ -213,6 +201,7 @@ impl Category {
     }
 }
 
+/// What opening a menu, reading a line and going back cost a person, counted in lines read.
 #[pyclass(frozen, eq, module = "tekmor", name = "EffortModel")]
 #[derive(PartialEq)]
 pub struct EffortModel(pub effort::EffortModel);

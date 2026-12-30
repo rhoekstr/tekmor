@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tekmor.errors import CatalogError
+from tekmor.errors import CatalogError, TekmorError
 from tekmor.files import download, kept
 from tekmor.items import Entry, Item, group_variants
 from tekmor.menu import Category, Option
@@ -28,7 +28,11 @@ SOURCES = {
     "movies/MovieSummaries.tar.gz": "https://www.cs.cmu.edu/~ark/personas/data/MovieSummaries.tar.gz",
 }
 """Everything that is downloaded, and from where. Each has its owner's own terms of use."""
-SEARCHES = "https://raw.githubusercontent.com/rhoekstr/tekmor/main/benchmark/searches/{name}.jsonl"
+SEARCHES = (
+    "https://raw.githubusercontent.com/rhoekstr/tekmor/"
+    "0f56e8c7c262954873bd9372f0384c3ae5ef5b72/benchmark/searches/{name}.jsonl"
+)
+"""Always the same version of them, so that scores can be compared later."""
 
 # The Census Bureau's subject codes, characters 2 and 3 of a table ID, in its own words:
 # https://www.census.gov/programs-surveys/acs/data/data-tables/table-ids-explained.html
@@ -103,6 +107,8 @@ def fetch(name: str, folder: Path | None = None) -> Path:
     path = (folder or home()) / name
     if not path.exists():
         download(SOURCES.get(name) or SEARCHES.format(name=path.stem), path)
+        if not path.exists():
+            raise TekmorError(f"{name} was downloaded, but nothing can be kept in {path.parent}.")
     return path
 
 

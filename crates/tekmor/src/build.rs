@@ -27,8 +27,6 @@ use crate::visits::Visit;
 use crate::wayfinder::WayFinder;
 use crate::ways::{headings_of, planned, Way};
 
-/// Questions the models get at once, unless the app says otherwise.
-pub const WORKERS: usize = 16;
 /// Searches a model gets to read, when the app allows that.
 const SEARCHES: usize = 40;
 

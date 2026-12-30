@@ -5,7 +5,7 @@ How to do each thing with Tekmor, in Python. JavaScript has the same calls, with
 - **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
 - **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages) · [Tune it](#tune-it)
 - **Keep it going:** [Save and load](#save-and-load) · [Add, update and remove](#add-update-and-remove) · [Learn from visits](#learn-from-visits) · [Retrain](#retrain) · [Errors](#errors)
-- **Check it:** [Try it and score it](#try-it-and-score-it) · [Not built](#not-built)
+- **Check it:** [Try it and score it](#try-it-and-score-it)
 
 The code here follows on from block to block. It uses the 70 items of [`examples/quickstart.py`](../examples/quickstart.py), so start Python in the `examples` folder. Blocks that need a language model or a server say so.
 
@@ -26,13 +26,13 @@ An item is a dictionary or a `tekmor.Item`:
 | `text` | Yes | What the thing is, in a sentence or more |
 | `name` | No | The official name. It is never changed. Without one, the text is shown |
 | `fields` | No | What people would look for things by, as text: `{"author": "Jane Austen"}`. Each may become [another way to look](#more-than-one-way-to-look) |
-| `variant_of` | No | The ID of the main item, when this is a version of it. They share one entry in the menu, and `entry.item_ids` lists them. It may not point to another variant |
+| `variant_of` | No | The ID of the main item, when this is a version of it. They share one entry in the menu, with the ID of the main item. `entry.item_ids` lists all of them, so go by that to find one. It may not point to another variant |
 
 Any other key is an error. Keep prices, stock and pictures in your own data, and look them up by `id`.
 
 Two fields have a job of their own. `hint` is shown after the name. `category` is where you keep the thing, and settles names that could mean two things.
 
-**From a CSV file,** pick the columns that people would look for things by, and keep the rest beside the menu:
+**From a CSV file of your own,** pick the columns that people would look for things by, and keep the rest beside the menu:
 
 ```python
 import csv
@@ -215,7 +215,7 @@ menu.open(heading.id, limit=5, likes=for_this_basket)
 
 - **The recommender is yours to get right.** A good one puts what people want nearer. A bad one makes the menu worse than having none: in our tests, random scores cost a few points. Compare yours with no `likes` before you ship it.
 - **One that only repeats what someone bought before** finds the next purchase best, and new things less often.
-- **Pass as many scores as you have.** With only the 20 best, a search gained half as much.
+- **Pass as many scores as you have,** so that it can put everything in order.
 - **The IDs must be text,** as in your items.
 - **If your function fails,** the failure is logged and the menu opens without it. Scores passed directly that cannot be right raise an error.
 
@@ -259,7 +259,7 @@ menu = tekmor.fit(items, llm=llm, workers=2)
 - A `fit` takes about 200 calls for 300 groceries, 480 for 754 Census tables and 770 for 1,205 books. There is no estimate before you start.
 - A `retrain` keeps every description. It asks the model to file items and check headings again, which takes about 60% as many calls as the first `fit`.
 - `CachedModel` keeps every reply on disk. An interrupted `fit` picks up where it stopped and pays for nothing twice.
-- `workers` is how many questions the model gets at once. The default is 16. Use 1 or 2 for a model on your own computer.
+- `workers` is how many questions the model gets at once. The default is 16. Use 1 or 2 for a model on your own computer. `add`, `update` and `retrain` take it too.
 
 **When it goes wrong.** If the model declines some items, they are filed by meaning instead. If it will not even plan how to describe the catalog, `fit` stops with that error. If it cannot be reached, `fit` and `retrain` stop with `ModelError`. `add` and `update` go on without a description, and the next `retrain` writes it.
 
@@ -373,6 +373,7 @@ menu.remove(["new-1"])
 
 - **`add`** files each item in the category that suits it best. A `weak` fit is still filed, so nobody loses it.
 - **`update`** leaves items where they are, and returns the entries that changed. Only those are described again, so you can pass the whole catalog. It cannot change `variant_of`. Remove the item and add it for that.
+- **IDs stay with their things.** What people opened is remembered by ID, so give a new thing a new one.
 - **`remove`** drops categories that are left empty, and leaves short ones for `health` to report.
 
 **To follow a whole catalog,** compare the IDs, then pass everything. Run this every night, or whenever something changes:
@@ -523,7 +524,3 @@ print(lab.score(menu, cases, llm=llm, people=50))
 Each person has one `need`, types one search and looks around the screen, then looks for the same thing in the menu without typing. They see what a person would see, and give up after two wrong things. You also get what was found and how much they had to read. They are best at comparing one menu with another.
 
 How Tekmor itself is scored is in [BENCHMARK](BENCHMARK.md), and the results are in [VERSIONS](VERSIONS.md).
-
-## Not built
-
-Locks on categories, retraining a single branch, titles for different audiences, and an estimate of the calls before a `fit`.

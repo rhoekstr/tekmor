@@ -3,8 +3,10 @@
 import {
   checkedCount,
   checkedItems,
+  checkedLayout,
   checkedNumbers,
   checkedSight,
+  chosen,
   idList,
   layersOf,
   scored,
@@ -32,32 +34,38 @@ class Readable {
   }
 
   /** Search results with the menus around them, each part as long as `layout` says. */
-  async screen(context, { layout, also, likes } = {}) {
-    const lines = checkedNumbers(layout, "a layout") ?? {};
+  async screen(context, options) {
+    const { layout, also, likes } = chosen(options, ["layout", "also", "likes"]);
+    const lines = checkedLayout(layout);
     const found = also === undefined || also === null ? null : idList(also);
     const made = await this.#liked("screen", likes, null, layersOf(context), lines, found);
     return { ...made, options: [...made.results, ...made.more, ...made.menus] };
   }
 
   /** Where to open the menu for this person: likely items first, then the best branches. */
-  place(context, { seconds = 0, likes } = {}) {
+  async place(context, options) {
+    const { seconds = 0, likes } = chosen(options, ["seconds", "likes"]);
+    if (seconds !== null && !(seconds >= 0)) throw new RangeError("seconds must be 0 or more, or null.");
     return this.#liked("place", likes, seconds, layersOf(context), seconds === null || seconds > 0);
   }
 
   /** What is in one category, the likeliest things first and at most `limit` of them. */
-  async open(id, { context, limit, likes } = {}) {
+  async open(id, options) {
+    const { context, limit, likes } = chosen(options, ["context", "limit", "likes"]);
     const count = limit === undefined || limit === null ? null : checkedCount(limit, "limit");
     const made = await this.#liked("open", likes, null, id, layersOf(context), count);
     return { ...made, options: [...made.items, ...made.headings] };
   }
 
   /** What to show next to one item: similar ones, and its fellows in every way people look. */
-  beside(itemId, { limit = 5 } = {}) {
+  async beside(itemId, options) {
+    const { limit = 5 } = chosen(options, ["limit"]);
     return this.#asked("beside", itemId, checkedCount(limit, "limit"));
   }
 
   /** The things closest to these words, in meaning and in wording. */
-  search(text, { limit = 20, likes } = {}) {
+  async search(text, options) {
+    const { limit = 20, likes } = chosen(options, ["limit", "likes"]);
     return this.#liked("search", likes, null, typed(text), checkedCount(limit, "limit"));
   }
 
@@ -111,15 +119,13 @@ export class Menu extends Readable {
   }
 
   /** File new items into the categories that suit them best. Categories never change. */
-  async add(items) {
-    const rows = checkedItems(items);
-    return this.#change(() => this._host.run(ask("menu.add", this._number, rows, WORKERS)));
+  async add(items, options) {
+    return this.#fed("menu.add", items, options);
   }
 
   /** Take in new versions of items that are here already, and say which of them changed. */
-  async update(items) {
-    const rows = checkedItems(items);
-    return this.#change(() => this._host.run(ask("menu.update", this._number, rows, WORKERS)));
+  async update(items, options) {
+    return this.#fed("menu.update", items, options);
   }
 
   /** Take items out. A category may be left short, and `health` will say so. */
@@ -140,15 +146,18 @@ export class Menu extends Readable {
   }
 
   /** Remember one person's path. It counts from the next search on. */
-  record({ chosen = [], found, context } = {}) {
-    const visit = { chosen: idList(chosen).map(whole), found: typed(found), context: typed(context) };
+  record(visited) {
+    const { chosen: opened, found, context } = chosen(visited, ["chosen", "found", "context"]);
+    const visit = { chosen: idList(opened ?? []).map(whole), found: typed(found), context: typed(context) };
     ask("menu.record", this._number, { ...visit, found: visit.found || null, context: visit.context || null });
   }
 
   /** Build the menu again from the items it holds now. Nothing changes until `accept`. */
-  async retrain({ refreshLookalikes = false, showSearches = false, workers = WORKERS } = {}) {
-    checkedCount(workers, "workers", 1);
-    const job = ask("menu.retrain", this._number, refreshLookalikes, showSearches, workers);
+  async retrain(options) {
+    const names = ["refreshLookalikes", "showSearches", "workers"];
+    const { refreshLookalikes = false, showSearches = false, workers = WORKERS } = chosen(options, names);
+    const atOnce = checkedCount(workers, "workers", 1);
+    const job = ask("menu.retrain", this._number, refreshLookalikes, showSearches, atOnce);
     const number = await this._host.run(job);
     return new Draft(OURS, number, (draft) =>
       this.#change(() => ask("draft.accept", draft(), this._number)),
@@ -165,9 +174,15 @@ export class Menu extends Readable {
     return ask("menu.save", this._number);
   }
 
-  /** Frees its memory now. Without this, that happens some time after the last use. */
+  /** Frees its memory now, or with the last of its views. Without this, that happens some time later. */
   close() {
     letGo(this, this._number);
+  }
+
+  #fed(name, items, options) {
+    const { workers = WORKERS } = chosen(options, ["workers"]);
+    const [rows, atOnce] = [checkedItems(items), checkedCount(workers, "workers", 1)];
+    return this.#change(() => this._host.run(ask(name, this._number, rows, atOnce)));
   }
 
   #change(work) {
@@ -234,20 +249,24 @@ class Draft {
   }
 }
 
+const BROUGHT = ["embedder", "llm", "planner", "search", "language", "warn", "tuning"];
+
 /** Build a menu. Each item needs an `id` and a `text`, and may have a `name`. */
-export async function fit(items, options = {}) {
+export async function fit(items, given) {
+  const options = chosen(given, [...BROUGHT, "effort", "multipleHomes", "workers"]);
   const { effort, tuning, multipleHomes = true, workers = WORKERS } = options;
   const rows = checkedItems(items);
-  checkedCount(workers, "workers", 1);
+  const atOnce = checkedCount(workers, "workers", 1);
   const [costs, settings] = [checkedNumbers(effort, "effort"), checkedNumbers(tuning, "the tuning")];
   await ready();
   const [host, tools] = brought(options, options.embedder ?? wordsEmbedder());
-  const job = ask("menu.fit", rows, ...tools, workers, costs, settings, multipleHomes);
+  const job = ask("menu.fit", rows, ...tools, atOnce, costs, settings, multipleHomes);
   return new Menu(OURS, await host.run(job), host);
 }
 
 /** Read a saved menu. `tuning` takes the place of the settings it was saved with. */
-export async function load(text, options = {}) {
+export async function load(text, given) {
+  const options = chosen(given, BROUGHT);
   if (typeof text !== "string") throw new TypeError("Pass the text of a saved menu.");
   const settings = checkedNumbers(options.tuning, "the tuning");
   await ready();

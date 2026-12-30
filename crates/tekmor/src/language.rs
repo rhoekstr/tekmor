@@ -53,7 +53,7 @@ pub struct Language {
     pub everything: String,
     pub closest: String,
 
-    known: Mutex<HashMap<Arc<str>, Arc<Counted>>>,
+    known: Mutex<Known>,
 }
 
 fn all(words: &[&str]) -> HashSet<String> {
@@ -94,9 +94,18 @@ impl Default for Language {
     }
 }
 
+/// The words of the texts that were read, and how many bytes those texts have.
+#[derive(Debug, Default)]
+struct Known {
+    words: HashMap<Arc<str>, Arc<Counted>>,
+    size: usize,
+}
+
 impl Language {
     /// Texts whose words are remembered.
     const REMEMBERED: usize = 50_000;
+    /// Bytes of text remembered. Nothing else limits how much someone may type.
+    const LARGEST: usize = 64 << 20;
 
     pub fn checked(self) -> Result<Self> {
         let limits = [self.heading_words, self.heading_letters, self.name_words, self.name_letters];
@@ -139,7 +148,7 @@ impl Language {
     pub async fn counted<T: AsRef<str>>(&self, desk: &Desk, texts: &[T]) -> Result<Vec<Arc<Counted>>> {
         let mut found: Vec<Option<Arc<Counted>>> = {
             let known = self.known.lock().unwrap();
-            texts.iter().map(|text| known.get(text.as_ref()).cloned()).collect()
+            texts.iter().map(|text| known.words.get(text.as_ref()).cloned()).collect()
         };
         let missing: Vec<usize> = (0..texts.len()).filter(|&n| found[n].is_none()).collect();
         if !missing.is_empty() {
@@ -153,12 +162,13 @@ impl Language {
                 },
             };
             let mut known = self.known.lock().unwrap();
-            if known.len() + new.len() > Self::REMEMBERED {
-                known.clear();
+            if known.words.len() + new.len() > Self::REMEMBERED || known.size > Self::LARGEST {
+                *known = Known::default();
             }
             for ((n, text), words) in missing.into_iter().zip(new).zip(split) {
                 let words = Arc::new(counted(words));
-                known.insert(text, words.clone());
+                known.size += text.len();
+                known.words.insert(text, words.clone());
                 found[n] = Some(words);
             }
         }

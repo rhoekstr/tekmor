@@ -181,3 +181,65 @@ test("the package and its core have one version", async () => {
   await tekmor.ready();
   assert.equal(ask("about").version, version);
 });
+
+test("an option with a wrong name is refused, and so is a forgotten await", async () => {
+  await assert.rejects(tekmor.fit(ITEMS, { embeder: null }), /no option "embeder"/);
+  const menu = await tekmor.fit(ITEMS);
+  await assert.rejects(menu.search("whale", 5), TypeError);
+  await assert.rejects(menu.screen("whale", { results: 1 }), /layout/);
+  await assert.rejects(menu.screen(Promise.resolve("whale")), /Await it/);
+  await assert.rejects(menu.screen("whale", { likes: Promise.resolve([]) }), /Await it/);
+  await assert.rejects(menu.screen("whale", { layout: { results: -1 } }), RangeError);
+  assert.throws(() => menu.record({ find: "i1" }), TypeError);
+  assert.deepEqual(await menu.screen(new Map([["typed", "whale"]])), await menu.screen("whale"));
+  assert.equal((await menu.search("whale", { limit: Number.MAX_SAFE_INTEGER })).length, 60);
+});
+
+test("half an emoji does no harm wherever it comes from", async () => {
+  const words = (text) => text.split("");
+  const menu = await tekmor.fit(ITEMS, { language: { name: "letters", words } });
+  assert.ok((await menu.search("whale 🐋")).length > 0);
+  const heard = [];
+  const other = await tekmor.fit(ITEMS, { warn: (message) => heard.push(message) });
+  const likes = () => {
+    throw new Error("cut \ud83d here");
+  };
+  assert.equal((await other.screen("whale", { likes })).results[0].text.startsWith("whale"), true);
+  assert.equal(heard.length, 1);
+  assert.throws(() => menu.path('\\ud83d"\ud83d'), /\\\\ud83d/);
+});
+
+test("a closed menu says so", async () => {
+  const menu = await tekmor.fit(ITEMS);
+  menu.close();
+  await assert.rejects(menu.search("whale"), /closed/);
+});
+
+test("a menu opened by words alone still belongs to its embedder", async () => {
+  const embedder = { name: "own", vectors: (texts) => texts.map((text) => [text.length, 1]) };
+  const saved = (await tekmor.fit(ITEMS, { embedder })).save();
+  const borrowed = await tekmor.load(saved, { embedder: tekmor.wordsEmbedder() });
+  assert.equal(JSON.parse(borrowed.save()).embedder, "own");
+  await tekmor.load(borrowed.save(), { embedder });
+});
+
+test("an error of an app's own kind counts as what it is, and workers limit an update", async () => {
+  class Policy extends tekmor.RefusalError {}
+  let [now, most] = [0, 0];
+  const model = {
+    name: "careful",
+    async complete() {
+      most = Math.max(most, (now += 1));
+      await new Promise((done) => setTimeout(done, 1));
+      now -= 1;
+      throw new Policy("not that one");
+    },
+  };
+  // Python built this one with a model, so new things are described by one too.
+  const saved = readFileSync(new URL("python.tekmor.json", import.meta.url), "utf8");
+  const menu = await tekmor.load(saved, { llm: model });
+  const more = Array.from({ length: 40 }, (_, n) => ({ id: `n${n}`, text: `new thing ${n}` }));
+  assert.equal((await menu.add(more, { workers: 2 })).length, 40);
+  assert.equal(most, 2);
+  await assert.rejects(menu.update([], { workers: 0 }), RangeError);
+});

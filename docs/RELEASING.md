@@ -21,6 +21,8 @@
 - In `README.md`, change the GitHub address to `pip install tekmor`, and drop the sentence about Rust. Keep the one about crates.io, where another project has the name.
 - In `js/README.md`, change the part under "Install" to `npm install tekmor`.
 
+The run for a tag fails when one of these is forgotten.
+
 ## Each release
 
 1. Set the version in `Cargo.toml`, which Python uses too, and in `js/package.json`. Run `cargo check`, so that `Cargo.lock` follows. A test fails when the two differ.
@@ -43,5 +45,7 @@ gh workflow run release.yml --ref v1.0.0
 ```bash
 gh release download v1.0.0 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.0.0.tgz
 ```
+
+If the upload to PyPI breaks off halfway, open that run on GitHub and choose "Re-run failed jobs". A new run would build the packages again, and PyPI refuses a second file with the same name.
 
 A version can never be uploaded to PyPI or npm twice, not even after it is deleted. A mistake needs a new number.

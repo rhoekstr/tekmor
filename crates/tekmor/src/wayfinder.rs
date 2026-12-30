@@ -216,7 +216,7 @@ impl WayFinder<'_> {
     /// What a model gets to see. It is told when the values are the owner's own.
     fn shown_name(&self, source: &str) -> String {
         match source.strip_prefix(FIELD) {
-            Some(field) => format!("{field}{OWNED}"),
+            Some(field) => format!("{}{OWNED}", text::on_one_line(field)),
             None => self.level_name(source),
         }
     }
