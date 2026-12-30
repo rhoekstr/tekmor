@@ -139,8 +139,8 @@ class ServerModel:
         raise AssertionError("unreachable")
 
     def _why(self, error: Exception) -> str:
-        reason = error.reason if isinstance(error, urllib.error.URLError) else error
-        if isinstance(reason, TimeoutError):
+        # One that was too late to connect at all comes as a URLError, and may well be down.
+        if isinstance(error, TimeoutError):
             return (
                 f" within {self._seconds:g} seconds. Give it more `seconds`, or ask it fewer "
                 "questions at once with `workers`."

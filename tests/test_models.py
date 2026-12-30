@@ -4,6 +4,7 @@ import json
 import sqlite3
 import threading
 import time
+import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
@@ -124,6 +125,17 @@ def test_a_gateway_that_cannot_reach_its_model_is_not_a_refusal(server, said):
     with pytest.raises(tekmor.ModelError) as caught:
         tekmor.ServerModel(server.url, "small").complete("s", "u")
     assert not isinstance(caught.value, tekmor.RefusalError)
+
+
+def test_a_server_that_nobody_can_reach_in_time_may_be_down(monkeypatch):
+    monkeypatch.setattr(models.time, "sleep", lambda _: None)
+
+    def unreachable(*_, **__):
+        raise urllib.error.URLError(TimeoutError("timed out"))
+
+    monkeypatch.setattr(models.urllib.request, "urlopen", unreachable)
+    with pytest.raises(tekmor.ModelError, match="Is it running"):
+        tekmor.ServerModel("http://127.0.0.1:9", "small").complete("s", "u")
 
 
 def test_no_server_is_named_plainly(monkeypatch):
