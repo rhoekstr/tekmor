@@ -60,7 +60,7 @@ for (const group of await menu.beside("sku-107", { limit: 3 })) {
 
 An item has an `id` and a `text`, and if you like a `name` and `fields`. Put in `fields` what people would look for things by, such as a brand or a department, as text. Anything else, such as a price, stays in your own table.
 
-An option is an item to pick or a heading to open: `option.kind` is `"item"` or `"heading"`. Pass a heading's `id` to `menu.open`. Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50, because below that they only slow people down.
+An option is an item to pick or a heading to open: `option.kind` is `"item"` or `"heading"`. Pass a heading's `id` to `menu.open`. Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50.
 
 ## Build once, open anywhere
 
@@ -87,7 +87,7 @@ Or build with `embedder=tekmor.words_embedder()` in Python, and the page downloa
 
 ## When the catalog changes
 
-Don't build again. Tell the menu what is different, and people still find things where they were:
+Tell the menu what is different, and people still find things where they were:
 
 ```js
 const here = new Set(menu.items.map((item) => item.id));
@@ -154,7 +154,7 @@ export function Finder({ onPick }) {
 
 ## Better headings with a language model
 
-Without a language model, your own `fields` make good headings, and Tekmor makes the others from words in the names. From about 50 things on, give it a language model. That plans the categories, files each thing and writes the headings. Use it where you build, not in the page, because a page would show your key to everyone.
+Without a language model, your own `fields` make good headings, and Tekmor makes the others from words in the names. From about 50 things on, give it a language model. That plans the categories, files each thing and writes the headings. Use it where you build, on your own computer or server, so that your key stays private.
 
 ```js
 import Anthropic from "@anthropic-ai/sdk";
@@ -177,7 +177,7 @@ await menu.screen("wood glue", { likes: { a17: 0.9, a4: 0.3 } });
 await menu.open(heading.id, { likes: async (spot) => myRecommender(user, spot.items) });
 ```
 
-What your search finds is shown beside the rest, in `screen.more`. If either one fails, the menu goes without it.
+What your search finds is shown beside the rest, in `screen.more`. The menu still opens when either one fails.
 
 ## Every call
 
@@ -204,7 +204,7 @@ A context is what someone typed, or an object with everything the app knows, the
 ## Good to know
 
 - The core is about 800 KB, compressed. It loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site.
-- In Vue, keep a menu in a `shallowRef`, because a deep `ref` wraps it in a way that its methods cannot work with.
+- In Vue, keep a menu in a `shallowRef`.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.
 - It is quick. On a Mac, a menu of 4,700 things is built in under a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.
 

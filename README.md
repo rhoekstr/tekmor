@@ -62,7 +62,7 @@ menu = tekmor.Menu.load("shop.tekmor.json")
 
 **What goes into an item.** An `id` and a `text`, and if you like a `name` and `fields`. Put in `fields` what people would look for things by, such as a brand or a department, as text. Anything else, such as a price, stays in your own table.
 
-**When the catalog changes,** don't build again. Tell the menu what is different, and people still find things where they were:
+**When the catalog changes,** tell the menu what is different, and people still find things where they were:
 
 ```python
 here = {item.id for item in menu.items}
@@ -107,7 +107,7 @@ The whole menu                       Someone types "put up a shelf"
   › Occasion (70)
 ```
 
-Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50, because below that they only slow people down. The largest catalog tested has 4,687.
+Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50, and is tested on up to 4,687.
 
 ## How well it works
 

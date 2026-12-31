@@ -48,7 +48,7 @@ for entry in shop.screen("hang a picture").results:
     print(entry.label, rows[entry.id]["price"])
 ```
 
-**Without a language model,** things are grouped by how close their descriptions are, and headings are made of words from their names, such as "Hammer & Drill". Some things land in a group you would not have picked. Search still goes by meaning and by words, and your own `fields` give branches with your own headings, such as the departments of a shop. When people will browse the main menu, add a [language model](#use-a-language-model).
+**Without a language model,** things are grouped by how close their descriptions are, and headings are made of words from their names, such as "Hammer & Drill". Search still goes by meaning and by words, and your own `fields` give branches with your own headings, such as the departments of a shop. When people will browse the main menu, add a [language model](#use-a-language-model).
 
 **Names.** Menu headings have one or two words. A `name` longer than four words or 36 letters gets a short name when there is a language model. `entry.label` is what to show, and `entry.name` stays the official one.
 
@@ -118,7 +118,7 @@ screen = menu.screen("bake a cake")                                             
 
 A word or two is enough. The names of the layers are up to you.
 
-**When nothing fits.** `screen.matched` is false when nothing here shares a word with what was typed, and no earlier visit helps. The results are then guesses by meaning alone, so put `screen.menus` first. True promises no more than one shared word: in a shop without dog food, "dog food" still finds a food processor.
+**When nothing fits.** `screen.matched` is false when nothing here shares a word with what was typed, and no earlier visit helps. The results are then guesses by meaning alone, so put `screen.menus` first. One shared word is enough to make it true.
 
 ## Open the menu for someone
 
@@ -178,7 +178,7 @@ menu.screen("whale hunting").more                # what yours found that Tekmor'
 
 - Things both found are shown once, and the headings follow what is on the screen from either.
 - IDs the menu does not have are skipped.
-- If your search fails, the failure is logged and the screen opens without it. Tekmor sets no time limit, so set one of your own.
+- Give your search a time limit. If it fails, the failure is logged and the screen opens without it.
 - `Layout(more=4)` sets how many lines it gets. Otherwise it is 2. `Layout(results=0, more=10)` shows yours alone, with our menus around it.
 - With several [layers](#before-anyone-types), yours gets the first one.
 - If you have already searched, pass the IDs instead:
@@ -230,7 +230,7 @@ mine.screen("drill")      # and mine.search, mine.top, mine.place, mine.open, mi
 
 Hidden items show in no result, menu or count, and a menu with nothing left in it is gone. Keep `mine` while the permissions hold, and make a new one when they change. A function must answer `True` or `False`. Anything else is an error, never a yes.
 
-**Your app must still check access when an item is opened.** [What it cannot hide](HOW_IT_WORKS.md#showing-only-what-someone-may-see-seen_by) matters if even a hint is too much.
+**Your app must still check access when an item is opened.** Headings are [written from the whole catalog](HOW_IT_WORKS.md#showing-only-what-someone-may-see-seen_by), so `fit` a separate menu for what is secret.
 
 ## Use a language model
 
@@ -256,7 +256,7 @@ menu = tekmor.fit(items, llm=llm, workers=2)
 
 **What it costs.** Only `fit`, `add`, `update` and `retrain` ask the model, and `place` with `seconds`.
 
-- A `fit` takes about 200 calls for 300 groceries, 480 for 754 Census tables and 770 for 1,205 books. There is no estimate before you start.
+- A `fit` takes about 200 calls for 300 groceries, 480 for 754 Census tables and 770 for 1,205 books.
 - A `retrain` keeps every description. It asks the model to file items and check headings again, which takes about 60% as many calls as the first `fit`.
 - `CachedModel` keeps every reply on disk. An interrupted `fit` picks up where it stopped and pays for nothing twice.
 - `workers` is how many questions the model gets at once. The default is 16. Use 1 or 2 for a model on your own computer. `add`, `update` and `retrain` take it too.
@@ -270,7 +270,7 @@ The embedder turns text into vectors, for every search. There are three built in
 | Embedder | Extra | Download |
 | --- | --- | --- |
 | `small_embedder()`, the default | None | 30 MB, once |
-| `words_embedder()` | None | Nothing. It goes by shared words alone, so it misses what is only close in meaning |
+| `words_embedder()` | None | Nothing. It goes by shared words |
 | `sentence_embedder(file="vectors.sqlite")` | `[sentence]` | 90 MB, once. Searches a little better, and slower. Without a `file`, a large menu takes a minute to open |
 
 Any object with a `name` and `vectors(texts)` works too. It must return one row of numbers for each text, as lists or as an array of NumPy or the like. `OwnEmbedder` makes one from a function, and keeps the vectors on disk when you pass a `file`. Tekmor scales them and remembers them while it runs. This toy only counts letters:
@@ -302,7 +302,7 @@ menu_cy.save("welsh.tekmor.json")
 menu_cy = tekmor.Menu.load("welsh.tekmor.json", embedder=letters, language=welsh)
 ```
 
-Without a `note`, a model may write English headings for a catalog in another language. A language without spaces between words needs a `words` function of its own. [Every setting](HOW_IT_WORKS.md#tekmorlanguagename-) is listed with its default.
+The `note` tells the model which language to write in. A language without spaces between words needs a `words` function of its own. [Every setting](HOW_IT_WORKS.md#tekmorlanguagename-) is listed with its default.
 
 Menus have been built this way in Japanese and Spanish.
 
@@ -372,7 +372,7 @@ menu.remove(["new-1"])
 ```
 
 - **`add`** files each item in the category that suits it best. A `weak` fit is still filed, so nobody loses it.
-- **`update`** leaves items where they are, and returns the entries that changed. Only those are described again, so you can pass the whole catalog. It cannot change `variant_of`. Remove the item and add it for that.
+- **`update`** leaves items where they are, and returns the entries that changed. Only those are described again, so you can pass the whole catalog. To change `variant_of`, remove the item and add it again.
 - **IDs stay with their things.** What people opened is remembered by ID, so give a new thing a new one.
 - **`remove`** drops categories that are left empty, and leaves short ones for `health` to report.
 

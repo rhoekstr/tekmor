@@ -71,11 +71,11 @@ Finding and liking are two questions. Tekmor answers the first, and a recommende
 - **A function gets a `Spot`:** what was typed, the categories that lead here, and the IDs to put in order. It holds nothing about the person. For a view made with `seen_by`, it names only what that person may see.
 - **A function that fails is left out,** and the failure is logged. Scores passed directly that cannot be right are an error.
 
-**A bad recommender makes a menu worse than none.** Tekmor cannot tell a good one from a bad one, so whoever plugs one in has to check. The weight of 2 only limits the damage after someone typed.
+**The menu is as good as the ranking it gets,** so check your recommender first. A bad one makes a menu worse than none.
 
 **What a recommender knows decides whether it narrows people.** One that knows what goes together helps them find new things as well as familiar ones. One that only knows what they bought before is better for the next purchase, and worse for new things. For discovery, score familiar things lower.
 
-Likes are never saved and teach the menu nothing. Text that is close in meaning is no substitute for a recommender: it finds more of what is in the basket already.
+Likes count for that one call and are never saved.
 
 ## Showing only what someone may see: `seen_by`
 
@@ -87,7 +87,7 @@ Likes are never saved and teach the menu nothing. Text that is close in meaning 
 - It fails closed. If the check fails, or answers anything but `True` or `False`, there is an error and nothing shows.
 - A view follows the menu when that changes. When permissions change, make a new one.
 
-**What it cannot hide.** Headings and descriptions were written with the whole catalog in view. A heading may hint at what else was under it, and `entry.text` holds the sentence that sets an item apart from its lookalikes, which can mention a hidden one. Show people `entry.label` or your own text. If even a hint is too much, `fit` a separate menu for what is secret. The app must also still check permission when an item is opened.
+**What a heading can hint at.** Headings and `entry.text` are written from the whole catalog, including items a person can't see. Show people `entry.label` or your own text, and `fit` a separate menu for what is secret. Your app must check permission when an item is opened.
 
 Making a view and its first screen took about 1 millisecond on catalogs of 300 to 754 items, and about 11 on 4,687. After that, screens are as fast as ever.
 
