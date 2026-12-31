@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - unreleased
+## 1.0.0 - on npm December 31, 2026, unreleased on PyPI
 
 The first full version.
 

@@ -8,12 +8,8 @@ It runs in Node 20.16 or later and in browsers, with React or anything else. The
 
 ## Install
 
-It will be on npm with the first release. Until then, build it from a checkout, which needs [Rust](https://rustup.rs):
-
 ```bash
-git clone https://github.com/rhoekstr/tekmor && cd tekmor/js
-rustup target add wasm32-unknown-unknown
-node build.js && npm pack        # then npm install the file it makes
+npm install tekmor
 ```
 
 ## Quick start: a small shop

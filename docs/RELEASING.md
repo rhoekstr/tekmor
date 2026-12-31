@@ -16,12 +16,11 @@
 
 **npm** needs an account, and `npm login` on the machine that publishes.
 
-**The install lines.** Do this before the tag, because PyPI and npm show each README as it was then:
+**The install line.** Do this before the tag, because PyPI shows the README as it was then. In `README.md`, change the GitHub address to `pip install tekmor`, and drop the sentence about Rust. Keep the one about crates.io, where another project has the name.
 
-- In `README.md`, change the GitHub address to `pip install tekmor`, and drop the sentence about Rust. Keep the one about crates.io, where another project has the name.
-- In `js/README.md`, change the part under "Install" to `npm install tekmor`.
+The run for a tag fails when this is forgotten.
 
-The run for a tag fails when one of these is forgotten.
+**1.0.0 went to npm first,** on December 31, 2026, so skip step 6 for that version. A change to the JavaScript package after that needs a new number.
 
 ## Each release
 

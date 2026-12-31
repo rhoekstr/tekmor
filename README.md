@@ -14,7 +14,15 @@ With Python 3.11 or later:
 pip install 'tekmor @ git+https://github.com/rhoekstr/tekmor'
 ```
 
-Until the first release is on PyPI, this builds the core, which needs [Rust](https://rustup.rs). Tekmor has no dependencies. For Node, browsers and React, see [the JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md). It has the same calls, opens menus that were built in Python, and with the same embedder gives the same menus. The `tekmor` on crates.io is somebody else's project.
+Until the first release is on PyPI, this builds the core, which needs [Rust](https://rustup.rs).
+
+For Node, browsers and React:
+
+```bash
+npm install tekmor
+```
+
+Tekmor has no dependencies. [The JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md) has the same calls, opens menus that were built in Python, and with the same embedder gives the same menus. The `tekmor` on crates.io is somebody else's project.
 
 ## Quick start: a small shop
 
