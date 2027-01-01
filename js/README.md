@@ -12,8 +12,6 @@ It runs in Node 20.16 or later and in browsers, with React or anything else. The
 npm install tekmor
 ```
 
-This page describes 1.1.0, which isn't on npm yet.
-
 ## Quick start: a small shop
 
 A menu, a search and related products, from your own table:

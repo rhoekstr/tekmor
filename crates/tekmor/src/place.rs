@@ -15,7 +15,7 @@ use crate::memory::Memory;
 use crate::menu::{Category, Choice, ROOT};
 use crate::starts::{without_last_word, Starts};
 use crate::state::Tools;
-use crate::text::is_blank;
+use crate::text::{folded, is_blank, trimmed};
 use crate::tuning::Tuning;
 use crate::vectors::{largest, ranked, Matrix};
 use crate::wordsearch::WordIndex;
@@ -70,6 +70,8 @@ pub struct Placer {
     entries: Vec<Arc<Entry>>,
     vectors: Matrix,
     words: WordIndex,
+    /// The name and the label of each entry, to know a whole one when somebody types it.
+    names: Vec<[String; 2]>,
     row_of_item: HashMap<Id, usize>,
     branches: Vec<Arc<Category>>,
     inside: Inside,
@@ -98,6 +100,8 @@ impl Placer {
         let texts = entries.iter().zip(embedded).map(|(entry, text)| format!("{text}. {}", more(entry)));
         let words = WordIndex::new(&tools.language.counted(desk, &texts.collect::<Vec<_>>()).await?);
 
+        let names = entries.iter().map(|entry| [folded(&entry.name), folded(&entry.label())]).collect();
+
         let row: HashMap<&Id, usize> = entries.iter().enumerate().map(|(n, e)| (&e.id, n)).collect();
         let row_of_item = top.by_item().iter().map(|(id, entry)| (id.clone(), row[&entry.id])).collect();
         let branches = shown_alone(&top);
@@ -122,6 +126,7 @@ impl Placer {
             entries,
             vectors,
             words,
+            names,
             row_of_item,
             branches,
             inside,
@@ -225,7 +230,15 @@ impl Placer {
                     shared.iter_mut().zip(&begun.words).for_each(|(shared, begun)| *shared += begun);
                     shared = scaled(shared);
                 }
-                shared.iter_mut().zip(&begun.names).for_each(|(shared, begun)| *shared += begun);
+            }
+            if n == 0 {
+                let typed = folded(trimmed(&asked.texts[0]));
+                for (row, shared) in shared.iter_mut().enumerate() {
+                    // Whoever types a whole name most likely means the thing that has it.
+                    let is_whole = !typed.is_empty() && self.names[row].contains(&typed);
+                    let begun = begun.as_ref().map_or(0.0, |begun| begun.names[row]);
+                    *shared += if is_whole { 1.0 } else { begun };
+                }
             }
             matched |= share > 0.0 && shared.iter().any(|&shared| shared > 0.0);
             let vector = if silent && n == 0 { None } else { vectors.next() };

@@ -117,6 +117,21 @@ def test_a_whole_word_ranks_as_in_any_search_while_someone_goes_on():
         assert menu.search(text, 2, typing=True) == menu.search(text, 2)
 
 
+def test_a_whole_name_comes_first_also_when_the_search_is_finished():
+    """Word matching alone would put the city first, because its text says Ohio more often."""
+    rows = [
+        {"id": "state", "name": "Ohio", "text": "The state you lived in for most of the year"},
+        {"id": "city", "name": "Ohio City", "text": "Ohio City, Ohio"},
+        {"id": "fair", "name": "State Fair", "text": "Ohio fair, in Ohio"},
+    ]
+    menu = made(rows, type_field=None)
+    for typing in (False, True):
+        for text in ("Ohio", "ohio ", "OHIO"):
+            assert menu.search(text, 1, typing=typing)[0].id == "state"
+            assert menu.screen(text, typing=typing).results[0].id == "state"
+    assert menu.search("ohio city", 1)[0].id == "city"
+
+
 def test_typing_goes_by_what_is_already_complete():
     asked = []
 

@@ -22,8 +22,6 @@ For Node, browsers and React:
 npm install tekmor
 ```
 
-This page describes 1.1.0, which isn't on npm yet.
-
 Tekmor has no dependencies. [The JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md) has the same calls, opens menus that were built in Python, and with the same embedder gives the same menus. The `tekmor` on crates.io is somebody else's project.
 
 ## Quick start: a small shop
