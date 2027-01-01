@@ -245,7 +245,7 @@ A context is what someone typed, or an object with everything the app knows, the
 
 ## Good to know
 
-- The core loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site. The file for `tekmor/search` is `tekmor/tekmor-search.wasm`.
+- The core loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site. The file for `tekmor/search` is `tekmor/tekmor-search.wasm`. To have it early, start the download yourself and pass it on: `ready({ wasm: fetch("/tekmor-search.wasm") })`.
 - It runs in browsers from spring 2023 on. An older one needs the file, as above.
 - In Vue, keep a menu in a `shallowRef`.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.
