@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Find it</title>
+  </head>
+  <body>
+    <input id="typed" type="search" aria-label="Search" autocomplete="off">
+    <p id="note" role="status"></p>
+    <ul id="results" aria-label="Results"></ul>
+    <ul id="headings" aria-label="Categories"></ul>
+
+    <script type="module">
+      import { load } from "./tekmor/search.js"; // a copy of node_modules/tekmor/src
+
+      const menu = await load(await (await fetch("./menu.json")).text());
+      const top = (await menu.top()).options; // the main menu
+      const at = (id) => document.getElementById(id);
+      let latest = 0;
+
+      function row(inside, ...beside) {
+        const line = document.createElement("li");
+        line.append(inside, ...beside);
+        return line;
+      }
+
+      function link(entry) {
+        const name = Object.assign(document.createElement("a"), { href: entry.id, textContent: entry.label });
+        return row(name, ` ${entry.text.split("\n")[0]}`); // the other lines are words to search by
+      }
+
+      function button(heading) {
+        const name = Object.assign(document.createElement("button"), { textContent: `${heading.label} (${heading.size})` });
+        name.onclick = () => open(heading);
+        return row(name);
+      }
+
+      function show(note, items, headings) {
+        at("note").textContent = note;
+        at("results").replaceChildren(...items.map(link));
+        at("headings").replaceChildren(...headings.map(button));
+      }
+
+      async function open(heading) {
+        const turn = ++latest;
+        const { items, headings } = await menu.open(heading.id);
+        if (turn === latest) show(heading.label, items, [...headings, ...top]);
+      }
+
+      async function search() {
+        const turn = ++latest;
+        const typed = at("typed").value.trim();
+        if (!typed) return show("", [], top);
+        const { results, menus, guesses, matched, corrected } = await menu.screen(typed, { typing: true });
+        if (turn !== latest) return; // someone typed on in the meantime
+        const close = results.filter((entry) => !guesses.includes(entry.id)); // the others only fill the list
+        const meant = Object.values(corrected).join(", ");
+        const note = meant ? `Showing results for ${meant}` : close.length ? "" : "Nothing has these words. Look in:";
+        show(note, close, matched ? menus : top);
+      }
+
+      at("typed").oninput = search;
+      search();
+    </script>
+  </body>
+</html>

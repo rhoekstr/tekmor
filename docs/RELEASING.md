@@ -30,19 +30,19 @@ The run for a tag fails when this is forgotten.
 4. Push a tag with the same number, and wait for the GitHub release:
 
 ```bash
-git tag -a v1.2.1 -m "Tekmor 1.2.1" && git push origin v1.2.1
+git tag -a v1.3.0 -m "Tekmor 1.3.0" && git push origin v1.3.0
 ```
 
 5. Publish that tag to PyPI:
 
 ```bash
-gh workflow run release.yml --ref v1.2.1
+gh workflow run release.yml --ref v1.3.0
 ```
 
 6. Publish the same file that is attached to the GitHub release to npm:
 
 ```bash
-gh release download v1.2.1 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.2.1.tgz
+gh release download v1.3.0 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.3.0.tgz
 ```
 
 If the upload to PyPI breaks off halfway, open that run on GitHub and choose "Re-run failed jobs". A new run would build the packages again, and PyPI refuses a second file with the same name.

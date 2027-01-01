@@ -26,6 +26,7 @@ pub fn fit(given: &mut Given) -> Result<Value> {
         tuning: tuning.as_ref().map(parts::tuning).transpose()?.unwrap_or_default(),
         multiple_homes: given.next()?,
         type_field: given.next()?,
+        heading_field: given.next()?,
     };
     begin(workers, None, |desk| async move {
         Ok(Made::Kept(Kept::Menu(Arc::new(Menu::fit(desk, tools, items, plan).await?))))
@@ -85,6 +86,7 @@ pub fn health(engine: Arc<Engine>) -> Result<Value> {
             "unclear": texts(&health.unclear),
             "moved": texts(&health.moved),
             "sameName": texts(&health.same),
+            "unplaced": texts(&health.unplaced),
             "retrain": health.retrain(),
         })))
     })

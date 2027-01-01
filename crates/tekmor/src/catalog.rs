@@ -49,12 +49,12 @@ pub fn check_variants<'a>(items: impl IntoIterator<Item = &'a Arc<Item>>) -> Res
     Ok(())
 }
 
-/// An app that names a field for the type of its things should hear when none has it.
-pub fn check_type(field: Option<&str>, items: &[Arc<Item>]) -> Result<()> {
+/// An app that names a field for what it `holds` should hear when no item has it.
+pub fn check_field(field: Option<&str>, holds: &str, items: &[Arc<Item>]) -> Result<()> {
     match field {
-        Some(field) if !items.iter().any(|item| item.fields.contains_key(field)) => Err(Error::catalog(
-            format!("No item has the field {}, which should say what type of thing it is.", quoted(field)),
-        )),
+        Some(field) if !items.iter().any(|item| item.fields.contains_key(field)) => {
+            Err(Error::catalog(format!("No item has the field {}, which should say {holds}.", quoted(field))))
+        }
         _ => Ok(()),
     }
 }

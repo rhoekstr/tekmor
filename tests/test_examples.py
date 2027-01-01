@@ -2,6 +2,7 @@
 
 import re
 import runpy
+import shutil
 import sys
 from pathlib import Path
 
@@ -17,6 +18,7 @@ PROMISED = {
     "shop": "Painting: Paint roller, Masking tape",
     "changing_catalog": "1 gone, 1 changed, 1 new",
     "check_a_menu": "70 of 70 items are in the menu",
+    "written_by_an_agent": "0 pages need another heading, 0 lists are long",
     "search_and_recommender": "Our search adds ['Hammer drill']",
 }
 
@@ -30,7 +32,8 @@ def offline(monkeypatch, tmp_path):
     products = (
         "sku,name,description,department,price\na1,Spirit level,Is a picture straight?,Tools,15\n"
     )
-    Path("products.csv").write_text(products, encoding="utf-8")  # the guide reads it
+    Path("products.csv").write_text(products, encoding="utf-8")  # the guide reads both of these
+    shutil.copy(HERE / "examples" / "library_pages.json", tmp_path)
 
 
 def test_every_example_is_here():

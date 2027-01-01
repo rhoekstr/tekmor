@@ -27,7 +27,19 @@ items ─► describe ─► build the menu ─► other ways to look ─► sav
 8. **More homes** (`homes.rs`, `crowd.rs`). Simulated visitors go through the finished menu, two for each item. Each sees only the headings and one sentence about what they want, without its name, and opens the heading they would try first. An item is repeated in the list where a visitor ended up, if that is not its own. When both went astray, the first one counts. For items that no visitor went astray for, the model is asked whether at least one person in four would open another heading first. Then the model says how many people in ten would open each list first, and an item goes into every other list where that pays: the wrong turns it spares must cost more than one more line for everyone who opens the list. So there is no limit to the homes of an item, but a long list takes only what many people look for there.
 9. **Other ways to look** (`wayfinder.rs`, `ways.rs`). See below.
 
-Steps 2 to 5 repeat for each branch, from the top down. **Without a model,** items are grouped by meaning, headings are made from words the items share, and every item starts with one home.
+Steps 2 to 5 repeat for each branch, from the top down. **Without a model,** items are grouped by meaning, headings are made from words the items share, leaving out little ones such as "you" (`Language.small`), and every item starts with one home.
+
+### Headings that came with the catalog
+
+With `fit(items, heading_field="heading")` steps 2 to 8 are left out, and the main menu is what that field says (`own.rs`). It is for headings that a coding agent or a person wrote.
+
+- The headings stand as they are, in the order in which they first come up. Two that differ only in capitals are one.
+- `>` leads to a heading inside another, and `|` to a second place for the same thing.
+- A heading with fewer than three things gives way, and what it held goes one level up. At the top, what has no heading stands at the end, and from three things on under "Other".
+- No other headings are made for the main menu. The other fields can still become ways to look, apart from the one in `type_field`.
+- `add` files a thing under its heading when the menu has that. Otherwise it goes as near as there is, as a weak fit. `update` moves nothing. `retrain` reads the field again.
+- `health().unplaced` lists the things that stand under none of their headings, and `health().crowded` every heading that would be better divided.
+- The ID of a heading is made of its words, such as `menu:in:Games/Puzzles`, so it is the same at every `fit`.
 
 ### Effort
 
@@ -139,6 +151,7 @@ They are shown as in Python. JavaScript has the same ones, written like `multipl
 | `multiple_homes` | on | Gives items more homes where visitors played by the model look first, or where the model thinks enough people would. Saved with the menu: only a new `fit` changes it. Visits can add homes either way |
 | `effort` | `EffortModel()` | What opening, reading and stepping back cost. Decides how big menus get |
 | `search` | none | Your own search, shown beside ours |
+| `heading_field` | none | The field with the heading each item goes under. These then are the main menu. Saved with the menu. See [Headings that came with the catalog](#headings-that-came-with-the-catalog) |
 | `type_field` | none | The field that says what type of thing each item is. Saved with the menu, and `Menu.load` can set it too |
 | `tuning` | `Tuning()` | How the menu ranks things, opens and learns. See below |
 | `language` | English | The words, limits and labels of the catalog's language. Saved with the menu by name, so pass it again to `load` |

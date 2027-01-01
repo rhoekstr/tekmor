@@ -18,6 +18,7 @@ use crate::homes::MoreHomes;
 use crate::items::{Entry, Id, Item};
 use crate::lookalikes::Neighborhood;
 use crate::menu::Category;
+use crate::own::{self, Wanted};
 use crate::settle::settle;
 use crate::state::Tools;
 use crate::titles::ModelTitler;
@@ -53,6 +54,11 @@ impl Builder {
 
     pub fn has_model(&self) -> bool {
         self.describer.is_some()
+    }
+
+    /// Where the things should stand, when `field` has the headings of the main menu.
+    pub fn wanted(&self, field: Option<&str>, items: &[Arc<Item>]) -> Option<Wanted> {
+        field.map(|field| own::wanted(field, items, &self.tools.language))
     }
 
     /// What a model says about a whole catalog.
@@ -116,13 +122,14 @@ impl Builder {
     }
 
     /// The categories. Without a model every entry gets one home, because closeness is no sign that
-    /// people would look in a second place.
+    /// people would look in a second place. Headings that came with the catalog are taken as they are.
     pub async fn menu(
         &self,
         entries: &[Arc<Entry>],
         described: Option<&Arc<Described>>,
         effort: EffortModel,
         multiple_homes: bool,
+        wanted: Option<&Wanted>,
     ) -> Result<Category> {
         let Tools { embedder, language, .. } = &self.tools;
         let sizer = Arc::new(MenuSizer::new(effort));
@@ -134,6 +141,9 @@ impl Builder {
             model,
         };
         let entries = &described.map_or_else(|| entries.to_vec(), |all| all.enrich(entries));
+        if let Some(wanted) = wanted {
+            return Ok(own::menu(entries, wanted, multiple_homes, language));
+        }
         let (Some(Describer { write, plan, .. }), Some(described)) = (&self.describer, described) else {
             return fitter(None).fit(entries).await;
         };
@@ -158,7 +168,9 @@ impl Builder {
         MoreHomes { write, plan, filer: &filer, sizer: &sizer, described }.add(&top).await
     }
 
-    /// The other ways people look, judged by the model and corrected by what `visits` show.
+    /// The other ways people look, judged by the model and corrected by what `visits` show. The fields in
+    /// `aside` are none of those.
+    #[allow(clippy::too_many_arguments)]
     pub async fn ways(
         &self,
         top: &Category,
@@ -167,6 +179,7 @@ impl Builder {
         known: &[Way],
         visits: &[Arc<Visit>],
         show_searches: bool,
+        aside: &[String],
     ) -> Result<Vec<Way>> {
         let (desk, Tools { embedder, language, .. }) = (&self.desk, &self.tools);
         let finder = WayFinder {
@@ -175,10 +188,11 @@ impl Builder {
             tuning: &self.tuning,
             items,
             described,
+            aside,
         };
         let evidence = match visits {
             [] => None,
-            _ => Some(Evidence::of(desk, language, visits, top, items, described).await?),
+            _ => Some(Evidence::of(desk, language, visits, top, items, described, aside).await?),
         };
         let searches = if show_searches { searches_of(visits, top, SEARCHES) } else { Vec::new() };
         let mut made = Vec::new();

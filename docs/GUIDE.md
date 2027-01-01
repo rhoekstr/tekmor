@@ -2,7 +2,7 @@
 
 How to do each thing with Tekmor, in Python. JavaScript has the same calls, with names like `seenBy` for `seen_by`, and [its own page](../js/README.md) shows what differs. [HOW_IT_WORKS](HOW_IT_WORKS.md) explains what happens inside and lists every setting.
 
-- **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Say what type of thing it is](#say-what-type-of-thing-it-is) · [While someone types](#while-someone-types) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
+- **Build and open:** [Build a menu](#build-a-menu) · [Let a coding agent write the menu](#let-a-coding-agent-write-the-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Say what type of thing it is](#say-what-type-of-thing-it-is) · [While someone types](#while-someone-types) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open) · [Choose how much to show](#choose-how-much-to-show)
 - **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages) · [Tune it](#tune-it)
 - **Keep it going:** [Save and load](#save-and-load) · [Add, update and remove](#add-update-and-remove) · [Learn from visits](#learn-from-visits) · [Retrain](#retrain) · [Errors](#errors)
 - **Check it:** [Try it and score it](#try-it-and-score-it)
@@ -48,13 +48,13 @@ for entry in shop.screen("hang a picture").results:
     print(entry.label, rows[entry.id]["price"])
 ```
 
-**Without a language model,** things are grouped by how close their descriptions are, and headings are made of words from their names, such as "Hammer & Drill". Search still goes by meaning and by words, and your own `fields` give branches with your own headings, such as the departments of a shop. When people will browse the main menu, add a [language model](#use-a-language-model).
+**Without a language model,** things are grouped by how close their descriptions are, and headings are made of words from their names, such as "Hammer & Drill". Search still goes by meaning and by words, and your own `fields` give branches with your own headings, such as the departments of a shop. When people will browse the main menu, [write the headings yourself](#let-a-coding-agent-write-the-menu) or add a [language model](#use-a-language-model).
 
 **Names.** Menu headings have one or two words. A `name` longer than four words or 36 letters gets a short name when there is a language model. `entry.label` is what to show, and `entry.name` stays the official one.
 
 **Short lists stay flat.** A menu of categories needs about 50 things or more. The largest catalog tested has 4,687.
 
-**`fit` starts over, so use it once.** Every description is kept until its item changes. Later, use `add`, `update` and `retrain`, which pay only for what is new.
+**With a language model, use `fit` once,** because it starts over. Every description is kept until its item changes. Later, use `add`, `update` and `retrain`, which pay only for what is new.
 
 ### Unclear names
 
@@ -77,6 +77,77 @@ With a language model, an item also stands in other categories when simulated vi
 One person wants a book about whales, another wants whatever Jane Austen wrote. Besides the main menu by kind of thing, `fit` adds a branch for each other way people would really start, such as "Authors" or "Uses". Nobody has to name them.
 
 The model picks them from the items' `fields` and its own descriptions, and writes their headings. Without a model they come from `fields` alone, and each goes by the name of its field, such as "Occasion" in the example. A field is used only when it narrows things down: at least half of the items have a value, no value holds more than half of them, and at least three values are shared by three items or more.
+
+## Let a coding agent write the menu
+
+With a language model, Tekmor asks it to describe each thing, plan the categories, file everything and write the headings. A coding agent that is working on your project, or you, can write all of that down instead. Then `fit` needs no model and no key, costs nothing, and gives the same menu from the same file every time.
+
+**What to write.** One row for each thing, in a file that stays in the project:
+
+```json
+{"id": "/legal", "name": "Ask a lawyer", "about": "Twenty free minutes about housing, family or debt.",
+ "words": "eviction, landlord, divorce, legal aid, rent", "heading": "Get Help", "type": "Event"}
+```
+
+| Part | What to write | Where it goes |
+| --- | --- | --- |
+| `name` | What people would call it, in four words or fewer | `name` |
+| `about` | One sentence that says what it is and when someone wants it. People see this | The first line of `text` |
+| `words` | 5 to 15 words or short phrases that people would type and that the name and the sentence lack | The rest of `text` |
+| `heading` | Where someone who wants it would look first | A field, named in `heading_field` |
+| `type` | What it is, such as "Form" or "Event". Leave it out when everything is the same | A field, named in `type_field` |
+
+```python
+import json
+from pathlib import Path
+
+pages = json.loads(Path("library_pages.json").read_text(encoding="utf-8"))
+library = tekmor.fit(
+    (
+        {"id": page["id"], "name": page["name"], "text": f"{page['about']}\n{page['words']}",
+         "fields": {"heading": page["heading"], "type": page["type"]}}
+        for page in pages
+    ),
+    heading_field="heading",
+    type_field="type",
+)
+```
+
+**Headings.** They are the whole main menu, in the order in which they first come up in your file, and Tekmor adds none of its own.
+
+- Read the whole list before choosing any. Aim for 5 to 12, of one or two everyday words. A visitor must be able to choose between every two of them, so not both "Work" and "Jobs".
+- File each thing by what it is for, not by words it shares with a heading. A cash register is shop equipment, not a drawer.
+- Each heading needs three things or more. What stands under a smaller one goes one level up, and `health().unplaced` lists it.
+- Never write "Other" or "Miscellaneous". Things without a heading stand at the end of the menu, and from three on Tekmor puts them under "Other" itself.
+- `"Borrow | Kids & Teens"` puts a thing in two places. Do that when at least one in four people who want it would open the second one first.
+- `"Games > Puzzles"` makes a heading inside another. [Few menus need that](#a-heading-inside-a-heading).
+
+**Words.** Think of someone who needs the thing and does not know what it is called. What is wrong, what are they trying to do, what do other people call it? For a lawyer's hour that is "eviction", "landlord" and "rent". A few words for a need close by help people come across things they would not have asked for. Spell everything right. Tekmor [matches a misspelled search](#while-someone-types) to the words in your file, so "squeek" finds the brakes once "squeak" is there. A mix-up that is a word itself, such as "breaks" for brakes, is worth adding.
+
+**Other fields** each become [another way to look](#more-than-one-way-to-look) beside the headings, when they narrow things down. Leave out those that nobody would browse by. The one named in `type_field` gets no branch here.
+
+**A long list.** Settle the headings first, then write the rows 25 to 50 at a time with the headings in view. Afterwards compare the number of rows with the number of things you started from.
+
+**Check the work,** because a menu that looks tidy can still miss what people type:
+
+```python
+health = library.health()
+print(health.unplaced)      # things that need another heading
+print(health.crowded)       # headings with so many things that two would be better
+
+cases = {"evicted": "/legal", "laid off": "/jobs", "cheap day out": "/passes"}     # what strangers would type
+for typed, page in cases.items():
+    if page not in [entry.id for entry in library.screen(typed).results]:
+        print(f"{typed!r} does not show {page}: add words to that page")
+```
+
+Write the searches before looking at the rows again, or ask another agent for them. Words copied from the rows will always be found.
+
+**When something changes,** change the file and build again. Without a model that takes well under a second, so a website can do it at every build. If your app [learns from visits](#learn-from-visits), use `update`, `add` and `retrain` instead, which keep them. `add` files a new thing under its heading, and a new heading shows after a `retrain`.
+
+**With a language model as well,** `fit(items, llm=llm, heading_field="heading")` keeps your headings, and the model describes the things, so that searches find more.
+
+From many hundreds of things on, or when a catalog changes every day with nobody looking, [let Tekmor ask a language model](#use-a-language-model).
 
 ## Search with menus beside it
 
@@ -214,6 +285,74 @@ for group in menu.beside("thing-1", limit=3):
     print(group.title, [entry.label for entry in group.options])
 ```
 
+## Choose how much to show
+
+The defaults suit a search box with a short list below it. These are good starting points for other places. Try a few searches of your own on each.
+
+### How many results
+
+| Where | Layout | Why |
+| --- | --- | --- |
+| A box that opens under the search field, or a phone | The defaults: 3 to 5 results and up to 3 headings | It fits without scrolling, and the headings show what people did not think of |
+| A page of results | `Layout(results=10, menus=5, close=0, group_from=6)` | There is room, and groups make ten lines quick to read. Ten results with five headings did as well as twenty results in our tests |
+| Products with pictures, which people compare | `Layout(results=12, close=0)`, or more | A picture takes a glance, and people want to weigh several |
+| A box to jump to a setting or a page they know | `Layout(results=5, menus=1)` | They know what they want, so the first line is nearly always it |
+| Next to a menu that is always on the page | `Layout(menus=0)` | The same headings twice only take room |
+
+- **Fewer results with headings beat a longer list.** With three headings beside 3 to 5 results, people came across something better 10 to 20 points more often than with 8 results.
+- **Two headings find a known thing as often as three.** Show three when you want people to discover things.
+- **`close=0` always fills the list.** Otherwise results after the third show only when they are close behind the first.
+- **When `screen.matched` is false,** put the headings first, or show all of `menu.top`. The results are guesses then.
+
+### Pages or sections
+
+Decide what one result opens: a whole page, or a place on it.
+
+- **One item for each page** when a page is about one thing, or fits on a screen or two. Start here.
+- **Also one for each section** when a page answers several questions, such as a manual, a policy or a long project page. Use the address as the ID, such as `/gravel#install`, and give the sections the same heading as their page.
+- **Keep the page's own item too.** It has the name and the everyday words for the whole page. A section has only its own.
+
+Then ask for more results and show the sections under their page, two or three each:
+
+```python
+docs = tekmor.fit([
+    {"id": "/print", "name": "Print and scan", "text": "Send a file from your phone."},
+    {"id": "/print#cost", "name": "What it costs", "text": "Ten cents a page to print, and scans are free."},
+    {"id": "/print#phone", "name": "From your phone", "text": "Email a file to the printer."},
+    {"id": "/rooms", "name": "Meeting rooms", "text": "Free rooms for groups of up to twelve."},
+])
+screen = docs.screen("print from my phone", tekmor.Layout(results=20, close=0, menus=0))
+name_of = {item.id: item.name for item in docs.items}
+pages_found = {}
+for entry in screen.results:
+    if entry.id not in screen.guesses:
+        page, _, section = entry.id.partition("#")
+        pages_found.setdefault(page, []).extend([entry.label] if section else [])
+for page, sections in list(pages_found.items())[:6]:
+    print(name_of[page], sections[:3])            # Print and scan ['From your phone', ...]
+```
+
+### A list in place, or a page for each heading
+
+- **Open a heading in place** when it holds up to about twenty things and people are in the middle of something. They keep what they typed.
+- **Give it a page of its own** when people will link to it or come back to it, when a search engine should find it, or when it holds more. With a `heading_field`, the ID of a heading stays the same as long as its words do, so it can go in the address.
+- **Either way, show the best few first** with [`open(id, limit=5)`](#browse-and-open), and the others behind a line such as "25 more".
+
+### A heading inside a heading
+
+**Keep one level until a heading holds more than about 75 things.** In our tests people found more books in lists of up to 80 that stayed whole than in the same lists divided, and they passed over headings that only led to more headings. `menu.health().crowded` names the ones to divide.
+
+With more than about 20 headings at the top, do the reverse, and put some of them together.
+
+### Headings over groups of results
+
+These say what the results are, such as "Forms" and "Events", and come from `type_field` with `group_from`.
+
+- **Use them** when a list has six or more results of two or more types, and the type decides what someone picks.
+- **Leave them out** for five results or fewer, and when nearly everything is the same type. Show `entry.type` beside the name instead. A heading over one line takes as much room as the line.
+
+The headings of the menu say where to look, and the types what a thing is. "Get Help" is a heading, "Form" is a type.
+
 ## Your own search
 
 Give the menu any function that takes the words and how many results are wanted, and returns item IDs, best first. It can call Elasticsearch, a database or a web API. This one needs a server of yours:
@@ -287,7 +426,7 @@ Hidden items show in no result, menu or count, and a menu with nothing left in i
 
 ## Use a language model
 
-Tekmor works without one, with rougher headings. With one, it describes every item, plans the categories from those descriptions, files the items and writes the headings. The scores are for menus made with one. These blocks need a model:
+Tekmor works without one, with rougher headings or [your own](#let-a-coding-agent-write-the-menu). With one, it describes every item, plans the categories from those descriptions, files the items and writes the headings. The scores are for menus made with one. These blocks need a model:
 
 ```python
 # Claude, with the [claude] extra. Sign in with `ant auth login`, or set ANTHROPIC_API_KEY.
@@ -456,6 +595,7 @@ health.crowded      # categories that have grown too long
 health.thin         # categories with fewer than three options left
 health.moved        # entries whose closest lookalikes have changed
 health.same_name    # entries that share a name and a type, with nothing to tell them apart
+health.unplaced     # with a heading_field, entries that stand under none of their headings
 ```
 
 ## Learn from visits

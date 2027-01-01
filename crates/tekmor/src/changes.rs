@@ -13,6 +13,7 @@ use crate::desk::Desk;
 use crate::engine::Engine;
 use crate::error::{Error, Result};
 use crate::items::{Entry, Id, Item};
+use crate::own::Wanted;
 use crate::state::State;
 use crate::text::quoted;
 
@@ -52,7 +53,7 @@ impl Changes<'_> {
         let described = self.describe(&[&fresh[..], &renamed(&joined, &touched)?].concat()).await?;
         let entries = entries_of(&touched, described.as_deref())?;
         let fresh: Vec<Arc<Entry>> = fresh.iter().map(|entry| entries[&entry.id].clone()).collect();
-        let (suits, weak) = self.engine.file(self.desk, &fresh).await?;
+        let (suits, weak) = self.engine.file(self.desk, &fresh, self.wanted(&touched).as_ref()).await?;
         let after = State {
             items: Arc::new([&state.items[..], &new].concat()),
             top: refill(&state.top, &entries, &suits, &HashSet::new()),
@@ -94,7 +95,7 @@ impl Changes<'_> {
         let changed: IndexMap<Id, Arc<Entry>> =
             changed.iter().map(|entry| (entry.id.clone(), entries[&entry.id].clone())).collect();
         let fresh: Vec<Arc<Entry>> = changed.values().cloned().collect();
-        let (suits, _) = self.engine.file(self.desk, &fresh).await?;
+        let (suits, _) = self.engine.file(self.desk, &fresh, self.wanted(&left).as_ref()).await?;
         let now = places(&state.top);
         let moved = suits.iter().filter(|(id, home)| now[*id].iter().all(|place| place.id != **home));
         let settled = state.weak.iter().filter(|id| !suits.contains_key(*id));
@@ -118,6 +119,11 @@ impl Changes<'_> {
             }
             described => Ok(described.clone()),
         }
+    }
+
+    /// Where these items should stand, when they come with the headings of the main menu.
+    fn wanted(&self, items: &[Arc<Item>]) -> Option<Wanted> {
+        self.builder.wanted(self.engine.state.heading_field.as_deref(), items)
     }
 
     fn check_known<'a>(&self, ids: impl Iterator<Item = &'a Id>) -> Result<()> {

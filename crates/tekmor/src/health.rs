@@ -18,7 +18,8 @@ pub struct Health {
     pub repeated: usize,
     /// Entries that were filed without a good fit.
     pub weak: Vec<Id>,
-    /// Categories that have grown so long that dividing them would save effort.
+    /// Categories that have grown so long that dividing them would save effort. With headings that came
+    /// with the catalog, also those that were as long from the start.
     pub crowded: Vec<Id>,
     /// Categories that removals have left with fewer than three options.
     pub thin: Vec<Id>,
@@ -31,19 +32,25 @@ pub struct Health {
     /// Entries that share a name and a type with another, with nothing to tell people which is which.
     /// Give them another name, or a field that differs.
     pub same: Vec<Id>,
+    /// Entries that stand under none of the headings they came with, because it was missing, had fewer
+    /// than three things, or has changed since the menu was built. Always empty without a heading field.
+    pub unplaced: Vec<Id>,
+    /// Whether the headings came with the catalog, so that no retrain divides a long list.
+    own: bool,
 }
 
 impl Health {
     /// More weak fits than this, out of all items, and a retrain is worth looking at.
     const WEAK_SHARE: f64 = 0.05;
 
-    pub fn of(state: &State, unclear: Vec<Id>, moved: Vec<Id>, same: Vec<Id>) -> Self {
+    pub fn of(state: &State, unclear: Vec<Id>, moved: Vec<Id>, same: Vec<Id>, unplaced: Vec<Id>) -> Self {
+        let own = state.heading_field.is_some();
         let categories = state.top.categories();
         let sizer = MenuSizer::new(state.effort);
         // Whether a list grew so long that dividing it would save effort, and not only a little.
         let crowded = |category: &Category| {
             let size = category.options.len();
-            let grown = category.listed().any(|entry| state.added.contains(&entry.id));
+            let grown = own || category.listed().any(|entry| state.added.contains(&entry.id));
             category.is_list() && grown && sizer.cost(size) < 0.95 * state.effort.opening(size)
         };
         let ids = |keep: &dyn Fn(&Category) -> bool| {
@@ -65,12 +72,14 @@ impl Health {
             unclear,
             moved,
             same,
+            unplaced,
+            own,
         }
     }
 
     /// Whether a retrain is worth looking at.
     pub fn retrain(&self) -> bool {
         let weak = self.weak.len() as f64 > Self::WEAK_SHARE * self.items as f64;
-        !self.crowded.is_empty() || !self.thin.is_empty() || weak
+        (!self.own && !self.crowded.is_empty()) || !self.thin.is_empty() || weak
     }
 }

@@ -286,7 +286,7 @@ impl Engine {
             let counts = (health.items, health.categories, health.levels, health.added, health.repeated);
             let lists = [&health.weak, &health.crowded, &health.thin, &health.unclear, &health.moved];
             let lists = lists.iter().map(|ids| texts(py, ids)).collect::<PyResult<Vec<_>>>()?;
-            Ok((counts, lists, health.retrain(), texts(py, &health.same)?)
+            Ok((counts, lists, health.retrain(), texts(py, &health.same)?, texts(py, &health.unplaced)?)
                 .into_pyobject(py)?
                 .into_any()
                 .unbind())
@@ -323,7 +323,7 @@ fn tools(embedder: &Embedder, language: &Language, has_model: bool, has_search: 
 impl Menu {
     /// Builds a menu. The job gives it.
     #[staticmethod]
-    #[pyo3(signature = (items, embedder, language, has_model, has_search, effort, tuning, multiple_homes, type_field, workers))]
+    #[pyo3(signature = (items, embedder, language, has_model, has_search, effort, tuning, multiple_homes, type_field, heading_field, workers))]
     #[allow(clippy::too_many_arguments)]
     fn fit(
         items: Vec<ItemParts>,
@@ -335,6 +335,7 @@ impl Menu {
         tuning: Option<Tuning>,
         multiple_homes: bool,
         type_field: Option<String>,
+        heading_field: Option<String>,
         workers: usize,
     ) -> Job {
         let tools = tools(embedder, language, has_model, has_search);
@@ -343,6 +344,7 @@ impl Menu {
             tuning: tuning.map_or_else(Default::default, |tuning| tuning.0),
             multiple_homes,
             type_field,
+            heading_field,
         };
         let items = items.into_iter().map(item).collect();
         Job::new(
@@ -497,5 +499,6 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("LARGEST_MENU", tekmor::menu::LARGEST_MENU)?;
     module.add("MIN_CATEGORY_SIZE", tekmor::menu::MIN_CATEGORY_SIZE)?;
     module.add("ROOT", tekmor::menu::ROOT)?;
+    module.add("SMALL_WORDS", tekmor::language::small_words().collect::<Vec<_>>())?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))
 }

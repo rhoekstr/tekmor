@@ -76,7 +76,10 @@ fn sources(state: &State, language: &Language) -> Sources {
     let mut fields: Vec<&String> = Vec::new();
     for name in state.items.iter().flat_map(|item| item.fields.keys()) {
         // The type is known to be the same, and the hint is part of the label.
-        if !fields.contains(&name) && name != "hint" && state.type_field.as_ref() != Some(name) {
+        if !fields.contains(&name)
+            && name != "hint"
+            && ![&state.type_field, &state.heading_field].contains(&&Some(name.clone()))
+        {
             fields.push(name);
         }
     }

@@ -9,6 +9,7 @@ use crate::catalog::grouped;
 use crate::error::Result;
 use crate::habits::{give, moves};
 use crate::items::Entry;
+use crate::own::aside;
 use crate::state::State;
 use crate::visits::Visit;
 
@@ -43,11 +44,14 @@ pub async fn retrained(
         Some(described) => Some(described.clone()),
     };
     let generation = before.generation + 1;
-    let built = builder.menu(&entries, described.as_ref(), before.effort, before.multiple_homes).await?;
+    let wanted = builder.wanted(before.heading_field.as_deref(), &before.items);
+    let aside = aside(before.heading_field.as_ref(), before.type_field.as_ref());
+    let homes = before.multiple_homes;
+    let built = builder.menu(&entries, described.as_ref(), before.effort, homes, wanted.as_ref()).await?;
     let top = keep_ids(&before.top, &built, generation);
     let moves = moves(&top, visits, &before.effort, &before.tuning);
     let ways = builder
-        .ways(&top, &before.items, described.as_deref(), &before.ways, visits, wishes.show_searches)
+        .ways(&top, &before.items, described.as_deref(), &before.ways, visits, wishes.show_searches, &aside)
         .await?;
     Ok(State {
         items: before.items.clone(),
@@ -62,5 +66,6 @@ pub async fn retrained(
         ways: Arc::new(ways),
         learned: moves.into_iter().map(|one| (one.entry, one.to)).collect(),
         type_field: before.type_field.clone(),
+        heading_field: before.heading_field.clone(),
     })
 }

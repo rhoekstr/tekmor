@@ -28,7 +28,7 @@ const PULL: f32 = 0.5;
 /// How often titles and places are reconsidered without a model.
 const ROUNDS: usize = 3;
 /// Levels below the top. A poor model could go on for so long that the menu cannot be read back.
-const DEEPEST: usize = 12;
+pub const DEEPEST: usize = 12;
 
 type Members = Vec<Vec<Arc<Entry>>>;
 

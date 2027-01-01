@@ -89,17 +89,22 @@ class Draft {
 
 const BROUGHT = ["embedder", "llm", "planner", "search", "language", "warn", "tuning", "typeField"];
 
-/** Build a menu. Each item needs an `id` and a `text`, and may have a `name`. */
+/**
+ * Build a menu. Each item needs an `id` and a `text`, and may have a `name`.
+ *
+ * A coding agent can write the menu itself, without a language model or a key: it puts a heading in a field
+ * of every item and names that field in `headingField`.
+ */
 export async function fit(items, given) {
-  const options = chosen(given, [...BROUGHT, "effort", "multipleHomes", "workers"]);
+  const options = chosen(given, [...BROUGHT, "effort", "headingField", "multipleHomes", "workers"]);
   const { effort, tuning, multipleHomes = true, workers = WORKERS } = options;
-  const typeField = checkedField(options.typeField);
+  const fields = [checkedField(options.typeField), checkedField(options.headingField, "headingField")];
   const rows = checkedItems(items);
   const atOnce = checkedCount(workers, "workers", 1);
   const [costs, settings] = [checkedNumbers(effort, "effort"), checkedNumbers(tuning, "the tuning")];
   await core.ready();
   const [host, tools] = brought(core, options, options.embedder ?? wordsEmbedder());
-  const job = core.ask("menu.fit", rows, ...tools, atOnce, costs, settings, multipleHomes, typeField);
+  const job = core.ask("menu.fit", rows, ...tools, atOnce, costs, settings, multipleHomes, ...fields);
   return new Menu(OURS, await host.run(job), host, core);
 }
 

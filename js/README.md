@@ -58,6 +58,53 @@ An item has an `id` and a `text`, and if you like a `name` and `fields`. Put in 
 
 An option is an item to pick or a heading to open: `option.kind` is `"item"` or `"heading"`. Pass a heading's `id` to `menu.open`. Your own `fields` give headings from a dozen things on. Tekmor adds categories of its own from about 50.
 
+## Let your coding agent write the menu
+
+An AI agent that is working on your project can do the language model's part itself: read your list, and write a heading and a few everyday words for each thing. Then no API key is needed, nothing is billed, and the same file builds the same menu every time. It suits a website, an app's settings, a help center or a small shop, up to some hundreds of things.
+
+To ask for it, say something like this:
+
+> Give this site a search with menus, using Tekmor. Write the headings and the everyday words yourself, as its README says under "Let your coding agent write the menu". Don't connect a language model.
+
+```js
+import { fit } from "tekmor";
+
+// Written by the agent, and kept in a file of the project.
+const rows = [
+  { id: "/legal", name: "Ask a lawyer", heading: "Get Help",
+    about: "Twenty free minutes about housing, family or debt.", words: "eviction, landlord, divorce, rent" },
+  { id: "/jobs", name: "Help finding work", heading: "Get Help",
+    about: "Someone looks over your resume with you.", words: "unemployed, laid off, career, cover letter" },
+  { id: "/taxes", name: "Free tax help", heading: "Get Help",
+    about: "Trained volunteers fill in your return with you.", words: "IRS, refund, income tax" },
+  { id: "/storytime", name: "Storytime", heading: "Kids & Teens",
+    about: "Songs and picture books, every Tuesday.", words: "toddler, baby, preschool, singing" },
+  { id: "/homework", name: "Homework club", heading: "Kids & Teens",
+    about: "Volunteers help with any subject after school.", words: "tutor, math, essay" },
+  { id: "/summer", name: "Summer reading", heading: "Kids & Teens",
+    about: "Read ten books and win a prize.", words: "vacation, challenge, contest" },
+];
+const menu = await fit(
+  rows.map(({ id, name, about, words, heading }) => ({ id, name, text: `${about}\n${words}`, fields: { heading } })),
+  { headingField: "heading" }, // these headings are the menu, and nothing is made up beside them
+);
+
+console.log((await menu.top()).options.map((heading) => heading.label)); // [ 'Get Help', 'Kids & Teens' ]
+console.log((await menu.screen("laid off")).results[0].label); // Help finding work
+console.log((await menu.health()).unplaced); // []: everything stands under its heading
+```
+
+**For the agent:**
+
+1. Read the whole list first, and choose 5 to 12 headings in a visitor's words. One or two words each, such as "Get Help", and never "Other". Each needs three things or more.
+2. Give each thing the heading that someone who wants it would open first. `"Borrow | Kids & Teens"` puts it under both, and `"Games > Puzzles"` under a heading inside another.
+3. Write one sentence that says what it is, then 5 to 15 words that people would type and the name lacks: what it is for, what is wrong when they need it, and what others call it. Spell them right, because Tekmor matches a misspelled search to the words that are here. A mix-up that is a word itself, such as "breaks" for brakes, is worth adding.
+4. Add a `type` field, such as "Form" or "Event", and `typeField: "type"`, when people should see what kind of thing each result is.
+5. Build, fix what `(await menu.health()).unplaced` lists, and try ten searches that a stranger would type. Add words where one misses.
+6. Save the menu in the build step, and let the page only open it. [Here is a complete page](#a-complete-search-page-without-a-bundler).
+
+Show people only the first line of `entry.text`. [How much to show](#how-much-to-show) helps to choose the number of results and headings. The guide has [more on writing a menu](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#let-a-coding-agent-write-the-menu). [`written-by-an-agent.js`](https://github.com/rhoekstr/tekmor/blob/main/js/examples/written-by-an-agent.js) is a complete program.
+
 ## Build once, open anywhere
 
 Build a menu where your catalog is, in Node or in Python, and save it. The page then only opens it:
@@ -81,6 +128,101 @@ const menu = await load(saved, { embedder: await smallEmbedder() });
 
 Or build with `embedder=tekmor.words_embedder()` in Python, and the page downloads nothing more. With the same embedder, both languages give the same menus and the same screens.
 
+## A complete search page, without a bundler
+
+Copy the folder `node_modules/tekmor/src` to `tekmor` beside your page, and save the menu there as `menu.json`. Only the files for searching are downloaded. Serve it over HTTP, such as with `python3 -m http.server`, because browsers don't load modules from a file. This page searches while someone types, says what it corrected, and opens the headings:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Find it</title>
+  </head>
+  <body>
+    <input id="typed" type="search" aria-label="Search" autocomplete="off">
+    <p id="note" role="status"></p>
+    <ul id="results" aria-label="Results"></ul>
+    <ul id="headings" aria-label="Categories"></ul>
+
+    <script type="module">
+      import { load } from "./tekmor/search.js"; // a copy of node_modules/tekmor/src
+
+      const menu = await load(await (await fetch("./menu.json")).text());
+      const top = (await menu.top()).options; // the main menu
+      const at = (id) => document.getElementById(id);
+      let latest = 0;
+
+      function row(inside, ...beside) {
+        const line = document.createElement("li");
+        line.append(inside, ...beside);
+        return line;
+      }
+
+      function link(entry) {
+        const name = Object.assign(document.createElement("a"), { href: entry.id, textContent: entry.label });
+        return row(name, ` ${entry.text.split("\n")[0]}`); // the other lines are words to search by
+      }
+
+      function button(heading) {
+        const name = Object.assign(document.createElement("button"), { textContent: `${heading.label} (${heading.size})` });
+        name.onclick = () => open(heading);
+        return row(name);
+      }
+
+      function show(note, items, headings) {
+        at("note").textContent = note;
+        at("results").replaceChildren(...items.map(link));
+        at("headings").replaceChildren(...headings.map(button));
+      }
+
+      async function open(heading) {
+        const turn = ++latest;
+        const { items, headings } = await menu.open(heading.id);
+        if (turn === latest) show(heading.label, items, [...headings, ...top]);
+      }
+
+      async function search() {
+        const turn = ++latest;
+        const typed = at("typed").value.trim();
+        if (!typed) return show("", [], top);
+        const { results, menus, guesses, matched, corrected } = await menu.screen(typed, { typing: true });
+        if (turn !== latest) return; // someone typed on in the meantime
+        const close = results.filter((entry) => !guesses.includes(entry.id)); // the others only fill the list
+        const meant = Object.values(corrected).join(", ");
+        const note = meant ? `Showing results for ${meant}` : close.length ? "" : "Nothing has these words. Look in:";
+        show(note, close, matched ? menus : top);
+      }
+
+      at("typed").oninput = search;
+      search();
+    </script>
+  </body>
+</html>
+```
+
+It is also in [`search-page.html`](https://github.com/rhoekstr/tekmor/blob/main/js/examples/search-page.html). `menus` are the headings where the other likely things are, the most useful first, so they can differ from those of the results.
+
+## How much to show
+
+`screen` takes a `layout`, and the defaults suit a box under a search field. Good starting points for other places:
+
+| Where | Layout |
+| --- | --- |
+| A box under the search field, or a phone | The defaults: 3 to 5 results and up to 3 headings |
+| A page of results | `{ results: 10, menus: 5, close: 0, groupFrom: 6 }` |
+| Products with pictures, which people compare | `{ results: 12, close: 0 }`, or more |
+| A box to jump to a page that people know | `{ results: 5, menus: 1 }` |
+| Next to a menu that is always on the page | `{ menus: 0 }` |
+
+- **Pages or sections?** Make one item for each page. Add one for each section, with an ID such as `/gravel#install`, when a page is long and answers several questions. Then ask for more results, and show the sections under their page.
+- **Headings over groups of results?** With six or more results of two or more types, such as forms and events. For fewer, show `entry.type` beside the name.
+- **A heading inside a heading?** Only when one holds more than about 75 things. `(await menu.health()).crowded` lists those.
+- **Nothing matched?** When `screen.matched` is false, show the main menu, and leave out the results in `screen.guesses`.
+
+[The guide](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#choose-how-much-to-show) has the reasons.
+
 ## When the catalog changes
 
 Tell the menu what is different, and people still find things where they were:
@@ -92,7 +234,7 @@ await menu.add(catalog.filter((row) => !here.has(row.id))); // files what is new
 await menu.remove(["sku-111"]); // sold out
 ```
 
-Complete programs are in [`examples`](https://github.com/rhoekstr/tekmor/tree/main/js/examples): [a shop](https://github.com/rhoekstr/tekmor/blob/main/js/examples/shop.js), [a catalog that changes](https://github.com/rhoekstr/tekmor/blob/main/js/examples/changing-catalog.js), and [checking a menu in numbers](https://github.com/rhoekstr/tekmor/blob/main/js/examples/check-a-menu.js).
+Complete programs are in [`examples`](https://github.com/rhoekstr/tekmor/tree/main/js/examples): [a menu written by an agent](https://github.com/rhoekstr/tekmor/blob/main/js/examples/written-by-an-agent.js), [a shop](https://github.com/rhoekstr/tekmor/blob/main/js/examples/shop.js), [a catalog that changes](https://github.com/rhoekstr/tekmor/blob/main/js/examples/changing-catalog.js), and [checking a menu in numbers](https://github.com/rhoekstr/tekmor/blob/main/js/examples/check-a-menu.js).
 
 ## Search by words or by meaning
 
@@ -158,7 +300,10 @@ export function Finder({ onPick }) {
     let isCurrent = true;
     loading
       .then((menu) => menu.screen(typed, { typing: true }))
-      .then(({ results, menus }) => isCurrent && setFound({ items: results, headings: menus }));
+      .then(({ results, menus, guesses }) => {
+        const items = results.filter((item) => !guesses.includes(item.id)); // the others only fill the list
+        if (isCurrent) setFound({ items, headings: menus });
+      });
     return () => {
       isCurrent = false;
     };
@@ -195,7 +340,7 @@ Make a heading look different from a thing, as the arrow does here, so that peop
 
 ## Better headings with a language model
 
-Without a language model, your own `fields` make good headings, and Tekmor makes the others from words in the names. From about 50 things on, give it a language model. That plans the categories, files each thing and writes the headings. Use it where you build, on your own computer or server, so that your key stays private.
+When your coding agent doesn't write the headings, your own `fields` make good ones, and Tekmor makes the others from words in the names. From about 50 things on, give it a language model. That plans the categories, files each thing and writes the headings. Use it where you build, on your own computer or server, so that your key stays private.
 
 ```js
 import Anthropic from "@anthropic-ai/sdk";
@@ -237,7 +382,7 @@ What your search finds is shown beside the rest, in `screen.more`. The menu stil
 | `menu.add(items)`, `update(items)`, `remove(ids)` | Keep up with the catalog, without changing categories |
 | `menu.record({ chosen, found, context })` | Remembers what someone typed and opened, so that others find it sooner |
 | `menu.tune(settings)` | Changes how much meaning, words, visits and likes count |
-| `menu.health()`, `menu.retrain()` | What is straining, and a draft to look at with `diff()` and take with `accept()` |
+| `menu.health()`, `menu.retrain()` | What is straining or under no heading, and a draft to look at with `diff()` and take with `accept()` |
 | `menu.undo()` | Goes back to the menu before the last retrain |
 | `menu.close()` | Frees its memory now, not some time later |
 
@@ -245,7 +390,7 @@ A context is what someone typed, or an object with everything the app knows, the
 
 ## Good to know
 
-- The core loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site. The file for `tekmor/search` is `tekmor/tekmor-search.wasm`. To have it early, start the download yourself and pass it on: `ready({ wasm: fetch("/tekmor-search.wasm") })`.
+- The core is packed in the scripts and loads at the first `fit` or `load`, so there is nothing to set up. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site. The file for `tekmor/search` is `tekmor/tekmor-search.wasm`. To have it early, start the download yourself and pass it on: `ready({ wasm: fetch("/tekmor-search.wasm") })`.
 - It runs in browsers from spring 2023 on. An older one needs the file, as above.
 - In Vue, keep a menu in a `shallowRef`.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.

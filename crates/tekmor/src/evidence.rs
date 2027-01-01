@@ -34,8 +34,9 @@ impl Evidence {
         top: &Category,
         items: &[Arc<Item>],
         described: Option<&Described>,
+        aside: &[String],
     ) -> Result<Self> {
-        let sources = sources_of(items, described);
+        let sources = sources_of(items, described, aside);
         let values: Vec<IndexMap<Id, String>> =
             sources.iter().map(|source| raw(source, items, described, language)).collect();
         let branches: Vec<String> = sources.iter().map(|source| format!("{}/", branch_id(source))).collect();
@@ -113,7 +114,8 @@ mod tests {
                 let items: Vec<_> = ids.iter().map(|id| Arc::new(made(id))).collect();
                 let visits: Vec<_> = visits.into_iter().map(Arc::new).collect();
                 let top = menu(&[("Novels", &ids)]);
-                let found = Evidence::of(&model.desk, &model.language, &visits, &top, &items, None).await?;
+                let found =
+                    Evidence::of(&model.desk, &model.language, &visits, &top, &items, None, &[]).await?;
                 Ok(["field:author", "field:author.born"].map(|way| found.settle(way, 0.2, 10.0)))
             },
         )

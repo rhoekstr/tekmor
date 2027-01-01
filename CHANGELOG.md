@@ -1,11 +1,15 @@
 # Changelog
 
-## 1.2.1 - January 1, 2027
+## 1.3.0 - January 1, 2027
 
+- **Your coding agent can write the menu.** It gives each thing a heading and a few everyday words, and `fit(items, heading_field="heading")` uses those headings as they are: in your order, with none made up beside them, and without a language model or a key. `"Games > Puzzles"` is a heading inside another, and `"Games | Gifts"` puts a thing under both. `health().unplaced` lists what still needs a heading. In JavaScript it is `headingField`. The README shows how, for people and for agents.
+- **Better headings without a language model.** Those that Tekmor makes from your words leave out little ones such as "you" and "out", so there is no more "Get & Touch".
+- **A complete search page** for a website without a bundler is in the JavaScript README, ready to copy.
+- **The guide says [how much to show](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#choose-how-much-to-show):** how many results, pages or sections, a list in place or a page of its own, and when to use headings.
 - **Misspelled searches find more.** The meaning of the corrected word counts now, not only the word itself, and a misspelled name still brings its thing to the top. With one slip in every search of our four catalogs, going by meaning too, the right thing was on the screen 63% of the time instead of 58%. That is as often as with everything spelled right.
 - **Fewer words are taken for another.** A word your list does not have, such as "swimming", no longer turns into a short one that looks a little like it, such as "sim".
 
-Saved menus open as they are, and searches without a correction rank as in 1.2.0.
+Saved menus open as they are, and searches without a correction rank as in 1.2.0. Versions before 1.3.0 can't open a menu that was made with `heading_field`.
 
 ## 1.2.0 - January 1, 2027
 

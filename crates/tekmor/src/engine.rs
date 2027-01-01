@@ -20,6 +20,7 @@ use crate::likes::Likes;
 use crate::lookalikes::Neighborhood;
 use crate::memory::Memory;
 use crate::menu::{Category, Choice};
+use crate::own::{followed, unplaced, Wanted};
 use crate::place::{Asked, Placer};
 use crate::reader::{read, Reading};
 use crate::state::{State, Tools};
@@ -325,7 +326,13 @@ impl Engine {
             let near = Neighborhood::new(desk, &self.tools.embedder, &state.top.distinct()).await?;
             moved = near.moved(described);
         }
-        Ok(Health::of(state, unclear, moved, self.shown().same.clone()))
+        Ok(Health::of(
+            state,
+            unclear,
+            moved,
+            self.shown().same.clone(),
+            unplaced(state, &self.tools.language),
+        ))
     }
 
     /// Every item in the menu.
@@ -428,10 +435,14 @@ impl Engine {
     }
 
     /// The best category for each entry, and the entries that are unlike what is there.
+    ///
+    /// The headings that are `wanted` for an entry come first. When the menu lacks the last of them, the
+    /// entry goes as near as there is, and that is a weak fit.
     pub async fn file(
         &self,
         desk: &Desk,
         entries: &[Arc<Entry>],
+        wanted: Option<&Wanted>,
     ) -> Result<(IndexMap<Id, Id>, BTreeSet<Id>)> {
         let (mut homes, mut weak) = (IndexMap::new(), BTreeSet::new());
         if entries.is_empty() {
@@ -443,8 +454,14 @@ impl Engine {
         let scores = self.tools.embedder.vectors(desk, &texts).await?.closeness(&middles);
         for (entry, row) in entries.iter().zip(scores.rows()) {
             let best = largest(row);
-            homes.insert(entry.id.clone(), shelves[best].category.id.clone());
-            if row[best] < shelves[best].edge {
+            let path = wanted.and_then(|wanted| wanted.get(&entry.id)).map(|paths| &paths[0]);
+            let (home, is_weak) = match path.map(|path| followed(&self.state.top, path)) {
+                Some(Some((category, exact))) => (&category.id, !exact),
+                Some(None) => (&shelves[best].category.id, true),
+                None => (&shelves[best].category.id, row[best] < shelves[best].edge),
+            };
+            homes.insert(entry.id.clone(), home.clone());
+            if is_weak {
                 weak.insert(entry.id.clone());
             }
         }

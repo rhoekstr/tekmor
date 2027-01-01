@@ -274,6 +274,14 @@ export interface FitOptions extends Brought {
   multipleHomes?: boolean;
   /** The field that says what type of thing each item is. Every entry then has that as its `type`. */
   typeField?: string;
+  /**
+   * The field with the heading each item goes under, such as "Games", or "Games > Puzzles" for a heading
+   * inside one. These then are the main menu, in the order they first come up, and nothing is invented
+   * beside them. Use it when you can sort the items yourself, as a coding agent can: that needs no language
+   * model and no key. " | " puts an item in two places: "Games | Gifts". A heading needs three items or more.
+   * `health().unplaced` lists the items that stand under none of their headings.
+   */
+  headingField?: string;
   /** How many questions a model may get at once. Usually 16. */
   workers?: number;
 }
@@ -302,7 +310,7 @@ export interface Health {
   repeated: number;
   /** Entries that were filed without a good fit. */
   weak: string[];
-  /** Categories that have grown so long that dividing them would save effort. */
+  /** Categories so long that dividing them would save effort: grown ones, and with a `headingField` any. */
   crowded: string[];
   /** Categories that removals have left with fewer than three options. */
   thin: string[];
@@ -315,6 +323,11 @@ export interface Health {
    * them another name, or a field that differs, with `update`.
    */
   sameName: string[];
+  /**
+   * Entries that stand under none of the headings in their `headingField`, because it was missing, had fewer
+   * than three things, or has changed since the menu was built. Retrain after changing headings.
+   */
+  unplaced: string[];
   /** Whether a retrain is worth looking at. */
   retrain: boolean;
 }
@@ -349,7 +362,7 @@ export interface Readable {
    * model: usually 0, which goes without, and null for as long as it takes.
    */
   place(context: Context, options?: { seconds?: number | null; likes?: Likes }): Promise<Start>;
-  /** What is in one category, the likeliest things first and at most `limit` of them. */
+  /** What is in one category, the likeliest things first and at most `limit` of them. Without a limit, all. */
   open(
     id: string,
     options?: { context?: Context; limit?: number | null; likes?: Likes },

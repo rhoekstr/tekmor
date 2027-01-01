@@ -101,8 +101,8 @@ class Menu(Readable):
             self._core.remove(gone)
 
     def health(self) -> Health:
-        counts, lists, retrain, same = self._host.run(self._engine.health())
-        return Health(*(*counts, *lists, retrain, same))
+        counts, lists, retrain, same, unplaced = self._host.run(self._engine.health())
+        return Health(*(*counts, *lists, retrain, same, unplaced))
 
     @property
     def tuning(self) -> Tuning:
@@ -210,6 +210,7 @@ def fit(
     language: Language = ENGLISH,
     tuning: Tuning | None = None,
     type_field: str | None = None,
+    heading_field: str | None = None,
     workers: int = WORKERS,
 ) -> Menu:
     """Build a menu. Each item needs an ``id`` and a ``text``, and may have a ``name``.
@@ -235,6 +236,20 @@ def fit(
     values "Home state" and "Work state". Every entry then has that as its ``type``, so an app can
     show it beside the name.
 
+    ``heading_field`` names the field with the heading each item goes under, such as "Games", or
+    "Games > Puzzles" for a heading inside one. These then are the main menu, in the order they first
+    come up, and nothing is invented beside them. Use it when you can sort the items yourself, as a
+    coding agent can: that needs no ``llm`` and no key. " | " puts an item in two places, as in
+    "Games | Gifts". A heading needs three items or more, and ``Menu.health`` lists the items that
+    stand under none of their headings as ``unplaced``.
+
+        rows = [
+            {"id": "1", "name": "Chess set", "text": "A board game for two. Also: strategy, gift",
+             "fields": {"heading": "Games > Board games"}},
+            ...
+        ]
+        menu = tekmor.fit(rows, heading_field="heading")
+
     ``workers`` is how many questions ``llm`` and ``planner`` get at once, together.
     """
     rows = item_parts(items)
@@ -250,6 +265,7 @@ def fit(
         tuning._for_core() if tuning else None,
         multiple_homes,
         type_field,
+        heading_field,
         _checked(workers),
     )
     return Menu(host.run(job), host)

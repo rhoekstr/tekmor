@@ -56,6 +56,22 @@ pub struct Language {
     known: Mutex<Known>,
 }
 
+/// English words that never say what a list holds, and what is left of "didn't" and the like.
+const SMALL: &str = "
+and for the with from not other all per but nor yet than then about after before between during into onto
+out off over through under until upon via within without you your yours our ours their theirs his her hers
+its they them she him who whom whose this that these those there here what when where which while why how
+are was were been being has have had does did done can could may might must shall should would get gets
+got let lets any both each either every few more most much many neither none only own same several some
+such too very also just because since though whether again once
+aren couldn didn doesn don hadn hasn haven isn shouldn wasn weren won wouldn
+";
+
+/// The same words, one by one.
+pub fn small_words() -> impl Iterator<Item = &'static str> {
+    SMALL.split_whitespace()
+}
+
 fn all(words: &[&str]) -> HashSet<String> {
     words.iter().map(|word| (*word).to_owned()).collect()
 }
@@ -83,7 +99,7 @@ impl Default for Language {
                 "things",
             ]),
             nothing: all(&["none", "n/a", "na", "unknown", "unspecified", "not applicable", "any", "all"]),
-            small: all(&["and", "for", "the", "with", "from", "not", "other", "all", "per"]),
+            small: small_words().map(str::to_owned).collect(),
             similar: "Similar".into(),
             other: "Other".into(),
             group: "Group {}".into(),

@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::build::Builder;
-use crate::catalog::{check_type, check_variants, checked, grouped};
+use crate::catalog::{check_field, check_variants, checked, grouped};
 use crate::changes::{removed, Changes, Filed};
 use crate::desk::Desk;
 use crate::draft::Draft;
@@ -13,11 +13,15 @@ use crate::engine::Engine;
 use crate::error::{Error, Result};
 use crate::items::{Id, Item};
 use crate::memory::Memory;
+use crate::own::aside;
 use crate::retrain::{retrained, Wishes};
 use crate::saved::{self, Loaded};
 use crate::state::{State, Tools};
 use crate::tuning::Tuning;
 use crate::visits::Visit;
+
+/// What the type field of an item says.
+const TYPE: &str = "what type of thing it is";
 
 /// How a menu is built.
 #[derive(Clone, Debug)]
@@ -28,6 +32,8 @@ pub struct Plan {
     pub multiple_homes: bool,
     /// The field that says what type of thing each item is.
     pub type_field: Option<String>,
+    /// The field with the headings of the main menu, for an app that brings its own.
+    pub heading_field: Option<String>,
 }
 
 impl Default for Plan {
@@ -37,6 +43,7 @@ impl Default for Plan {
             tuning: Tuning::default(),
             multiple_homes: true,
             type_field: None,
+            heading_field: None,
         }
     }
 }
@@ -64,19 +71,23 @@ struct Inside {
 impl Menu {
     /// Builds a menu.
     pub async fn fit(desk: Desk, tools: Tools, items: Vec<Item>, plan: Plan) -> Result<Self> {
-        let Plan { effort, tuning, multiple_homes, type_field } = plan;
+        let Plan { effort, tuning, multiple_homes, type_field, heading_field } = plan;
         let effort = effort.checked()?;
         let items = checked(items)?;
         if items.is_empty() {
             return Err(Error::catalog("There are no items to make a menu from."));
         }
         check_variants(&items)?;
-        check_type(type_field.as_deref(), &items)?;
+        let main = heading_field.as_deref();
+        check_field(type_field.as_deref(), TYPE, &items)?;
+        check_field(main, "which heading it goes under", &items)?;
         let builder = Builder::new(desk, tools.clone(), tuning.clone());
         let entries = grouped(&items)?;
         let described = builder.describe(&entries).await?.map(Arc::new);
-        let top = builder.menu(&entries, described.as_ref(), effort, multiple_homes).await?;
-        let ways = builder.ways(&top, &items, described.as_deref(), &[], &[], false).await?;
+        let wanted = builder.wanted(main, &items);
+        let aside = aside(heading_field.as_ref(), type_field.as_ref());
+        let top = builder.menu(&entries, described.as_ref(), effort, multiple_homes, wanted.as_ref()).await?;
+        let ways = builder.ways(&top, &items, described.as_deref(), &[], &[], false, &aside).await?;
         let state = State {
             items: Arc::new(items),
             top: Arc::new(top),
@@ -90,6 +101,7 @@ impl Menu {
             ways: Arc::new(ways),
             learned: Default::default(),
             type_field,
+            heading_field,
         };
         let made_with = tools.embedder.name.clone();
         Ok(Self::new(tools, made_with, state, Vec::new()))
@@ -126,7 +138,7 @@ impl Menu {
             loaded.state.tuning = tuning;
         }
         if type_field.is_some() {
-            check_type(type_field.as_deref(), &loaded.state.items)?;
+            check_field(type_field.as_deref(), TYPE, &loaded.state.items)?;
             loaded.state.type_field = type_field;
         }
         Ok(Self::new(tools, loaded.embedder, loaded.state, loaded.visits))

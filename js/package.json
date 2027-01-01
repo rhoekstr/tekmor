@@ -1,6 +1,6 @@
 {
   "name": "tekmor",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Library for Python, Node and the browser, with a Rust core, that turns a product catalog, or any list, into browsable category menus, with semantic search and related items built in.",
   "keywords": ["menu", "navigation", "categories", "taxonomy", "search", "semantic-search", "faceted-navigation", "ecommerce", "wasm"],
   "license": "Apache-2.0",

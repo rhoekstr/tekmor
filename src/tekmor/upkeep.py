@@ -32,7 +32,8 @@ class Health:
     weak: tuple[str, ...]
     """Entries that were filed without a good fit."""
     crowded: tuple[str, ...]
-    """Categories that have grown so long that dividing them would save effort."""
+    """Categories so long that dividing them would save effort: those that have grown, and with a
+    ``heading_field`` any."""
     thin: tuple[str, ...]
     """Categories that removals have left with fewer than three options."""
     unclear: tuple[str, ...]
@@ -46,6 +47,10 @@ class Health:
     same_name: tuple[str, ...] = ()
     """Entries that share a name and a type with another, with nothing to tell people which is
     which. Give them another name, or a field that differs, with ``update``."""
+    unplaced: tuple[str, ...] = ()
+    """Entries that stand under none of the headings in their ``heading_field``, because it was missing,
+    had fewer than three things, or has changed since the menu was built. Retrain after changing
+    headings."""
 
 
 @dataclass(frozen=True)

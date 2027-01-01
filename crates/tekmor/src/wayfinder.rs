@@ -50,6 +50,8 @@ pub struct WayFinder<'a> {
     pub tuning: &'a Tuning,
     pub items: &'a [Arc<Item>],
     pub described: Option<&'a Described>,
+    /// Fields that are no way of their own.
+    pub aside: &'a [String],
 }
 
 impl WayFinder<'_> {
@@ -68,7 +70,7 @@ impl WayFinder<'_> {
         let language = self.language;
         let size = top.by_id().len();
         let mut values: IndexMap<String, Values> = IndexMap::new();
-        for source in sources_of(self.items, self.described) {
+        for source in sources_of(self.items, self.described, self.aside) {
             let mut count = Values::new();
             for value in raw(&source, self.items, self.described, language).into_values() {
                 *count.entry(value).or_default() += 1;
@@ -307,6 +309,7 @@ mod tests {
                 tuning: &tuning,
                 items: &items,
                 described: None,
+                aside: &[],
             };
             let ways = finder.find(&top, &known, None, &[]).await?;
             Ok(ways.into_iter().map(|way| (way.title, way.share)).collect())

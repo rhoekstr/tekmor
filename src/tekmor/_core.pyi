@@ -5,6 +5,7 @@ from typing import Any
 
 __version__: str
 ROOT: str
+SMALL_WORDS: list[str]
 """Every category ID starts with this, and no item ID may, so the two never clash."""
 LARGEST_MENU: int
 MIN_CATEGORY_SIZE: int
@@ -197,6 +198,7 @@ class Menu:
         tuning: Tuning | None,
         multiple_homes: bool,
         type_field: str | None,
+        heading_field: str | None,
         workers: int,
     ) -> Job: ...
     @staticmethod

@@ -34,6 +34,8 @@ pub struct State {
     pub learned: IndexMap<Id, Vec<Id>>,
     /// The field that says what type of thing each item is, if the app named one.
     pub type_field: Option<String>,
+    /// The field with the headings of the main menu, if the app brought its own.
+    pub heading_field: Option<String>,
 }
 
 /// What an app brought along for its menu. None of it is saved, apart from its names.

@@ -46,6 +46,7 @@ The README lists every call, and [GUIDE](GUIDE.md) shows how to use them. These 
 - **Only `fit` and an accepted `retrain` create or change categories.** `add` never does. `remove` only drops ones left empty **(default)**.
 - **Only `fit`, `add`, `update` and `retrain` use an LLM,** and all work without one. `place` asks one only when given `seconds`.
 - **Apps bring their own search if they want one.** `fit` and `Menu.load` take any function, and `screen` shows what it finds beside ours. Tekmor buys into no search engine (Robert, December 25, 2026).
+- **A coding agent can do the model's part.** It writes the headings and the everyday words into the catalog, `heading_field` takes its headings as the menu, and no API is called. The README leads with this way (Robert, January 1, 2027).
 - **Nobody is offered what they may not see.** The app says which items a person may see, and `seen_by` gives the menu as if there were no others: no hidden results, and no menus that turn out to be empty (Robert, December 25, 2026).
 
 **Items.** `id` and `text` are required. `name`, `fields` (type, owner, year) and `variant_of` are optional. A `category` field settles bare names that could be two things, and is ignored for clear ones. An official name is never rewritten. When it is longer than four words, the menu shows a short name written by the LLM, and the official one is kept beside it for the app to show on the item itself.

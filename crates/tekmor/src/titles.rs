@@ -71,8 +71,11 @@ fn telling_words(siblings: &Groups, language: &Language) -> Vec<Vec<String>> {
         .map(|group| {
             let mut uses = HashMap::new();
             for entry in group {
-                let found =
-                    if described { common_words(&entry.text) } else { name_words(&entry.name, language) };
+                let found = if described {
+                    common_words(&entry.text, language)
+                } else {
+                    name_words(&entry.name, language)
+                };
                 for word in found {
                     *everywhere.entry(word.clone()).or_default() += 1;
                     *uses.entry(word).or_default() += 1;
@@ -97,15 +100,15 @@ fn telling_words(siblings: &Groups, language: &Language) -> Vec<Vec<String>> {
     siblings.iter().zip(uses).map(telling).collect()
 }
 
-/// Words of four letters or more in lower case, once each.
-fn common_words(text: &str) -> HashSet<String> {
+/// Words of four letters or more in lower case, once each, without the words that say nothing.
+fn common_words(text: &str, language: &Language) -> HashSet<String> {
     let in_word = |c: char| text::is_alphanumeric(c) || text::is_in_word(c) || c == '_';
     let mut found = HashSet::new();
     let mut before = ' ';
     for piece in text.split_inclusive(|c| !in_word(c)) {
         let word = piece.trim_end_matches(|c| !in_word(c));
         let plain = word.chars().all(text::is_in_word) && text::length(word) >= 4;
-        if plain && before != '.' && word.to_lowercase() == word {
+        if plain && before != '.' && word.to_lowercase() == word && !language.small.contains(word) {
             found.insert(word.to_owned());
         }
         before = piece.chars().next_back().unwrap_or(' ');
@@ -312,8 +315,20 @@ mod tests {
     }
 
     #[test]
+    fn little_words_make_no_heading() {
+        let siblings = [
+            entries(&["Get in touch", "Get your touch", "You get touch"]),
+            entries(&["Jam", "Jam tin", "Jam jar"]),
+        ];
+        assert_eq!(titles_from_examples(&Language::default(), &siblings, &[]), ["Touch", "Jam & Jar"]);
+    }
+
+    #[test]
     fn descriptions_give_plain_words_and_no_names() {
-        let words = common_words("A sailor hunts Moby whales, tekmor.lab files and rope_ends");
+        let words = common_words(
+            "A sailor hunts Moby whales with tekmor.lab files and rope_ends",
+            &Language::default(),
+        );
         let expected = ["sailor", "hunts", "whales", "tekmor", "files"].map(str::to_owned);
         assert_eq!(words, expected.into());
     }

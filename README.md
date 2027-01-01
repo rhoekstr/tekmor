@@ -82,7 +82,13 @@ menu.add(row for row in catalog if row["id"] not in here)        # files what is
 menu.remove(["sku-111"])                                         # sold out
 ```
 
-**With or without a language model.** Without one, your own `fields` make good headings, and Tekmor makes the others from words in the names, such as "Hammer & Drill". From about 50 things on, give `fit` a [language model](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#use-a-language-model). It plans the categories, files each thing and writes the headings. The text of your items goes to that model. With a local one or none, nothing leaves your machine.
+**Where the headings come from.** Choose one:
+
+| Who writes them | How | When |
+| --- | --- | --- |
+| **Your coding agent, or you** | A heading for each thing, and [`heading_field`](https://github.com/rhoekstr/tekmor#let-your-coding-agent-write-the-menu). No key and no cost | Up to some hundreds of things, such as a website |
+| **A language model that Tekmor asks** | [`llm=`](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#use-a-language-model). It plans the categories, files each thing and writes the headings. The text of your items goes to that model, which can be one on your own machine | Hundreds to thousands of things, or a catalog that changes without anyone looking |
+| **Tekmor alone** | Nothing to do. Your `fields` become headings, such as the departments here, and from about 50 things on it adds some from words in the names, such as "Hammer & Drill" | A first look, or when people mostly search |
 
 | Extra | What you get |
 | --- | --- |
@@ -93,11 +99,60 @@ menu.remove(["sku-111"])                                         # sold out
 
 | Program | What it shows |
 | --- | --- |
+| [`written_by_an_agent.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/written_by_an_agent.py) | A website's menu that a coding agent wrote, without a key |
 | [`shop.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/shop.py) | A menu, a search and related products |
 | [`changing_catalog.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/changing_catalog.py) | Keeping a saved menu in step with a catalog |
 | [`check_a_menu.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/check_a_menu.py) | Checking a menu in numbers |
 | [`search_and_recommender.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/search_and_recommender.py) | Adding your own search and a recommender |
 | [`quickstart.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/quickstart.py) | A menu with headings, for 70 things |
+
+## Let your coding agent write the menu
+
+An AI agent that is working on your project can do the language model's part itself: read your list, and write a heading and a few everyday words for each thing. Then no API key is needed, nothing is billed, and the same file builds the same menu every time. It suits a website, an app's settings, a help center or a small shop, up to some hundreds of things.
+
+To ask for it, say something like this:
+
+> Give this site a search with menus, using Tekmor. Write the headings and the everyday words yourself, as its README says under "Let your coding agent write the menu". Don't connect a language model.
+
+```python
+import tekmor
+
+# Written by the agent, and kept in a file of the project.
+rows = [
+    {"id": "/legal", "name": "Ask a lawyer", "heading": "Get Help",
+     "about": "Twenty free minutes about housing, family or debt.", "words": "eviction, landlord, divorce, rent"},
+    {"id": "/jobs", "name": "Help finding work", "heading": "Get Help",
+     "about": "Someone looks over your resume with you.", "words": "unemployed, laid off, career, cover letter"},
+    {"id": "/taxes", "name": "Free tax help", "heading": "Get Help",
+     "about": "Trained volunteers fill in your return with you.", "words": "IRS, refund, income tax"},
+    {"id": "/storytime", "name": "Storytime", "heading": "Kids & Teens",
+     "about": "Songs and picture books, every Tuesday.", "words": "toddler, baby, preschool, singing"},
+    {"id": "/homework", "name": "Homework club", "heading": "Kids & Teens",
+     "about": "Volunteers help with any subject after school.", "words": "tutor, math, essay"},
+    {"id": "/summer", "name": "Summer reading", "heading": "Kids & Teens",
+     "about": "Read ten books and win a prize.", "words": "vacation, challenge, contest"},
+]
+menu = tekmor.fit(
+    (
+        {"id": row["id"], "name": row["name"], "text": f"{row['about']}\n{row['words']}",
+         "fields": {"heading": row["heading"]}}
+        for row in rows
+    ),
+    heading_field="heading",      # these headings are the menu, and nothing is made up beside them
+)
+print([heading.label for heading in menu.top.options])      # ['Get Help', 'Kids & Teens']
+print(menu.screen("laid off").results[0].label)             # Help finding work
+print(menu.health().unplaced)                               # (): everything stands under its heading
+```
+
+**For the agent:**
+
+1. Read the whole list first, and choose 5 to 12 headings in a visitor's words. One or two words each, such as "Get Help", and never "Other". Each needs three things or more.
+2. Give each thing the heading that someone who wants it would open first. `"Borrow | Kids & Teens"` puts it under both, and `"Games > Puzzles"` under a heading inside another.
+3. Write one sentence that says what it is, then 5 to 15 words that people would type and the name lacks: what it is for, what is wrong when they need it, and what others call it. Spell them right, because Tekmor matches a misspelled search to the words that are here. A mix-up that is a word itself, such as "breaks" for brakes, is worth adding.
+4. Build, fix what `menu.health().unplaced` lists, and try ten searches that a stranger would type. Add words where one misses.
+
+[The guide](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#let-a-coding-agent-write-the-menu) has the details and [how much to show](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#choose-how-much-to-show). [`written_by_an_agent.py`](https://github.com/rhoekstr/tekmor/blob/main/examples/written_by_an_agent.py) is a complete program, with [the file that the agent wrote](https://github.com/rhoekstr/tekmor/blob/main/examples/library_pages.json).
 
 ## What it looks like
 
@@ -142,6 +197,7 @@ Every catalog is different, so [score your own](https://github.com/rhoekstr/tekm
 | **Search while someone types** | "oh" finds Ohio |
 | **Misspelled words** | "satelite" finds satellite, from the words in your own list, and every screen says which word it used |
 | **Small pages** | For JavaScript, [`tekmor/search`](https://github.com/rhoekstr/tekmor/blob/main/js/README.md#a-small-version-for-pages-that-only-search) opens and searches menus built elsewhere, in about half the download |
+| **Headings of your own** | [Written by you or your coding agent](https://github.com/rhoekstr/tekmor#let-your-coding-agent-write-the-menu), and used as they are |
 | **Swapping the models** | Claude, a local model or none, and any embedder |
 | **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](https://github.com/rhoekstr/tekmor#try-it-and-score-it) |
 

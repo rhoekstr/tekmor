@@ -69,10 +69,11 @@ fn level_of(source: &str) -> Option<usize> {
     source.strip_prefix(LEVEL)?.parse().ok()
 }
 
-/// Everything that could be a way to look.
-pub fn sources_of(items: &[Arc<Item>], described: Option<&Described>) -> Vec<String> {
+/// Everything that could be a way to look, besides the fields in `aside`.
+pub fn sources_of(items: &[Arc<Item>], described: Option<&Described>, aside: &[String]) -> Vec<String> {
     let fields: BTreeSet<&String> = items.iter().flat_map(|item| item.fields.keys()).collect();
-    let fields = fields.into_iter().filter(|name| !KEPT_ASIDE.contains(&name.as_str()));
+    let fields =
+        fields.into_iter().filter(|name| !KEPT_ASIDE.contains(&name.as_str()) && !aside.contains(name));
     // The first two levels say what kind of thing it is, and the main menu already follows that.
     let levels = 2..described.map_or(0, |described| described.levels.len());
     fields.map(|name| format!("{FIELD}{name}")).chain(levels.map(|n| format!("{LEVEL}{n}"))).collect()
@@ -336,7 +337,7 @@ fn cuts(lines: &[Line]) -> Vec<String> {
 }
 
 /// The text without the marks that separate the parts of an ID.
-fn safe(text: &str) -> String {
+pub fn safe(text: &str) -> String {
     text.replace('%', "%25").replace('/', "%2F").replace(':', "%3A")
 }
 

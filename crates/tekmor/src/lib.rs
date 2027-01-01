@@ -36,6 +36,7 @@ pub mod mend;
 pub mod menu;
 pub mod misfits;
 pub mod names;
+pub mod own;
 pub mod pieces;
 pub mod place;
 pub mod reader;

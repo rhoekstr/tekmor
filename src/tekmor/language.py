@@ -52,9 +52,7 @@ class Language:
     )
     """What a model writes when it has nothing to say. Not worth a heading, and neither is a vague
     word alone."""
-    small: frozenset[str] = frozenset(
-        ["and", "for", "the", "with", "from", "not", "other", "all", "per"]
-    )
+    small: frozenset[str] = frozenset(_core.SMALL_WORDS)
     """Words in names that say nothing about a thing. Used for headings made without a model."""
 
     similar: str = "Similar"

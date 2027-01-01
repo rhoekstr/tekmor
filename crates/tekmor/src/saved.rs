@@ -20,7 +20,9 @@ use crate::ways::{Way, FIELD, LEVEL};
 
 /// Every change to what is written needs a new number, a new setting too. A version that does not know
 /// a setting calls the file damaged, and one that does not know a key drops it.
-const FORMAT: u64 = 2;
+const FORMAT: u64 = 3;
+/// What a menu with types needs at least.
+const TYPED: u64 = 2;
 /// A menu that uses nothing new is written the old way, so that an older version can open it too.
 const FIRST: u64 = 1;
 /// More retrains than anyone does, and still a whole number in every language.
@@ -43,6 +45,9 @@ struct Body {
     /// Since format 2.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     type_field: Option<String>,
+    /// Since format 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    heading_field: Option<String>,
     ways: Arc<Vec<Way>>,
     items: Vec<Arc<Item>>,
     described: Option<Arc<Described>>,
@@ -80,8 +85,13 @@ pub struct Loaded {
 pub fn save(state: &State, embedder: &str, language: &str, visits: &[Arc<Visit>]) -> Result<String> {
     let mut learned = state.learned.clone();
     learned.sort_keys();
+    let format = match (&state.heading_field, &state.type_field) {
+        (Some(_), _) => FORMAT,
+        (None, Some(_)) => TYPED,
+        (None, None) => FIRST,
+    };
     let body = Body {
-        format: if state.type_field.is_some() { FORMAT } else { FIRST },
+        format,
         embedder: embedder.to_owned(),
         language: language.to_owned(),
         effort: state.effort,
@@ -90,6 +100,7 @@ pub fn save(state: &State, embedder: &str, language: &str, visits: &[Arc<Visit>]
         multiple_homes: state.multiple_homes,
         learned,
         type_field: state.type_field.clone(),
+        heading_field: state.heading_field.clone(),
         ways: state.ways.clone(),
         items: state.items.to_vec(),
         described: state.described.clone(),
@@ -144,6 +155,7 @@ fn read(body: Body) -> Result<Loaded> {
         ways: body.ways,
         learned: body.learned,
         type_field: body.type_field,
+        heading_field: body.heading_field,
     };
     if let Some(problem) = problem(&state, &entries) {
         return Err(Error::other(problem));
@@ -313,6 +325,10 @@ mod tests {
         assert_eq!((&after.state.weak, &after.state.tuning), (&before.weak, &before.tuning));
         assert_eq!(after.state.type_field, before.type_field);
         assert!(text.contains("\"format\": 2"));
+        before.heading_field = Some("shelf".into());
+        let text = save(&before, "own", "English", std::slice::from_ref(&visit)).unwrap();
+        assert_eq!(load(&text, "it").unwrap().state.heading_field, before.heading_field);
+        assert!(text.contains("\"format\": 3"));
         assert_eq!((after.embedder.as_str(), after.visits), ("own", vec![visit]));
         assert!(text.lines().all(|line| line.chars().count() <= WIDTH + 1) && text.contains("één"));
     }

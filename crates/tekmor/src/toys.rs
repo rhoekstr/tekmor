@@ -61,6 +61,7 @@ pub fn state(lists: &[(&str, &[&str])]) -> State {
         ways: Default::default(),
         learned: Default::default(),
         type_field: None,
+        heading_field: None,
     }
 }
 
