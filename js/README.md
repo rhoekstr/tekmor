@@ -60,7 +60,7 @@ An option is an item to pick or a heading to open: `option.kind` is `"item"` or 
 
 ## Let your coding agent write the menu
 
-An AI agent that is working on your project can do the language model's part itself: read your list, and write a heading and a few everyday words for each thing. Then no API key is needed, nothing is billed, and the same file builds the same menu every time. It suits a website, an app's settings, a help center or a small shop, up to some hundreds of things.
+An AI agent that is working on your project can write the headings and the search words itself, with no API key and no language model connected. It reads your list, and writes a heading and a few everyday words for each thing. Nothing is billed, and the same file builds the same menu every time. It suits a website, an app's settings, a help center or a small shop, up to some hundreds of things.
 
 To ask for it, say something like this:
 
@@ -98,12 +98,12 @@ console.log((await menu.health()).unplaced); // []: everything stands under its 
 
 1. Read the whole list first, and choose 5 to 12 headings in a visitor's words. One or two words each, such as "Get Help", and never "Other". Each needs three things or more.
 2. Give each thing the heading that someone who wants it would open first. `"Borrow | Kids & Teens"` puts it under both, and `"Games > Puzzles"` under a heading inside another.
-3. Write one sentence that says what it is, then 5 to 15 words that people would type and the name lacks: what it is for, what is wrong when they need it, and what others call it. Spell them right, because Tekmor matches a misspelled search to the words that are here. A mix-up that is a word itself, such as "breaks" for brakes, is worth adding.
+3. In `text`, write one sentence that says what it is, and on the next line 5 to 15 words that people would type and the name lacks: what it is for, what is wrong when they need it, and what others call it. Spell them right, because Tekmor matches a misspelled search to the words that are here. A mix-up that is a word itself, such as "breaks" for brakes, is worth adding. Show people only the first line: the rest is for searching.
 4. Add a `type` field, such as "Form" or "Event", and `typeField: "type"`, when people should see what kind of thing each result is.
-5. Build, fix what `(await menu.health()).unplaced` lists, and try ten searches that a stranger would type. Add words where one misses.
+5. Keep what you wrote in a file of its own, where a person can read and correct it, and let the build stop when a thing has no row there. Build, fix what `(await menu.health()).unplaced` lists, and try ten searches that a stranger would type, written before the words or by another agent. Add words where one misses.
 6. Save the menu in the build step, and let the page only open it. [Here is a complete page](#a-complete-search-page-without-a-bundler).
 
-Show people only the first line of `entry.text`. [How much to show](#how-much-to-show) helps to choose the number of results and headings. The guide has [more on writing a menu](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#let-a-coding-agent-write-the-menu). [`written-by-an-agent.js`](https://github.com/rhoekstr/tekmor/blob/main/js/examples/written-by-an-agent.js) is a complete program.
+[How much to show](#how-much-to-show) helps to choose the number of results and headings. The guide has [more on writing a menu](https://github.com/rhoekstr/tekmor/blob/main/docs/GUIDE.md#let-a-coding-agent-write-the-menu). [`written-by-an-agent.js`](https://github.com/rhoekstr/tekmor/blob/main/js/examples/written-by-an-agent.js) is a complete program.
 
 ## Build once, open anywhere
 

@@ -280,6 +280,8 @@ export interface FitOptions extends Brought {
    * beside them. Use it when you can sort the items yourself, as a coding agent can: that needs no language
    * model and no key. " | " puts an item in two places: "Games | Gifts". A heading needs three items or more.
    * `health().unplaced` lists the items that stand under none of their headings.
+   *
+   *     await fit([{ id: "1", text: "Chess", fields: { topic: "Games" } }, …], { headingField: "topic" });
    */
   headingField?: string;
   /** How many questions a model may get at once. Usually 16. */
@@ -308,11 +310,14 @@ export interface Health {
   added: number;
   /** How many entries stand in more than one category. */
   repeated: number;
-  /** Entries that were filed without a good fit. */
+  /** Entries that were filed without a good fit. A retrain finds them a better place, or another heading does. */
   weak: string[];
-  /** Categories so long that dividing them would save effort: grown ones, and with a `headingField` any. */
+  /**
+   * Categories so long that dividing them would save effort: grown ones, which a retrain divides, and with a
+   * `headingField` any. Divide those with a heading inside the heading, such as "Games > Puzzles".
+   */
   crowded: string[];
-  /** Categories that removals have left with fewer than three options. */
+  /** Categories that removals have left with fewer than three options. A retrain puts what is left elsewhere. */
   thin: string[];
   /** Entries whose name could mean two things, with nothing to settle it. */
   unclear: string[];

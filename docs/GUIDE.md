@@ -126,7 +126,7 @@ library = tekmor.fit(
 
 **Other fields** each become [another way to look](#more-than-one-way-to-look) beside the headings, when they narrow things down. Leave out those that nobody would browse by. The one named in `type_field` gets no branch here.
 
-**A long list.** Settle the headings first, then write the rows 25 to 50 at a time with the headings in view. Afterwards compare the number of rows with the number of things you started from.
+**A long list.** Settle the headings first, then write the rows 25 to 50 at a time with the headings in view. Let the build stop when a thing has no row or a row has no thing, so that a new page is never forgotten.
 
 **Check the work,** because a menu that looks tidy can still miss what people type:
 
@@ -141,7 +141,7 @@ for typed, page in cases.items():
         print(f"{typed!r} does not show {page}: add words to that page")
 ```
 
-Write the searches before looking at the rows again, or ask another agent for them. Words copied from the rows will always be found.
+Write the searches before the words, or let another agent write them from the names alone. Words copied from the rows will always be found. To see what the words are worth, [score the same searches](#try-it-and-score-it) with and without them.
 
 **When something changes,** change the file and build again. Without a model that takes well under a second, so a website can do it at every build. If your app [learns from visits](#learn-from-visits), use `update`, `add` and `retrain` instead, which keep them. `add` files a new thing under its heading, and a new heading shows after a `retrain`.
 
@@ -308,9 +308,9 @@ The defaults suit a search box with a short list below it. These are good starti
 
 Decide what one result opens: a whole page, or a place on it.
 
-- **One item for each page** when a page is about one thing, or fits on a screen or two. Start here.
+- **One item for each page** when a page is about one thing, or fits on a screen or two. Start here, and make one for each thing that someone would want to open.
 - **Also one for each section** when a page answers several questions, such as a manual, a policy or a long project page. Use the address as the ID, such as `/gravel#install`, and give the sections the same heading as their page.
-- **Keep the page's own item too.** It has the name and the everyday words for the whole page. A section has only its own.
+- **Keep the page's own item too.** It has the name and the everyday words for the whole page. A section has only its own, so a broad word finds the page and not every part of it.
 
 Then ask for more results and show the sections under their page, two or three each:
 

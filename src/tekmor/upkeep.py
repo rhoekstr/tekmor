@@ -30,12 +30,15 @@ class Health:
     repeated: int
     """How many entries stand in more than one category."""
     weak: tuple[str, ...]
-    """Entries that were filed without a good fit."""
+    """Entries that were filed without a good fit. A retrain finds them a better place, and with a
+    ``heading_field`` another heading does."""
     crowded: tuple[str, ...]
     """Categories so long that dividing them would save effort: those that have grown, and with a
-    ``heading_field`` any."""
+    ``heading_field`` any. A retrain divides the first, and a heading inside the heading the others,
+    such as "Games > Puzzles"."""
     thin: tuple[str, ...]
-    """Categories that removals have left with fewer than three options."""
+    """Categories that removals have left with fewer than three options. A retrain puts what is left
+    elsewhere."""
     unclear: tuple[str, ...]
     """Entries whose name could mean two things, with nothing to settle it. Give them a fuller text
     or a ``category`` field with ``update``."""
