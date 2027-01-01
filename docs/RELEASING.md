@@ -25,7 +25,7 @@ The run for a tag fails when this is forgotten.
 ## Each release
 
 1. Set the version in `Cargo.toml`, which Python uses too, and in `js/package.json`. Run `cargo check`, so that `Cargo.lock` follows. A test fails when the two differ.
-2. In `CHANGELOG.md`, put the date in place of "unreleased". That part becomes the release notes.
+2. In `CHANGELOG.md`, put the date in place of "unreleased". That part becomes the release notes. In both READMEs, take out the line that says this version isn't on npm yet, because npm shows the README it was published with.
 3. Commit, push `main`, and wait for its run to pass.
 4. Push a tag with the same number, and wait for the GitHub release:
 
