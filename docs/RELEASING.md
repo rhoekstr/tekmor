@@ -20,7 +20,7 @@
 
 The run for a tag fails when this is forgotten.
 
-**1.0.0, 1.1.0 and 1.2.0 went to npm alone,** on December 31, 2026 and January 1, 2027. PyPI starts with a later number.
+**1.0.0, 1.1.0, 1.2.0 and 1.3.0 went to npm alone,** on December 31, 2026 and January 1, 2027. PyPI starts with a later number.
 
 ## Each release
 
