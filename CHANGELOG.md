@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.1 - unreleased
+## 1.2.1 - January 1, 2027
 
 - **Misspelled searches find more.** The meaning of the corrected word counts now, not only the word itself, and a misspelled name still brings its thing to the top. With one slip in every search of our four catalogs, going by meaning too, the right thing was on the screen 63% of the time instead of 58%. That is as often as with everything spelled right.
 - **Fewer words are taken for another.** A word your list does not have, such as "swimming", no longer turns into a short one that looks a little like it, such as "sim".
