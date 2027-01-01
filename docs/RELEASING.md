@@ -39,11 +39,13 @@ git tag -a v1.3.0 -m "Tekmor 1.3.0" && git push origin v1.3.0
 gh workflow run release.yml --ref v1.3.0
 ```
 
-6. Publish the same file that is attached to the GitHub release to npm:
+6. Publish the same file that is attached to the GitHub release to npm, after checking it once more for duplicate files:
 
 ```bash
-gh release download v1.3.0 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.3.0.tgz
+gh release download v1.3.0 --pattern 'tekmor-*.tgz' && python3 tools/check_package.py tekmor-1.3.0.tgz && npm publish ./tekmor-1.3.0.tgz
 ```
+
+Every run checks all packages with `tools/check_package.py`. It refuses files that are the same, files that are named like a copy, such as `index 2.js`, and files that are neither in git nor made by the build.
 
 If the upload to PyPI breaks off halfway, open that run on GitHub and choose "Re-run failed jobs". A new run would build the packages again, and PyPI refuses a second file with the same name.
 

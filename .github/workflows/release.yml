@@ -68,6 +68,8 @@ jobs:
         working-directory: js
       - run: npm pack
         working-directory: js
+      - name: No duplicate or stray files
+        run: python3 tools/check_package.py js/tekmor-*.tgz
       - name: Try the built package, away from the source
         run: |
           mkdir /tmp/try && cd /tmp/try && npm init -y > /dev/null
@@ -108,6 +110,9 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.linux }}
           args: --release --locked --out dist
+      - name: No duplicate or stray files
+        shell: bash
+        run: python tools/check_package.py dist/*
       - name: Try the built package, away from the source
         if: ${{ !startsWith(matrix.name, 'musl') }}
         shell: bash
@@ -136,6 +141,8 @@ jobs:
       - run: pip install build twine
       - run: python -m build
       - run: twine check --strict dist/*
+      - name: No duplicate or stray files
+        run: python tools/check_package.py dist/*
       - name: Try to build it, away from the source
         run: |
           cd /tmp && pip install "$GITHUB_WORKSPACE"/dist/*.tar.gz
