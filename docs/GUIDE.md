@@ -155,7 +155,10 @@ Misspelled words need no setting, typing or not. A word that nothing in the menu
 
 ```python
 places.search("Oregn")[0].label                        # Oregon
+places.screen("Oregn").corrected                       # {"oregn": "oregon"}
 ```
+
+Show `screen.corrected` to people, such as "Showing results for oregon". A word that is right but not in your menu can be taken for one that is, and then they see why.
 
 ## Before anyone types
 

@@ -11,11 +11,16 @@ const TWO: usize = 8;
 /// Half a word must be this long, because a shorter one is close to the start of too many.
 const HALF: usize = 5;
 
-/// The known word closest to this one, if any is close enough. Each comes with how many texts have it.
+/// The known word closest to this one, if any is close enough. Each comes with how many texts have it,
+/// and with what to give back for it.
 ///
 /// People rarely get the first letter wrong, so that one must be right. Of words equally close, the one
 /// that most texts have wins. A `half` word is compared with the start of each.
-pub fn meant<'a>(typed: &str, half: bool, known: impl Iterator<Item = (&'a str, usize)>) -> Option<&'a str> {
+pub fn meant<'a, T: Ord>(
+    typed: &str,
+    half: bool,
+    known: impl Iterator<Item = (&'a str, usize, T)>,
+) -> Option<T> {
     let slips = match length(typed) {
         TWO.. => 2,
         ONE.. => 1,
@@ -27,7 +32,7 @@ pub fn meant<'a>(typed: &str, half: bool, known: impl Iterator<Item = (&'a str, 
     }
     let typed: Vec<char> = typed.chars().collect();
     let half = half && typed.len() >= HALF;
-    let near = known.filter_map(|(word, texts)| {
+    let near = known.filter_map(|(word, texts, given)| {
         if !word.starts_with(typed[0]) {
             return None;
         }
@@ -35,9 +40,9 @@ pub fn meant<'a>(typed: &str, half: bool, known: impl Iterator<Item = (&'a str, 
         let letters: Vec<char> = word.chars().take(typed.len() + slips + 1).collect();
         let fits = letters.len() + slips >= typed.len() && (half || letters.len() <= typed.len() + slips);
         let apart = if fits { slips_between(&typed, &letters, half) } else { return None };
-        (apart <= slips).then_some((apart, Reverse(texts), word))
+        (apart <= slips).then_some((apart, Reverse(texts), word, given))
     });
-    near.min().map(|(_, _, word)| word)
+    near.min().map(|(.., given)| given)
 }
 
 /// How many letters were left out, added, changed, or swapped with the next one. For `half` a word, what
@@ -69,7 +74,7 @@ mod tests {
         [("satellite", 1), ("lake", 1), ("kindling", 1), ("lamp", 1), ("lamb", 2), ("2019", 1), ("crème", 1)];
 
     fn found(typed: &str, half: bool) -> Option<&'static str> {
-        meant(typed, half, WORDS.into_iter())
+        meant(typed, half, WORDS.into_iter().map(|(word, texts)| (word, texts, word)))
     }
 
     #[test]
@@ -105,7 +110,7 @@ mod tests {
     #[test]
     fn very_long_words_take_no_time() {
         let long = "s".repeat(1_000_000);
-        assert_eq!(meant(&long, true, [("satellite", 1)].into_iter()), None);
-        assert_eq!(meant("satellite", false, [(long.as_str(), 1)].into_iter()), None);
+        assert_eq!(meant(&long, true, [("satellite", 1, ())].into_iter()), None);
+        assert_eq!(meant("satellite", false, [(long.as_str(), 1, ())].into_iter()), None);
     }
 }

@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.2.0 - unreleased
+## 1.2.0 - January 1, 2027
 
-- **Misspelled words find what was meant.** "satelite" finds satellite, also while someone is still typing. A word that nothing in the menu has counts as the closest one that is there. With one slip in every search of our four catalogs, going by words alone, the right thing was on the screen 57% of the time instead of 41%. `Tuning(spelling=0)` turns it off.
+- **Misspelled words find what was meant.** "satelite" finds satellite, also while someone is still typing. A word that nothing in the menu has counts as the closest one that is there. With one slip in every search of our four catalogs, going by words alone, the right thing was on the screen 60% of the time instead of 41%. `screen.corrected` has each such word with the one it stood for, so that an app can say "Showing results for satellite". `Tuning(spelling=0)` turns it off.
 - **Names come first while someone types.** "kind" brings up Kindling before a story with the word "kind" in it.
 
 Saved menus open as they are. Searches whose words are all in the menu rank as in 1.1.0, apart from a little more weight for a whole name.

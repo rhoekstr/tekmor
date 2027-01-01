@@ -1,6 +1,7 @@
 //! Find what someone may be typing before the word is complete.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use unicode_normalization::char::is_combining_mark;
 
@@ -8,15 +9,24 @@ use crate::desk::Desk;
 use crate::error::Result;
 use crate::items::Entry;
 use crate::language::Language;
+use crate::spelling::meant;
 use crate::text::{folded, is_alphanumeric, length};
-use crate::wordsearch::plain_words;
+use crate::wordsearch::{plain_words, Counted};
 
 /// Every word of every entry in the order of the alphabet, so that the start of one is quick to find.
 pub struct Starts {
     size: usize,
-    /// For each word, the entries that have it, and whether it is in their name.
-    words: Vec<(String, Vec<(usize, bool)>)>,
+    words: Vec<Word>,
     names: Vec<String>,
+}
+
+/// A word of the catalog, whole.
+pub struct Word {
+    pub text: String,
+    /// The same in the form in which a search compares words.
+    pub compared: Arc<Counted>,
+    /// The entries that have it, and whether it is in their name.
+    rows: Vec<(usize, bool)>,
 }
 
 /// How well what was typed begins something, from 0 to 1 for each entry.
@@ -37,12 +47,12 @@ impl Starts {
 
     /// `texts` holds everything that finds each entry by its words.
     /// Words that the language leaves out of a search, such as "the", begin nothing here either.
-    pub async fn new(desk: &Desk, language: &Language, entries: Vec<(&Entry, String)>) -> Result<Self> {
+    pub async fn new(desk: &Desk, language: &Language, entries: Vec<(&Entry, &str)>) -> Result<Self> {
         let size = entries.len();
         let (mut words, mut names) = (BTreeMap::<String, Vec<(usize, bool)>>::new(), Vec::new());
         for (row, (entry, text)) in entries.into_iter().enumerate() {
             let label = entry.label();
-            for (text, named) in [(&label, true), (&entry.name, true), (&text, false)] {
+            for (text, named) in [(&*label, true), (&*entry.name, true), (text, false)] {
                 for word in plain_words(text) {
                     let rows = words.entry(word).or_default();
                     if rows.last().is_none_or(|(last, _)| *last != row) {
@@ -53,8 +63,27 @@ impl Starts {
             names.push(folded(&label));
         }
         let counted = language.counted(desk, &words.keys().collect::<Vec<_>>()).await?;
-        let counts = words.into_iter().zip(counted).filter(|(_, counted)| !counted.is_empty());
-        Ok(Self { size, words: counts.map(|(word, _)| word).collect(), names })
+        let words = words.into_iter().zip(counted).filter(|(_, counted)| !counted.is_empty());
+        let words = words.map(|((text, rows), compared)| Word { text, compared, rows }).collect();
+        Ok(Self { size, words, names })
+    }
+
+    /// The word that was most likely meant by one that nothing here has. It may be `half` a word.
+    ///
+    /// `compared` is that word without its ending, which helps when that is all that differs besides a
+    /// slip, as in "hamers" for "hammer".
+    pub fn meant(&self, typed: &str, compared: &Counted, half: bool) -> Option<&Word> {
+        let words = || self.words.iter().enumerate();
+        let whole = || words().map(|(n, word)| (word.text.as_str(), word.rows.len(), n));
+        let without_ending = || {
+            words().flat_map(|(n, word)| {
+                word.compared.keys().map(move |form| (form.as_str(), word.rows.len(), n))
+            })
+        };
+        let found = meant(typed, false, whole())
+            .or_else(|| compared.keys().find_map(|typed| meant(typed, false, without_ending())))
+            .or_else(|| if half { meant(typed, true, whole()) } else { None });
+        found.map(|n| &self.words[n])
     }
 
     /// What this text begins. Nothing when it ends after a word, as with a space.
@@ -71,16 +100,16 @@ impl Starts {
             }
         }
         let Some(half) = &made.last else { return made };
-        let from = self.words.partition_point(|(word, _)| word < half);
-        let begun = self.words[from..].iter().take_while(|(word, _)| word.starts_with(half));
-        for (word, rows) in begun.clone() {
-            for &(row, named) in rows {
-                let score = share(half, word) * if named { 1.0 } else { Self::UNSEEN };
+        let from = self.words.partition_point(|word| word.text < *half);
+        let begun = self.words[from..].iter().take_while(|word| word.text.starts_with(half));
+        for word in begun.clone() {
+            for &(row, named) in &word.rows {
+                let score = share(half, &word.text) * if named { 1.0 } else { Self::UNSEEN };
                 made.words[row] = made.words[row].max(score);
             }
         }
         // A word that is complete comes before those that go on.
-        made.is_half = begun.clone().next().is_some_and(|(word, _)| word != half);
+        made.is_half = begun.clone().next().is_some_and(|word| word.text != *half);
         made
     }
 }
@@ -115,7 +144,7 @@ mod tests {
             [("Ohio", "The state"), ("Ohio City", "The town"), ("Painter", "Paints houses in Ohio")];
         let work = |desk: Desk| async move {
             let entries: Vec<_> = entries.iter().map(|(name, text)| entry(name, text)).collect();
-            let texts = entries.iter().map(|entry| (&**entry, entry.text.clone())).collect();
+            let texts = entries.iter().map(|entry| (&**entry, &*entry.text)).collect();
             Starts::new(&desk, &Language::default(), texts).await
         };
         Job::new(1, work).run(|_| unreachable!()).unwrap()

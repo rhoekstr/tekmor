@@ -22,8 +22,6 @@ For Node, browsers and React:
 npm install tekmor
 ```
 
-This page describes 1.2.0, which isn't on npm yet.
-
 Tekmor has no dependencies. [The JavaScript package](https://github.com/rhoekstr/tekmor/blob/main/js/README.md) has the same calls, opens menus that were built in Python, and with the same embedder gives the same menus. The `tekmor` on crates.io is somebody else's project.
 
 ## Quick start: a small shop
@@ -142,7 +140,7 @@ Every catalog is different, so [score your own](https://github.com/rhoekstr/tekm
 | **Grouping into menus** | Categories with headings of one or two words, and other ways to look, such as by author |
 | **Telling things apart** | Each result says what type of thing it is, and two with the same name and type get a detail that sets them apart. Long lists can come in groups |
 | **Search while someone types** | "oh" finds Ohio |
-| **Misspelled words** | "satelite" finds satellite, from the words in your own list |
+| **Misspelled words** | "satelite" finds satellite, from the words in your own list, and every screen says which word it used |
 | **Small pages** | For JavaScript, [`tekmor/search`](https://github.com/rhoekstr/tekmor/blob/main/js/README.md#a-small-version-for-pages-that-only-search) opens and searches menus built elsewhere, in about half the download |
 | **Swapping the models** | Claude, a local model or none, and any embedder |
 | **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](https://github.com/rhoekstr/tekmor#try-it-and-score-it) |

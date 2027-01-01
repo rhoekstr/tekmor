@@ -67,9 +67,9 @@ test("a menu that Python saved opens here", async () => {
   const typing = await small.load(saved, { typeField: "maker" });
   const layout = { results: 8, close: 0, groupFrom: 5 };
   for (const [text, ...expected] of found.typing) {
-    const { groups, guesses, matched } = await typing.screen(text, { layout, typing: true });
+    const { groups, guesses, matched, corrected } = await typing.screen(text, { layout, typing: true });
     const rows = (await typing.search(text, { limit: 6, typing: true })).map((e) => [e.id, e.type, e.detail]);
     const named = groups.map(({ title, entries }) => [title, ids(entries)]);
-    assert.deepEqual([rows, named, guesses, matched], expected, text);
+    assert.deepEqual([rows, named, guesses, matched, corrected], expected, text);
   }
 });

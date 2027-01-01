@@ -62,7 +62,9 @@ test("types are saved, and can be given to an older menu", async () => {
 
 test("a misspelled word finds what was meant", async () => {
   const menu = await tekmor.fit(items, { typeField: "kind" });
-  assert.equal((await menu.screen("analist")).results[0].label, "Data analyst");
+  const { results, corrected } = await menu.screen("analist");
+  assert.deepEqual([results[0].label, corrected], ["Data analyst", { analist: "analyst" }]);
+  assert.deepEqual((await menu.screen("analyst")).corrected, {});
   assert.equal((await menu.screen("anlys", { typing: true })).results[0].label, "Data analyst");
   await menu.tune({ spelling: 0 });
   assert.equal((await menu.screen("analist")).matched, false);

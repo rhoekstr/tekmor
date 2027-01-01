@@ -62,6 +62,7 @@ def while_typing(menu, items):
         groups = [[group.title, [entry.id for entry in group.entries]] for group in screen.groups]
         found = [[e.id, e.type, e.detail] for e in menu.search(text, limit=6, typing=True)]
         answers.append([text, found, groups, list(screen.guesses), screen.matched])
+        answers[-1].append(dict(screen.corrected))
     return answers
 
 

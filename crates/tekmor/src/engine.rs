@@ -22,7 +22,6 @@ use crate::memory::Memory;
 use crate::menu::{Category, Choice};
 use crate::place::{Asked, Placer};
 use crate::reader::{read, Reading};
-use crate::starts::Starts;
 use crate::state::{State, Tools};
 use crate::text::{is_blank, quoted};
 use crate::vectors::{dot, largest, unit, Matrix};
@@ -94,7 +93,6 @@ pub struct Engine {
     top: OnceLock<Arc<Category>>,
     trails: OnceLock<HashMap<Id, Vec<Arc<Category>>>>,
     placer: OnceLock<Arc<Placer>>,
-    starts: OnceLock<Arc<Starts>>,
     arranger: OnceLock<Arc<Arranger>>,
     discoverer: OnceLock<Arc<Discoverer>>,
 }
@@ -128,7 +126,6 @@ impl Engine {
             top: OnceLock::new(),
             trails: OnceLock::new(),
             placer: OnceLock::new(),
-            starts: OnceLock::new(),
             arranger: OnceLock::new(),
             discoverer: OnceLock::new(),
         }
@@ -230,8 +227,7 @@ impl Engine {
     ) -> Result<Screen> {
         let texts = texts_of(&useful(layers));
         let liked = likes.at(desk, &texts, Vec::new(), self.item_ids()).await?;
-        let starts = if typing { Some(self.starts(desk).await?) } else { None };
-        let asked = Asked { texts: &texts, starts: starts.as_deref() };
+        let asked = Asked { texts: &texts, typing };
         self.arranger(desk).await?.arrange(desk, asked, layout, also, &liked).await
     }
 
@@ -285,8 +281,7 @@ impl Engine {
         let texts = [text.to_owned()];
         let liked = likes.at(desk, &texts, Vec::new(), self.item_ids()).await?;
         let placer = self.placer(desk).await?;
-        let starts = if typing { Some(self.starts(desk).await?) } else { None };
-        let asked = Asked { texts: &texts, starts: starts.as_deref() };
+        let asked = Asked { texts: &texts, typing };
         let chances = placer.weighed(desk, asked, &liked).await?.chances;
         Ok(placer.closest(&chances, limit).into_iter().map(|(entry, _)| entry).collect())
     }
@@ -370,15 +365,6 @@ impl Engine {
             let (top, state) = (self.top(desk).await?, &self.state);
             let (tools, memory, tuning) = (self.tools.clone(), self.memory.clone(), state.tuning.clone());
             Placer::new(desk, tools, top, state.effort, &nearby, memory, tuning).await?
-        })
-    }
-
-    async fn starts(&self, desk: &Desk) -> Result<Arc<Starts>> {
-        once!(self.starts, {
-            let (entries, nearby) = (self.top(desk).await?.distinct(), self.words_for(desk).await?);
-            let more = |entry: &Entry| nearby.get(&entry.id).map_or_else(String::new, |more| more.join("; "));
-            let texts = entries.iter().map(|entry| (&**entry, format!("{}. {}", entry.text, more(entry))));
-            Starts::new(desk, &self.tools.language, texts.collect()).await?
         })
     }
 

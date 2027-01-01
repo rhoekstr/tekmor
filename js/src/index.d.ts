@@ -67,6 +67,12 @@ export interface Screen {
    * what was typed, and are far behind the first. Leave them out, or show them apart.
    */
   guesses: string[];
+  /**
+   * Each word typed that nothing here has, with the one that was searched for in its place, such as
+   * `{ satelite: "satellite" }`. Both are in lower case. Show it, so that people can see why they get
+   * these results.
+   */
+  corrected: Record<string, string>;
   /** The results and `more` under a heading for each type, when the layout asks for that. */
   groups: Group[];
   /** All parts as one list. */

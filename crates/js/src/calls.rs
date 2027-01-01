@@ -1,6 +1,6 @@
 //! Every question JavaScript can ask, by name. Those that make or change a menu are in `building.rs`.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::future::Future;
 use std::sync::Arc;
 
@@ -272,6 +272,7 @@ fn asked(name: &str, given: &mut Given) -> Result<Value> {
                     "menus": headings(&made.menus),
                     "matched": made.matched,
                     "guesses": texts(&made.guesses),
+                    "corrected": made.corrected.into_iter().collect::<BTreeMap<_, _>>(),
                 })))
             })
         }

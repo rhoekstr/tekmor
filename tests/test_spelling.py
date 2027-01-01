@@ -55,9 +55,40 @@ def test_a_word_that_is_here_stays_as_it_is(menu):
     assert "Long lake" not in {r.id for r in screen.results} - set(screen.guesses)
 
 
+@pytest.mark.parametrize(
+    ("text", "typing", "corrected"),
+    [
+        ("Satelite", False, {"satelite": "satellite"}),
+        (
+            "satelites over stratgey games",
+            False,
+            {"satelites": "satellite", "stratgey": "strategy"},
+        ),
+        ("pictuers", False, {"pictuers": "pictures"}),
+        ("fragiel", False, {"fragiel": "fragile"}),
+        ("swiming", False, {"swiming": "swim"}),
+        ("sateli", True, {"sateli": "satellite"}),
+        ("sateli", False, {}),
+        ("satell", True, {}),
+        ("satellite", False, {}),
+        ("the zzzz", False, {}),
+        ("", False, {}),
+    ],
+)
+def test_a_screen_says_which_words_it_used(menu, text, typing, corrected):
+    """In whole words, although words are compared without their endings."""
+    assert menu.screen(text, typing=typing).corrected == corrected
+
+
+def test_a_word_someone_may_not_see_is_not_given_away(menu):
+    seen = menu.seen_by(lambda item: item != "Gravel")
+    assert seen.screen("satelite").corrected == {}
+
+
 def test_it_can_be_turned_off(menu):
     menu.tune(tekmor.Tuning(spelling=0))
     assert not menu.screen("satelite").matched
+    assert menu.screen("satelite").corrected == {}
     assert menu.screen("satellite").matched
 
 

@@ -246,7 +246,7 @@ impl Engine {
         Job::new(1, work, |py, made| {
             let guesses = texts(py, &made.guesses)?;
             let (results, more) = (entries(made.results), entries(made.more));
-            let made = (results, more, categories(made.menus), made.matched, guesses);
+            let made = (results, more, categories(made.menus), made.matched, guesses, made.corrected);
             Ok(made.into_pyobject(py)?.into_any().unbind())
         })
     }

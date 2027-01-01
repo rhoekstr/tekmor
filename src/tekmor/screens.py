@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 from typing import Literal
 
 from tekmor.items import Entry
@@ -78,6 +78,10 @@ class Screen:
     with what was typed, and are far behind the first. Leave them out, or show them apart."""
     groups: tuple[Group, ...] = ()
     """The results and ``more`` under a heading for each type, when the layout asks for that."""
+    corrected: Mapping[str, str] = field(default_factory=dict, hash=False)
+    """Each word typed that nothing here has, with the one that was searched for in its place, such
+    as "satelite" with "satellite". Both are in lower case. Show it, so that people can see why they
+    get these results."""
 
     @property
     def options(self) -> tuple[Option, ...]:

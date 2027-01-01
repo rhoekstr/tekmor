@@ -61,6 +61,8 @@ pub struct Screen {
     /// The results that are there only because a screen always has a few: nothing that was typed is in
     /// them, and they are far behind the first. All of them when nothing fits.
     pub guesses: Vec<Id>,
+    /// Each word typed that nothing here has, with the one that was searched for in its place.
+    pub corrected: Vec<(String, String)>,
 }
 
 /// Fills a layout. Works with Tekmor's search alone, or with an app's own search beside it.
@@ -116,7 +118,8 @@ impl Arranger {
             let results: Vec<Arc<Entry>> = results.collect();
             let more = self.others(desk, "", layout, also, &results).await?;
             let guesses = results.iter().map(|entry| entry.id.clone()).collect();
-            return Ok(Screen { results, matched: !more.is_empty(), more, menus, guesses });
+            let corrected = Vec::new();
+            return Ok(Screen { results, matched: !more.is_empty(), more, menus, guesses, corrected });
         }
         let text = texts.first().map_or("", String::as_str);
         let likely = self.placer.closest(chances, Self::BEYOND);
@@ -139,7 +142,7 @@ impl Arranger {
             // with nothing typed, someone may be after anything, not only more of what they like.
             self.placer.branches(chances, layout.menus)
         };
-        Ok(Screen { results, more, menus, matched, guesses })
+        Ok(Screen { results, more, menus, matched, guesses, corrected: weighed.corrected })
     }
 
     /// The first few always, then the others as long as they are close behind the first.

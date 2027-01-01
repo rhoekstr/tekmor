@@ -2,7 +2,7 @@
 //! rest.
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use indexmap::IndexMap;
 
@@ -13,13 +13,12 @@ use crate::items::{Entry, Id};
 use crate::likes::strengths;
 use crate::memory::Memory;
 use crate::menu::{Category, Choice, ROOT};
-use crate::spelling::meant;
 use crate::starts::{without_last_word, Starts};
 use crate::state::Tools;
 use crate::text::{folded, is_blank, trimmed};
 use crate::tuning::Tuning;
 use crate::vectors::{largest, ranked, Matrix};
-use crate::wordsearch::{Counted, WordIndex};
+use crate::wordsearch::{plain_words, summed, Counted, WordIndex};
 
 /// The share of earlier visits that makes up for words nothing here shares.
 const SURE: f64 = 0.5;
@@ -32,13 +31,13 @@ const MISSPELLED: usize = 10;
 #[derive(Clone, Copy)]
 pub struct Asked<'a> {
     pub texts: &'a [String],
-    /// Given while the first text is still being typed, so that its last word may be half a word.
-    pub starts: Option<&'a Starts>,
+    /// Whether the first is still being typed, so that its last word may be half a word.
+    pub typing: bool,
 }
 
 impl<'a> Asked<'a> {
     pub fn of(texts: &'a [String]) -> Self {
-        Self { texts, starts: None }
+        Self { texts, typing: false }
     }
 }
 
@@ -48,6 +47,8 @@ pub struct Weighed {
     pub chances: Vec<f64>,
     /// Whether each shares a word with what was typed, or others opened it after typing the like.
     found: Vec<bool>,
+    /// Each word typed that nothing here has, with the one that took its place.
+    pub corrected: Vec<(String, String)>,
 }
 
 impl Weighed {
@@ -62,6 +63,7 @@ struct Pull {
     /// Whether they really match any.
     sure: bool,
     found: Vec<bool>,
+    corrected: Vec<(String, String)>,
 }
 
 /// Fills a start screen one line at a time, each with the option that saves the most effort.
@@ -73,6 +75,10 @@ pub struct Placer {
     entries: Vec<Arc<Entry>>,
     vectors: Matrix,
     words: WordIndex,
+    /// Everything that finds each entry by its words.
+    texts: Vec<String>,
+    /// Every whole word in those. Made when half a word or a misspelled one first needs it.
+    starts: OnceLock<Starts>,
     /// The name and the label of each entry, to know a whole one when somebody types it.
     names: Vec<[String; 2]>,
     row_of_item: HashMap<Id, usize>,
@@ -101,7 +107,8 @@ impl Placer {
         let vectors = tools.embedder.vectors(desk, &embedded).await?;
         let more = |entry: &Entry| nearby.get(&entry.id).map_or_else(String::new, |more| more.join("; "));
         let texts = entries.iter().zip(embedded).map(|(entry, text)| format!("{text}. {}", more(entry)));
-        let words = WordIndex::new(&tools.language.counted(desk, &texts.collect::<Vec<_>>()).await?);
+        let texts: Vec<String> = texts.collect();
+        let words = WordIndex::new(&tools.language.counted(desk, &texts).await?);
 
         let names = entries.iter().map(|entry| [folded(&entry.name), folded(&entry.label())]).collect();
 
@@ -129,6 +136,8 @@ impl Placer {
             entries,
             vectors,
             words,
+            texts,
+            starts: OnceLock::new(),
             names,
             row_of_item,
             branches,
@@ -154,9 +163,9 @@ impl Placer {
         liked.iter_mut().for_each(|liked| *liked *= self.tuning.likes);
         let anyway = shared_out(&liked);
         if asked.texts.is_empty() {
-            return Ok(Weighed { chances: anyway, found: vec![false; self.size()] });
+            return Ok(Weighed { chances: anyway, found: vec![false; self.size()], corrected: Vec::new() });
         }
-        let Pull { mut pull, sure, found } = self.pull(desk, asked).await?;
+        let Pull { mut pull, sure, found, corrected } = self.pull(desk, asked).await?;
         pull.iter_mut().zip(&liked).for_each(|(pull, liked)| *pull += liked);
         let mut chances = shared_out(&pull);
         if !sure {
@@ -166,7 +175,7 @@ impl Placer {
                 *chance = (1.0 - doubt) * *chance + doubt * anyway;
             }
         }
-        Ok(Weighed { chances, found })
+        Ok(Weighed { chances, found, corrected })
     }
 
     /// The same for texts that are complete, and only the chances.
@@ -203,7 +212,10 @@ impl Placer {
         let Tools { embedder, language, .. } = &self.tools;
         self.memory.catch_up(desk, embedder).await?;
         let counted = language.counted(desk, asked.texts).await?;
-        let begun = asked.starts.zip(asked.texts.first()).map(|(starts, text)| starts.begun(text));
+        let begun = match asked.texts.first() {
+            Some(text) if asked.typing => Some(self.starts(desk).await?.begun(text)),
+            _ => None,
+        };
         // The last word while it is being typed, in the form in which words are compared.
         let typed = begun.as_ref().and_then(|begun| begun.last.as_deref());
         let last = language.counted(desk, typed.as_slice()).await?.pop();
@@ -225,12 +237,14 @@ impl Placer {
         let total: f64 = weights.iter().sum();
         let (mut pull, mut learned) = (vec![0.0; self.size()], vec![0.0; self.size()]);
         let (mut found, mut matched) = (vec![false; self.size()], false);
+        let mut corrected = Vec::new();
         for (n, (counted, weight)) in counted.iter().zip(weights).enumerate() {
             let share = weight / total;
             let mut shared = self.words.scores(counted);
             if n == 0 {
-                let last = last.as_deref().zip(typed);
-                let meant = self.spelled(counted, last, is_half);
+                let meant;
+                (corrected, meant) = self.corrected(desk, &asked.texts[0], counted, typed, is_half).await?;
+                let meant = self.words.scores(&meant);
                 let weight = self.tuning.spelling;
                 shared.iter_mut().zip(meant).for_each(|(shared, meant)| *shared += weight * meant);
             }
@@ -265,28 +279,47 @@ impl Placer {
         }
         pull.iter_mut().zip(&learned).for_each(|(pull, learned)| *pull += self.tuning.visits * learned);
         let sure = matched || learned.iter().any(|&learned| learned >= SURE);
-        Ok(Pull { pull, sure, found })
+        Ok(Pull { pull, sure, found, corrected })
     }
 
-    /// What the words find that were most likely meant by those nothing here has. `last` is the one that
-    /// is still being typed, also as it was typed, and when it `is_half` of a word here, it is no mistake.
-    fn spelled(&self, typed: &Counted, last: Option<(&Counted, &str)>, is_half: bool) -> Vec<f64> {
-        let mut found = Counted::new();
-        if self.tuning.spelling > 0.0 {
-            let as_typed =
-                |word: &String| last.filter(|(last, _)| last.contains_key(word)).map(|(_, last)| last);
-            let unknown = typed.iter().filter(|(word, _)| !self.words.has(word));
-            let unknown = unknown.filter(|(word, _)| !(is_half && as_typed(word).is_some()));
-            for (word, uses) in unknown.take(MISSPELLED) {
-                let whole = meant(word, false, self.words.known());
-                // Half a word has no ending to take off yet.
-                let half = || as_typed(word).and_then(|half| meant(half, true, self.words.known()));
-                if let Some(word) = whole.or_else(half) {
-                    *found.entry(word.to_owned()).or_insert(0) += uses;
-                }
+    async fn starts(&self, desk: &Desk) -> Result<&Starts> {
+        if let Some(made) = self.starts.get() {
+            return Ok(made);
+        }
+        let entries = self.entries.iter().zip(&self.texts).map(|(entry, text)| (&**entry, &**text));
+        let made = Starts::new(desk, &self.tools.language, entries.collect()).await?;
+        Ok(self.starts.get_or_init(|| made))
+    }
+
+    /// Each word of this text that nothing here has, with the one that was most likely meant, and all of
+    /// those as a search compares them. `last` is the one that is still being typed, and when it
+    /// `is_half` of a word here, it is no mistake.
+    async fn corrected(
+        &self,
+        desk: &Desk,
+        text: &str,
+        counted: &Counted,
+        last: Option<&str>,
+        is_half: bool,
+    ) -> Result<(Vec<(String, String)>, Counted)> {
+        let (mut pairs, mut found) = (Vec::new(), Vec::new());
+        if self.tuning.spelling == 0.0 || counted.keys().all(|word| self.words.has(word)) {
+            return Ok((pairs, Counted::new()));
+        }
+        let typed = plain_words(text);
+        let compared = self.tools.language.counted(desk, &typed).await?;
+        let unknown = typed.into_iter().zip(compared).filter(|(word, compared)| {
+            let is_last = last == Some(word);
+            !compared.is_empty() && !self.words.knows(compared) && !(is_half && is_last)
+        });
+        let starts = self.starts(desk).await?;
+        for (word, compared) in unknown.take(MISSPELLED) {
+            if let Some(meant) = starts.meant(&word, &compared, last == Some(&word)) {
+                found.extend(meant.compared.iter().map(|(word, &uses)| (word.clone(), uses)));
+                pairs.push((word, meant.text.clone()));
             }
         }
-        self.words.scores(&found)
+        Ok((pairs, summed(found)))
     }
 
     /// Whether a recommender had something to say about anything here.

@@ -88,7 +88,7 @@ class Readable:
         shown = layout or Layout()
         lines = (shown.results, shown.fewest, shown.more, shown.menus, shown.above, shown.close)
         found = None if also is None else id_list(also)
-        results, more, menus, matched, guesses = self._liked(
+        results, more, menus, matched, guesses, corrected = self._liked(
             self._engine,
             likes,
             lambda e, liked: e.screen(layers_of(context), typing, lines, found, liked),
@@ -102,6 +102,7 @@ class Readable:
             matched,
             guesses,
             by_type(picks) if groups else (),
+            dict(corrected),
         )
 
     def open(

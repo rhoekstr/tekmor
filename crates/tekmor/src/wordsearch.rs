@@ -60,9 +60,14 @@ pub fn plain_words(text: &str) -> Vec<String> {
 }
 
 pub fn counted(words: impl IntoIterator<Item = String>) -> Counted {
+    summed(words.into_iter().map(|word| (word, 1)))
+}
+
+/// These words with their uses. Those that are there twice count together.
+pub fn summed(words: impl IntoIterator<Item = (String, u32)>) -> Counted {
     let mut found = Counted::new();
-    for word in words {
-        *found.entry(word).or_insert(0) += 1;
+    for (word, uses) in words {
+        *found.entry(word).or_insert(0) += uses;
     }
     found
 }
@@ -79,11 +84,6 @@ impl WordIndex {
     const REPEATS: f64 = 1.2;
     /// How much long texts are held back. BM25's b.
     const LENGTH: f64 = 0.75;
-
-    /// Each word, with how many texts have it.
-    pub fn known(&self) -> impl Iterator<Item = (&str, usize)> {
-        self.texts.iter().map(|(word, texts)| (word.as_str(), texts.len()))
-    }
 
     /// Whether any text has one of these words.
     pub fn knows(&self, words: &Counted) -> bool {
