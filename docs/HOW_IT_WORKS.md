@@ -49,12 +49,14 @@ The headings and the stretches of the alphabet are fixed when the menu is made. 
 
 ## Opening it: `search`, `screen` and `place`
 
-**One ranking serves all three** (`place.rs`). An item's chance comes from closeness in meaning, shared words (`wordsearch.rs`), and what others opened after typing something similar (`memory.rs`). Something whose whole name was typed gets a lift as large as the weight of `words`, so that "Ohio" comes before "Ohio City". When there are several facts to go by, each counts for less than the one before it.
+**One ranking serves all three** (`place.rs`). An item's chance comes from closeness in meaning, shared words (`wordsearch.rs`), and what others opened after typing something similar (`memory.rs`). Something whose whole name was typed gets a lift of twice the weight of `words`, so that "Ohio" comes before "Ohio City". When there are several facts to go by, each counts for less than the one before it.
+
+**A misspelled word counts as the one that was meant** (`spelling.rs`). When nothing in the menu has a word, the closest word that is there takes its place, for 0.7 of what it would count for. It must start with the same letter. One letter may be missing, extra, wrong or swapped with the next one, and two when the word has eight letters or more. Words of fewer than four letters and numbers stay as they are. No list of words comes with Tekmor, so this works in any language with an alphabet. It also means that a word your list does not have can be taken for one it has.
 
 - **`search`** gives the best items as a list.
 - **`screen`** (`layout.rs`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight. Before anyone types, it takes what the app knows about them instead, such as their agency or the page they are on, so the screen is never blank. `screen.matched` is false when nothing shares a word with what was typed and no earlier visit helps.
-- **While someone types** (`starts.rs`), `screen` and `search` also find the words and names that begin with what is there. A word that is only half there is left out of the meaning, because "oh" means nothing like Ohio. A word that is whole counts as in any search. Names that begin with everything typed get a lift, the more of the name is there. Without `typing`, nothing of this applies.
-- **Guesses.** `screen.guesses` names the results that only fill the screen: no word in common, no earlier visit, and less than `close` as likely as the first. When nothing fits, that is all of them.
+- **While someone types** (`starts.rs`), `screen` and `search` also find the words and names that begin with what is there. A word that is only half there is left out of the meaning, because "oh" means nothing like Ohio. A word that is whole counts as in any search. Names that begin with everything typed get a lift of one to two times the weight of `words`, the more of the name is there, so they come before things that have the same word elsewhere. Without `typing`, nothing of this applies.
+- **Guesses.** `screen.guesses` names the results that only fill the screen: no word in common, not even a misspelled one, no earlier visit, and less than `close` as likely as the first. When nothing fits, that is all of them.
 - **`place`** opens a start screen for someone who may not have typed anything. It takes a description of the person and the moment, and mixes items and branches until another line would not save effort: at most 20 lines, the last being the whole menu. Only `place(context, seconds=…)` asks the model, to read contexts that take some thought (`reader.rs`).
 
 When nothing in the catalog shares a word with what was typed, the results are doubtful, so the main branches get more weight.
@@ -152,6 +154,7 @@ The defaults did well on every catalog we tried, so most apps never need this. N
 | --- | --- | --- |
 | **The order of things** | | |
 | `meaning`, `words` | 15, 3 | Weight of closeness in meaning, and of words in common |
+| `spelling` | 0.7 | What a word counts for that is close to one typed, when nothing has the one typed. 0 takes every word as it is |
 | `visits` | 8 | Weight of what others opened. 0 leaves earlier visits out |
 | `likes` | 2 | Weight of a recommender's ranking |
 | `fade` | 0.4 | What each further layer of a context counts for, next to the one before it |
@@ -263,6 +266,8 @@ These cannot be passed in. They are the hard rules, and values that belong to ho
 | Lines in one stretch of the alphabet, about | `ways.rs` `COMFORTABLE` | 14 |
 | **Search and screens** | | |
 | Choices after which a person is taken to have given up | `place.rs` `MOVES` | 15 |
+| Letters a word needs for one slip, for two, and for one while it is half typed | `spelling.rs` `ONE`, `TWO`, `HALF` | 4, 8, 5 |
+| Words of one search that may be misspelled | `place.rs` `MISSPELLED` | 10 |
 | How sure visits must be to count as a match when no word matches | `place.rs` `SURE` | 0.5 |
 | Questions that may wait on the model at once | `host.py` and `host.js` `WAITING` | 8 |
 | Items that choose the headings | `layout.rs` `BEYOND` | 50 |
@@ -291,7 +296,7 @@ The core is written in Rust, in `crates/tekmor`. It never calls anything itself:
 | Building a menu | `build.rs` puts the steps above together. `fit.rs` divides the entries, one menu at a time, with `tree.rs`, `split.rs`, `filing.rs` and `titles.rs`. `misfits.rs`, `mend.rs`, `settle.rs` and `editor.rs` repair it, and `homes.rs` and `crowd.rs` add homes |
 | Changing one that exists | `branches.rs` reads and refills categories, and keeps their IDs at a retrain |
 | Other ways to look | `wayfinder.rs` finds them, `ways.rs` builds their branches, `evidence.rs` counts what visits say |
-| Opening it | `engine.rs` holds what is worked out from a menu: `place.rs`, `layout.rs`, `signposts.rs`, `discover.rs`, and `reader.rs` for contexts that a model reads. `wordsearch.rs` and `stem.rs` compare words. `likes.rs` uses what a recommender says. `visible.rs` makes one person's part of it |
+| Opening it | `engine.rs` holds what is worked out from a menu: `place.rs`, `layout.rs`, `signposts.rs`, `discover.rs`, and `reader.rs` for contexts that a model reads. `wordsearch.rs` and `stem.rs` compare words, and `spelling.rs` corrects them. `likes.rs` uses what a recommender says. `visible.rs` makes one person's part of it |
 | Learning from visits | `memory.rs` for what people open, `habits.rs` for where they look, `evidence.rs` for the ways they look |
 | Asking models | `asking.rs` asks the questions and checks the replies. `prompts/` has what the models are told |
 | Describing the items | `describe.rs`, with `glossary.rs`, `unclear.rs`, `lookalikes.rs` and `names.rs` |

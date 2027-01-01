@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - unreleased
+
+- **Misspelled words find what was meant.** "satelite" finds satellite, also while someone is still typing. A word that nothing in the menu has counts as the closest one that is there. With one slip in every search of our four catalogs, going by words alone, the right thing was on the screen 57% of the time instead of 41%. `Tuning(spelling=0)` turns it off.
+- **Names come first while someone types.** "kind" brings up Kindling before a story with the word "kind" in it.
+
+Saved menus open as they are. Searches whose words are all in the menu rank as in 1.1.0, apart from a little more weight for a whole name.
+
 ## 1.1.0 - December 31, 2026
 
 - **Results say what type of thing they are.** Name a field with `type_field`, and every entry has a `type`, which people can also search for. Two things with the same name and type get a `detail` that tells them apart, and `health` lists those that nothing does.

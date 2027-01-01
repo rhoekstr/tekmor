@@ -13,17 +13,20 @@ use crate::items::{Entry, Id};
 use crate::likes::strengths;
 use crate::memory::Memory;
 use crate::menu::{Category, Choice, ROOT};
+use crate::spelling::meant;
 use crate::starts::{without_last_word, Starts};
 use crate::state::Tools;
 use crate::text::{folded, is_blank, trimmed};
 use crate::tuning::Tuning;
 use crate::vectors::{largest, ranked, Matrix};
-use crate::wordsearch::WordIndex;
+use crate::wordsearch::{Counted, WordIndex};
 
 /// The share of earlier visits that makes up for words nothing here shares.
 const SURE: f64 = 0.5;
 /// After this many moves, a person has given up.
 const MOVES: usize = 15;
+/// At most this many words of one text are taken for misspelled, so that a long one stays quick.
+const MISSPELLED: usize = 10;
 
 /// What someone typed, or what is known about them, the most important first.
 #[derive(Clone, Copy)]
@@ -201,43 +204,51 @@ impl Placer {
         self.memory.catch_up(desk, embedder).await?;
         let counted = language.counted(desk, asked.texts).await?;
         let begun = asked.starts.zip(asked.texts.first()).map(|(starts, text)| starts.begun(text));
+        // The last word while it is being typed, in the form in which words are compared.
+        let typed = begun.as_ref().and_then(|begun| begun.last.as_deref());
+        let last = language.counted(desk, typed.as_slice()).await?.pop();
+        // Another form of a word here is complete too, such as "drops" for "drop".
+        let is_half = begun.as_ref().is_some_and(|begun| begun.is_half)
+            && !last.as_ref().is_some_and(|last| self.words.knows(last));
         // Half a word has no meaning yet, so what goes before it has to do.
-        let mut meant = asked.texts.to_vec();
+        let mut whole = asked.texts.to_vec();
         let mut silent = false;
-        let mut is_half = false;
-        if let Some(half) = begun.as_ref().and_then(|begun| begun.half.clone()) {
-            // Another form of a word here is complete too, such as "drops" for "drop".
-            is_half = !language.counted(desk, &[half]).await?.iter().any(|half| self.words.knows(half));
-        }
         if is_half {
-            meant[0] = without_last_word(&meant[0]).to_owned();
-            silent = is_blank(&meant[0]);
+            whole[0] = without_last_word(&whole[0]).to_owned();
+            silent = is_blank(&whole[0]);
         }
-        let vectors = embedder.vectors(desk, &meant[usize::from(silent)..]).await?;
+        let vectors = embedder.vectors(desk, &whole[usize::from(silent)..]).await?;
         let mut vectors = vectors.rows();
         // An embedder that goes by words alone adds nothing to the search by words.
         let meaning = if embedder.knows_meaning() { self.tuning.meaning } else { 0.0 };
-        let weights: Vec<f64> = (0..meant.len()).map(|n| self.tuning.fade.powi(n as i32)).collect();
+        let weights: Vec<f64> = (0..whole.len()).map(|n| self.tuning.fade.powi(n as i32)).collect();
         let total: f64 = weights.iter().sum();
         let (mut pull, mut learned) = (vec![0.0; self.size()], vec![0.0; self.size()]);
         let (mut found, mut matched) = (vec![false; self.size()], false);
         for (n, (counted, weight)) in counted.iter().zip(weights).enumerate() {
             let share = weight / total;
-            let mut shared = scaled(self.words.scores(counted));
-            if let Some(begun) = begun.as_ref().filter(|_| n == 0) {
+            let mut shared = self.words.scores(counted);
+            if n == 0 {
+                let last = last.as_deref().zip(typed);
+                let meant = self.spelled(counted, last, is_half);
+                let weight = self.tuning.spelling;
+                shared.iter_mut().zip(meant).for_each(|(shared, meant)| *shared += weight * meant);
+            }
+            shared = scaled(shared);
+            if n == 0 {
                 // A whole word is found as in any search, and adding to that would only blur it.
-                if is_half {
+                if let Some(begun) = begun.as_ref().filter(|_| is_half) {
                     shared.iter_mut().zip(&begun.words).for_each(|(shared, begun)| *shared += begun);
                     shared = scaled(shared);
                 }
-            }
-            if n == 0 {
                 let typed = folded(trimmed(&asked.texts[0]));
                 for (row, shared) in shared.iter_mut().enumerate() {
-                    // Whoever types a whole name most likely means the thing that has it.
+                    // Whoever types a name, or the start of one, most likely means the thing that has it.
+                    // So that counts for more than the same word elsewhere.
                     let is_whole = !typed.is_empty() && self.names[row].contains(&typed);
-                    let begun = begun.as_ref().map_or(0.0, |begun| begun.names[row]);
-                    *shared += if is_whole { 1.0 } else { begun };
+                    let named = begun.as_ref().map_or(0.0, |begun| begun.names[row]);
+                    let named = if is_whole { 1.0 } else { named };
+                    *shared += if named > 0.0 { 1.0 + named } else { 0.0 };
                 }
             }
             matched |= share > 0.0 && shared.iter().any(|&shared| shared > 0.0);
@@ -255,6 +266,27 @@ impl Placer {
         pull.iter_mut().zip(&learned).for_each(|(pull, learned)| *pull += self.tuning.visits * learned);
         let sure = matched || learned.iter().any(|&learned| learned >= SURE);
         Ok(Pull { pull, sure, found })
+    }
+
+    /// What the words find that were most likely meant by those nothing here has. `last` is the one that
+    /// is still being typed, also as it was typed, and when it `is_half` of a word here, it is no mistake.
+    fn spelled(&self, typed: &Counted, last: Option<(&Counted, &str)>, is_half: bool) -> Vec<f64> {
+        let mut found = Counted::new();
+        if self.tuning.spelling > 0.0 {
+            let as_typed =
+                |word: &String| last.filter(|(last, _)| last.contains_key(word)).map(|(_, last)| last);
+            let unknown = typed.iter().filter(|(word, _)| !self.words.has(word));
+            let unknown = unknown.filter(|(word, _)| !(is_half && as_typed(word).is_some()));
+            for (word, uses) in unknown.take(MISSPELLED) {
+                let whole = meant(word, false, self.words.known());
+                // Half a word has no ending to take off yet.
+                let half = || as_typed(word).and_then(|half| meant(half, true, self.words.known()));
+                if let Some(word) = whole.or_else(half) {
+                    *found.entry(word.to_owned()).or_insert(0) += uses;
+                }
+            }
+        }
+        self.words.scores(&found)
     }
 
     /// Whether a recommender had something to say about anything here.

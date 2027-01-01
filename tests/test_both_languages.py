@@ -47,10 +47,17 @@ def as_javascript(item):
     return row | ({"variantOf": lead} if lead else {})
 
 
+def slipped(text):
+    """The text with a letter missing from its longest word."""
+    word = max(text.split(), key=len)
+    return text.replace(word, word[:3] + word[4:], 1)
+
+
 def while_typing(menu, items):
     """What half a word finds, with its type and what sets it apart."""
     layout, answers = tekmor.Layout(results=8, close=0, group_from=5), []
-    for text in [item.text[: 2 + n % 9] for n, item in enumerate(items[::5])]:
+    halves = [item.text[: 2 + n % 9] for n, item in enumerate(items[::5])]
+    for text in halves + [slipped(item.text) for item in items[::6]]:
         screen = menu.screen(text, layout, typing=True)
         groups = [[group.title, [entry.id for entry in group.entries]] for group in screen.groups]
         found = [[e.id, e.type, e.detail] for e in menu.search(text, limit=6, typing=True)]

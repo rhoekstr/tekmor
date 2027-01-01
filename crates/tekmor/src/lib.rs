@@ -43,6 +43,7 @@ pub mod retrain;
 pub mod saved;
 pub mod settle;
 pub mod signposts;
+pub mod spelling;
 pub mod split;
 pub mod starts;
 pub mod state;

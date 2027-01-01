@@ -25,8 +25,10 @@ pub struct Begun {
     pub words: Vec<f64>,
     /// By a name that starts with everything typed. The whole name counts one.
     pub names: Vec<f64>,
-    /// The last word typed, when it is the start of words here and no word here itself.
-    pub half: Option<String>,
+    /// The last word typed, unless the text goes on after it, as with a space.
+    pub last: Option<String>,
+    /// Whether that word is the start of words here and no word here itself.
+    pub is_half: bool,
 }
 
 impl Starts {
@@ -57,7 +59,8 @@ impl Starts {
 
     /// What this text begins. Nothing when it ends after a word, as with a space.
     pub fn begun(&self, text: &str) -> Begun {
-        let mut made = Begun { words: vec![0.0; self.size], names: vec![0.0; self.size], half: None };
+        let none = vec![0.0; self.size];
+        let mut made = Begun { words: none.clone(), names: none, last: last_word(text), is_half: false };
         let typed = folded(text);
         let share = |part: &str, whole: &str| length(part) as f64 / length(whole) as f64;
         if !typed.is_empty() {
@@ -67,19 +70,17 @@ impl Starts {
                 }
             }
         }
-        let Some(half) = last_word(text) else { return made };
-        let from = self.words.partition_point(|(word, _)| *word < half);
-        let begun = self.words[from..].iter().take_while(|(word, _)| word.starts_with(&half));
+        let Some(half) = &made.last else { return made };
+        let from = self.words.partition_point(|(word, _)| word < half);
+        let begun = self.words[from..].iter().take_while(|(word, _)| word.starts_with(half));
         for (word, rows) in begun.clone() {
             for &(row, named) in rows {
-                let score = share(&half, word) * if named { 1.0 } else { Self::UNSEEN };
+                let score = share(half, word) * if named { 1.0 } else { Self::UNSEEN };
                 made.words[row] = made.words[row].max(score);
             }
         }
         // A word that is complete comes before those that go on.
-        if begun.clone().next().is_some_and(|(word, _)| *word != half) {
-            made.half = Some(half);
-        }
+        made.is_half = begun.clone().next().is_some_and(|(word, _)| word != half);
         made
     }
 }
@@ -123,7 +124,7 @@ mod tests {
     #[test]
     fn half_a_word_finds_the_words_it_begins() {
         let begun = starts().begun("oh");
-        assert_eq!((begun.words, begun.half.is_some()), (vec![0.5, 0.5, 0.25], true));
+        assert_eq!((begun.words, begun.is_half), (vec![0.5, 0.5, 0.25], true));
         assert!(begun.names[0] > begun.names[1] && begun.names[2] == 0.0);
         assert_eq!(starts().begun("houses in O").words, [0.25, 0.25, 0.125]);
     }
@@ -131,10 +132,10 @@ mod tests {
     #[test]
     fn a_whole_word_is_not_half_of_one() {
         let begun = starts().begun("Ohio");
-        assert_eq!((begun.names[0], begun.half.is_some()), (1.0, false));
+        assert_eq!((begun.names[0], begun.is_half), (1.0, false));
         for text in ["ohio ", "men's", "", "xyz", "the"] {
             let begun = starts().begun(text);
-            assert!(begun.half.is_none() && begun.words == [0.0; 3], "{text}");
+            assert!(!begun.is_half && begun.words == [0.0; 3], "{text}");
         }
     }
 

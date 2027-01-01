@@ -59,3 +59,11 @@ test("types are saved, and can be given to an older menu", async () => {
   await assert.rejects(tekmor.load(old, { typeField: "sort" }), tekmor.CatalogError);
   await assert.rejects(tekmor.fit(items, { typeField: 3 }), TypeError);
 });
+
+test("a misspelled word finds what was meant", async () => {
+  const menu = await tekmor.fit(items, { typeField: "kind" });
+  assert.equal((await menu.screen("analist")).results[0].label, "Data analyst");
+  assert.equal((await menu.screen("anlys", { typing: true })).results[0].label, "Data analyst");
+  await menu.tune({ spelling: 0 });
+  assert.equal((await menu.screen("analist")).matched, false);
+});

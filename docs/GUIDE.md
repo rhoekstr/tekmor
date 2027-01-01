@@ -149,7 +149,13 @@ places.screen("oh", typing=True).results[0].label      # Ohio
 places.search("work state te", typing=True)[0].label   # Texas
 ```
 
-Names that begin with what was typed come first. Half a word says nothing about meaning yet, so until it is whole, the words before it decide that.
+Names that begin with what was typed come first, before things that have the word elsewhere. Half a word says nothing about meaning yet, so until it is whole, the words before it decide that.
+
+Misspelled words need no setting, typing or not. A word that nothing in the menu has counts as the closest one that is there:
+
+```python
+places.search("Oregn")[0].label                        # Oregon
+```
 
 ## Before anyone types
 
@@ -370,6 +376,7 @@ It works at once, without a rebuild or a model, and it is saved with the menu. `
 | Last season's visits to stop counting sooner | `remembered` |
 | Your recommender to have more say | `likes` |
 | Exact words to win over meaning, as with part numbers | `words` up, or `meaning` down |
+| Every word to be taken as it is spelled | `spelling`: 0.7 is the default, 0 corrects nothing |
 | A shorter start screen, or one with more things or more headings | `longest`, `things` |
 | More, fewer or no suggestions | `suggestions`, `related` |
 | Visits to change the menu sooner at a retrain | `people`, `share`, `way` |

@@ -225,6 +225,7 @@ export interface Effort {
 export interface Tuning {
   meaning: number;
   words: number;
+  spelling: number;
   visits: number;
   likes: number;
   fade: number;

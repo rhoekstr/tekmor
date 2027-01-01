@@ -207,7 +207,7 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "tekmor"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "indexmap",
  "serde",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "tekmor-js"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "indexmap",
  "serde",
@@ -227,7 +227,7 @@ dependencies = [
 
 [[package]]
 name = "tekmor-python"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "indexmap",
  "pyo3",

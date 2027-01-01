@@ -80,9 +80,18 @@ impl WordIndex {
     /// How much long texts are held back. BM25's b.
     const LENGTH: f64 = 0.75;
 
+    /// Each word, with how many texts have it.
+    pub fn known(&self) -> impl Iterator<Item = (&str, usize)> {
+        self.texts.iter().map(|(word, texts)| (word.as_str(), texts.len()))
+    }
+
     /// Whether any text has one of these words.
     pub fn knows(&self, words: &Counted) -> bool {
-        words.keys().any(|word| self.texts.contains_key(word))
+        words.keys().any(|word| self.has(word))
+    }
+
+    pub fn has(&self, word: &str) -> bool {
+        self.texts.contains_key(word)
     }
 
     pub fn new(texts: &[Arc<Counted>]) -> Self {
