@@ -133,6 +133,13 @@ pub fn dot(a: &[f32], b: &[f32]) -> f32 {
     sums.iter().sum::<f32>() + rest
 }
 
+/// Moves this direction toward another, by this share of the way.
+pub fn toward(vector: &mut [f32], other: &[f32], share: f64) {
+    let share = share as f32;
+    vector.iter_mut().zip(other).for_each(|(one, other)| *one += share * (other - *one));
+    unit(vector);
+}
+
 /// Makes a vector one long. One of only zeros stays as it is.
 pub fn unit(vector: &mut [f32]) {
     let length = dot(vector, vector).sqrt().max(1e-12);

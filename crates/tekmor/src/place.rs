@@ -13,11 +13,12 @@ use crate::items::{Entry, Id};
 use crate::likes::strengths;
 use crate::memory::Memory;
 use crate::menu::{Category, Choice, ROOT};
-use crate::starts::{without_last_word, Starts};
+use crate::spelling::respelled;
+use crate::starts::{without_last_word, Begun, Starts};
 use crate::state::Tools;
 use crate::text::{folded, is_blank, trimmed};
 use crate::tuning::Tuning;
-use crate::vectors::{largest, ranked, Matrix};
+use crate::vectors::{largest, ranked, toward, Matrix};
 use crate::wordsearch::{plain_words, summed, Counted, WordIndex};
 
 /// The share of earlier visits that makes up for words nothing here shares.
@@ -26,6 +27,8 @@ const SURE: f64 = 0.5;
 const MOVES: usize = 15;
 /// At most this many words of one text are taken for misspelled, so that a long one stays quick.
 const MISSPELLED: usize = 10;
+/// How far the meaning moves from what was typed to what was most likely meant.
+const RESPELLED: f64 = 0.6;
 
 /// What someone typed, or what is known about them, the most important first.
 #[derive(Clone, Copy)]
@@ -229,7 +232,13 @@ impl Placer {
             whole[0] = without_last_word(&whole[0]).to_owned();
             silent = is_blank(&whole[0]);
         }
-        let vectors = embedder.vectors(desk, &whole[usize::from(silent)..]).await?;
+        let (corrected, meant) = self.corrected(desk, &asked.texts[0], &counted[0], typed, is_half).await?;
+        let mut vectors = embedder.vectors(desk, &whole[usize::from(silent)..]).await?;
+        if !corrected.is_empty() {
+            // A misspelled word has hardly any meaning. But the correction may be wrong, so both count.
+            let right = embedder.vectors(desk, &[respelled(&whole[0], &corrected)]).await?;
+            toward(vectors.row_mut(0), right.row(0), RESPELLED * self.tuning.spelling);
+        }
         let mut vectors = vectors.rows();
         // An embedder that goes by words alone adds nothing to the search by words.
         let meaning = if embedder.knows_meaning() { self.tuning.meaning } else { 0.0 };
@@ -237,13 +246,20 @@ impl Placer {
         let total: f64 = weights.iter().sum();
         let (mut pull, mut learned) = (vec![0.0; self.size()], vec![0.0; self.size()]);
         let (mut found, mut matched) = (vec![false; self.size()], false);
-        let mut corrected = Vec::new();
+        let mut lifts = self.lifts(&asked.texts[0], begun.as_ref());
+        if !corrected.is_empty() {
+            let right = respelled(&asked.texts[0], &corrected);
+            let begun = if asked.typing { Some(self.starts(desk).await?.begun(&right)) } else { None };
+            let named = self.lifts(&right, begun.as_ref());
+            lifts
+                .iter_mut()
+                .zip(named)
+                .for_each(|(lift, named)| *lift = lift.max(self.tuning.spelling * named));
+        }
         for (n, (counted, weight)) in counted.iter().zip(weights).enumerate() {
             let share = weight / total;
             let mut shared = self.words.scores(counted);
             if n == 0 {
-                let meant;
-                (corrected, meant) = self.corrected(desk, &asked.texts[0], counted, typed, is_half).await?;
                 let meant = self.words.scores(&meant);
                 let weight = self.tuning.spelling;
                 shared.iter_mut().zip(meant).for_each(|(shared, meant)| *shared += weight * meant);
@@ -255,15 +271,7 @@ impl Placer {
                     shared.iter_mut().zip(&begun.words).for_each(|(shared, begun)| *shared += begun);
                     shared = scaled(shared);
                 }
-                let typed = folded(trimmed(&asked.texts[0]));
-                for (row, shared) in shared.iter_mut().enumerate() {
-                    // Whoever types a name, or the start of one, most likely means the thing that has it.
-                    // So that counts for more than the same word elsewhere.
-                    let is_whole = !typed.is_empty() && self.names[row].contains(&typed);
-                    let named = begun.as_ref().map_or(0.0, |begun| begun.names[row]);
-                    let named = if is_whole { 1.0 } else { named };
-                    *shared += if named > 0.0 { 1.0 + named } else { 0.0 };
-                }
+                shared.iter_mut().zip(&lifts).for_each(|(shared, lift)| *shared += lift);
             }
             matched |= share > 0.0 && shared.iter().any(|&shared| shared > 0.0);
             let vector = if silent && n == 0 { None } else { vectors.next() };
@@ -280,6 +288,22 @@ impl Placer {
         pull.iter_mut().zip(&learned).for_each(|(pull, learned)| *pull += self.tuning.visits * learned);
         let sure = matched || learned.iter().any(|&learned| learned >= SURE);
         Ok(Pull { pull, sure, found, corrected })
+    }
+
+    /// What each entry gets when this is its name, or the start of it, which most likely means that it is
+    /// the one wanted. So that counts for more than the same word elsewhere.
+    fn lifts(&self, text: &str, begun: Option<&Begun>) -> Vec<f64> {
+        let typed = folded(trimmed(text));
+        let lift = |(row, names): (usize, &[String; 2])| {
+            let is_whole = !typed.is_empty() && names.contains(&typed);
+            let named = if is_whole { 1.0 } else { begun.map_or(0.0, |begun| begun.names[row]) };
+            if named > 0.0 {
+                1.0 + named
+            } else {
+                0.0
+            }
+        };
+        self.names.iter().enumerate().map(lift).collect()
     }
 
     async fn starts(&self, desk: &Desk) -> Result<&Starts> {

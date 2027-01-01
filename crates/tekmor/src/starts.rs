@@ -3,14 +3,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use unicode_normalization::char::is_combining_mark;
-
 use crate::desk::Desk;
 use crate::error::Result;
 use crate::items::Entry;
 use crate::language::Language;
-use crate::spelling::meant;
-use crate::text::{folded, is_alphanumeric, length};
+use crate::spelling::{meant, Typed};
+use crate::text::{folded, is_in_a_word, length};
 use crate::wordsearch::{plain_words, Counted};
 
 /// Every word of every entry in the order of the alphabet, so that the start of one is quick to find.
@@ -80,9 +78,9 @@ impl Starts {
                 word.compared.keys().map(move |form| (form.as_str(), word.rows.len(), n))
             })
         };
-        let found = meant(typed, false, whole())
-            .or_else(|| compared.keys().find_map(|typed| meant(typed, false, without_ending())))
-            .or_else(|| if half { meant(typed, true, whole()) } else { None });
+        let found = meant(typed, Typed::Whole, whole())
+            .or_else(|| compared.keys().find_map(|typed| meant(typed, Typed::Cut, without_ending())))
+            .or_else(|| if half { meant(typed, Typed::Half, whole()) } else { None });
         found.map(|n| &self.words[n])
     }
 
@@ -114,13 +112,9 @@ impl Starts {
     }
 }
 
-fn in_word(c: char) -> bool {
-    is_alphanumeric(c) || is_combining_mark(c)
-}
-
 /// The text up to its last word, or all of it when it does not end in a word.
 pub fn without_last_word(text: &str) -> &str {
-    text.trim_end_matches(in_word)
+    text.trim_end_matches(is_in_a_word)
 }
 
 /// The word that a text ends in, as it is in the index.

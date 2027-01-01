@@ -51,7 +51,7 @@ The headings and the stretches of the alphabet are fixed when the menu is made. 
 
 **One ranking serves all three** (`place.rs`). An item's chance comes from closeness in meaning, shared words (`wordsearch.rs`), and what others opened after typing something similar (`memory.rs`). Something whose whole name was typed gets a lift of twice the weight of `words`, so that "Ohio" comes before "Ohio City". When there are several facts to go by, each counts for less than the one before it.
 
-**A misspelled word counts as the one that was meant** (`spelling.rs`). When nothing in the menu has a word, the closest word that is there takes its place, for 0.7 of what it would count for. It must start with the same letter. One letter may be missing, extra, wrong or swapped with the next one, and two when the word has eight letters or more. Whole words are compared first, and then words without their endings. Words of fewer than four letters and numbers stay as they are. No list of words comes with Tekmor, so this works in any language with an alphabet. It also means that a word your list does not have can be taken for one it has, so `screen.corrected` says which words were replaced, and by what.
+**A misspelled word counts as the one that was meant** (`spelling.rs`). When nothing in the menu has a word, the closest word that is there takes its place, for 0.85 of what it would count for, and the same goes for a misspelled name. The meaning moves about half of the way to that of the corrected text, so what was typed counts too. It must start with the same letter. One letter may be missing, extra, wrong or swapped with the next one, and two when the word has eight letters or more. Whole words are compared first, and then words without their endings, which may have one slip and need five letters. Words of fewer than four letters and numbers stay as they are. No list of words comes with Tekmor, so this works in any language with an alphabet. It also means that a word your list does not have can be taken for one it has, so `screen.corrected` says which words were replaced, and by what.
 
 - **`search`** gives the best items as a list.
 - **`screen`** (`layout.rs`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight. Before anyone types, it takes what the app knows about them instead, such as their agency or the page they are on, so the screen is never blank. `screen.matched` is false when nothing shares a word with what was typed and no earlier visit helps.
@@ -154,7 +154,7 @@ The defaults did well on every catalog we tried, so most apps never need this. N
 | --- | --- | --- |
 | **The order of things** | | |
 | `meaning`, `words` | 15, 3 | Weight of closeness in meaning, and of words in common |
-| `spelling` | 0.7 | What a word counts for that is close to one typed, when nothing has the one typed. 0 takes every word as it is |
+| `spelling` | 0.85 | What a word counts for that is close to one typed, when nothing has the one typed. 0 takes every word as it is |
 | `visits` | 8 | Weight of what others opened. 0 leaves earlier visits out |
 | `likes` | 2 | Weight of a recommender's ranking |
 | `fade` | 0.4 | What each further layer of a context counts for, next to the one before it |
@@ -266,7 +266,8 @@ These cannot be passed in. They are the hard rules, and values that belong to ho
 | Lines in one stretch of the alphabet, about | `ways.rs` `COMFORTABLE` | 14 |
 | **Search and screens** | | |
 | Choices after which a person is taken to have given up | `place.rs` `MOVES` | 15 |
-| Letters a word needs for one slip, for two, and for one while it is half typed | `spelling.rs` `ONE`, `TWO`, `HALF` | 4, 8, 5 |
+| Letters a word needs for one slip, for two, and for one while it is half typed or without its ending | `spelling.rs` `ONE`, `TWO`, `PART` | 4, 8, 5 |
+| How far the meaning moves to that of the corrected text, times `spelling` | `place.rs` `RESPELLED` | 0.6 |
 | Words of one search that may be misspelled | `place.rs` `MISSPELLED` | 10 |
 | How sure visits must be to count as a match when no word matches | `place.rs` `SURE` | 0.5 |
 | Questions that may wait on the model at once | `host.py` and `host.js` `WAITING` | 8 |

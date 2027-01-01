@@ -3,6 +3,7 @@
 import pytest
 
 import tekmor
+from toys import embedder
 
 ROWS = {
     "Kindling": "A recommender that learns what people like",
@@ -78,6 +79,32 @@ def test_a_word_that_is_here_stays_as_it_is(menu):
 def test_a_screen_says_which_words_it_used(menu, text, typing, corrected):
     """In whole words, although words are compared without their endings."""
     assert menu.screen(text, typing=typing).corrected == corrected
+
+
+@pytest.mark.parametrize("text", ["swimming", "swims"])
+def test_a_word_without_its_ending_is_not_taken_for_a_distant_one(text):
+    """ "swim" is one letter from "sim", and nobody who types it means that."""
+    rows = [{"id": "a", "text": "A sim of a city"}, {"id": "b", "text": "Maps"}]
+    menu = tekmor.fit(rows, embedder=tekmor.words_embedder())
+    assert menu.screen(text).corrected == {}
+
+
+def test_a_misspelled_name_still_comes_first():
+    """Also when other things have that word more often."""
+    rows = [{"id": "name", "name": "Gravel", "text": "Gravel. How fragile maps are, and much else"}]
+    rows += [{"id": f"path{n}", "text": f"gravel gravel path{n}"} for n in range(5)]
+    menu = tekmor.fit(rows, embedder=tekmor.words_embedder())
+    for text, typing in [("gravel", False), ("gravvel", False), ("gravvel", True)]:
+        assert menu.search(text, 1, typing=typing)[0].id == "name"
+
+
+def test_the_meaning_of_the_corrected_word_counts():
+    """Going by meaning alone, a misspelled word would find anything."""
+    rows = [{"id": name, "name": name, "text": text} for name, text in ROWS.items()]
+    menu = tekmor.fit(rows, embedder=embedder())
+    menu.tune(tekmor.Tuning(words=0))
+    right, slip = menu.screen("satellite pictures"), menu.screen("satelite picturs")
+    assert right.results[0].id == slip.results[0].id == "Gravel"
 
 
 def test_a_word_someone_may_not_see_is_not_given_away(menu):

@@ -89,7 +89,7 @@ tuning! {
     words: f64 = 3.0, 0, MOST;
     /// What a word counts for that is spelled nearly like one typed, when nothing here has the one typed.
     /// 0 takes every word as it is.
-    spelling: f64 = 0.7, 0, 1;
+    spelling: f64 = 0.85, 0, 1;
     /// Weight of what others opened after typing something like it. 0 leaves earlier visits out.
     visits: f64 = 8.0, 0, MOST;
     /// Weight of what a recommender says this person likes.

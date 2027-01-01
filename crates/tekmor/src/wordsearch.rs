@@ -8,7 +8,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use unicode_normalization::char::is_combining_mark;
 
 use crate::stem::stem;
 use crate::text;
@@ -52,11 +51,7 @@ pub fn english_words(text: &str) -> Vec<String> {
 /// Every word in lower case and nothing more, for any language that puts spaces between words.
 pub fn plain_words(text: &str) -> Vec<String> {
     let lower = text.to_lowercase();
-    lower
-        .split(|c: char| !(text::is_alphanumeric(c) || is_combining_mark(c)))
-        .filter(|word| !word.is_empty())
-        .map(str::to_owned)
-        .collect()
+    lower.split(|c: char| !text::is_in_a_word(c)).filter(|word| !word.is_empty()).map(str::to_owned).collect()
 }
 
 pub fn counted(words: impl IntoIterator<Item = String>) -> Counted {

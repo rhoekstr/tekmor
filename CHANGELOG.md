@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 - unreleased
+
+- **Misspelled searches find more.** The meaning of the corrected word counts now, not only the word itself, and a misspelled name still brings its thing to the top. With one slip in every search of our four catalogs, going by meaning too, the right thing was on the screen 63% of the time instead of 58%. That is as often as with everything spelled right.
+- **Fewer words are taken for another.** A word your list does not have, such as "swimming", no longer turns into a short one that looks a little like it, such as "sim".
+
+Saved menus open as they are, and searches without a correction rank as in 1.2.0.
+
 ## 1.2.0 - January 1, 2027
 
 - **Misspelled words find what was meant.** "satelite" finds satellite, also while someone is still typing. A word that nothing in the menu has counts as the closest one that is there. With one slip in every search of our four catalogs, going by words alone, the right thing was on the screen 60% of the time instead of 41%. `screen.corrected` has each such word with the one it stood for, so that an app can say "Showing results for satellite". `Tuning(spelling=0)` turns it off.

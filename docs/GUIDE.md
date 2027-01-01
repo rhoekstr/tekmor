@@ -379,7 +379,7 @@ It works at once, without a rebuild or a model, and it is saved with the menu. `
 | Last season's visits to stop counting sooner | `remembered` |
 | Your recommender to have more say | `likes` |
 | Exact words to win over meaning, as with part numbers | `words` up, or `meaning` down |
-| Every word to be taken as it is spelled | `spelling`: 0.7 is the default, 0 corrects nothing |
+| Every word to be taken as it is spelled | `spelling`: 0.85 is the default, 0 corrects nothing |
 | A shorter start screen, or one with more things or more headings | `longest`, `things` |
 | More, fewer or no suggestions | `suggestions`, `related` |
 | Visits to change the menu sooner at a retrain | `people`, `share`, `way` |

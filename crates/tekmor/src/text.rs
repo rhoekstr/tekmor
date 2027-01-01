@@ -63,6 +63,11 @@ pub fn is_in_word(c: char) -> bool {
     is_letter(c) || is_combining_mark(c)
 }
 
+/// A letter, a number, or a mark on one: what a word is made of.
+pub fn is_in_a_word(c: char) -> bool {
+    is_alphanumeric(c) || is_combining_mark(c)
+}
+
 fn is_letter_in_a_sign(c: char) -> bool {
     matches!(u32::from(c), 0x24B6..=0x24E9 | 0x1F130..=0x1F149 | 0x1F150..=0x1F169 | 0x1F170..=0x1F189)
 }

@@ -23,7 +23,7 @@ class Tuning:
     """Weight of closeness in meaning to what was typed."""
     words: float = 3.0
     """Weight of the words it shares with what was typed."""
-    spelling: float = 0.7
+    spelling: float = 0.85
     """What a word counts for that is spelled nearly like one typed, when nothing here has the one
     typed. 0 takes every word as it is."""
     visits: float = 8.0
