@@ -47,6 +47,10 @@ pub struct Entry {
     pub short: String,
     /// Where the owner of the catalog keeps it. Only used when the name alone is unclear.
     pub category: String,
+    /// What type of thing it is, by the field that the app named for it. Only on what people get to see.
+    pub of_type: String,
+    /// What sets it apart from others with its name and type. Only on what people get to see.
+    pub detail: String,
 }
 
 /// Letters of a text that stand in for a name that was not given.
@@ -162,6 +166,8 @@ pub fn group<'a>(items: impl IntoIterator<Item = &'a Item>) -> Result<Vec<Entry>
             hint: text::on_one_line(&field("hint")),
             short: String::new(),
             category: field("category"),
+            of_type: String::new(),
+            detail: String::new(),
         }
     };
     Ok(groups.into_iter().map(entry).collect())

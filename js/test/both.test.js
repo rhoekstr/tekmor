@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import * as tekmor from "../src/index.js";
+import * as small from "../src/search.js";
 
 const { items, replies, found } = JSON.parse(readFileSync(new URL("both.json", import.meta.url)));
 
@@ -63,4 +64,12 @@ test("a menu that Python saved opens here", async () => {
   const saved = readFileSync(new URL("python.tekmor.json", import.meta.url), "utf8");
   const menu = await tekmor.load(saved, { llm: model });
   await look(menu, "fit");
+  const typing = await small.load(saved, { typeField: "maker" });
+  const layout = { results: 8, close: 0, groupFrom: 5 };
+  for (const [text, ...expected] of found.typing) {
+    const { groups, guesses, matched } = await typing.screen(text, { layout, typing: true });
+    const rows = (await typing.search(text, { limit: 6, typing: true })).map((e) => [e.id, e.type, e.detail]);
+    const named = groups.map(({ title, entries }) => [title, ids(entries)]);
+    assert.deepEqual([rows, named, guesses, matched], expected, text);
+  }
 });

@@ -30,7 +30,7 @@ from tekmor.models import (
     LanguageModel,
     ServerModel,
 )
-from tekmor.screens import Layout, Opened, Screen, Start
+from tekmor.screens import Group, Layout, Opened, Screen, Start, by_type
 from tekmor.tuning import Tuning
 from tekmor.upkeep import Diff, Draft, Filed, Health
 from tekmor.view import View
@@ -49,6 +49,7 @@ __all__ = [
     "Entry",
     "Filed",
     "GarbledReplyError",
+    "Group",
     "Health",
     "Item",
     "Language",
@@ -72,6 +73,7 @@ __all__ = [
     "View",
     "Visit",
     "__version__",
+    "by_type",
     "context",
     "english_words",
     "fit",

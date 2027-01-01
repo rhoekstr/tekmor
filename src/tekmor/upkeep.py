@@ -43,6 +43,9 @@ class Health:
     there are many, ``retrain(refresh_lookalikes=True)`` describes those again."""
     retrain: bool
     """Whether a retrain is worth looking at."""
+    same_name: tuple[str, ...] = ()
+    """Entries that share a name and a type with another, with nothing to tell people which is
+    which. Give them another name, or a field that differs, with ``update``."""
 
 
 @dataclass(frozen=True)

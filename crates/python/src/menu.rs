@@ -26,7 +26,8 @@ pub struct Entry(pub Arc<items::Entry>);
 #[pymethods]
 impl Entry {
     #[new]
-    #[pyo3(signature = (id, name, text, item_ids, hint=String::new(), short=String::new(), category=String::new()))]
+    #[pyo3(signature = (id, name, text, item_ids, hint=String::new(), short=String::new(), category=String::new(), r#type=String::new(), detail=String::new()))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         id: String,
         name: String,
@@ -35,9 +36,13 @@ impl Entry {
         hint: String,
         short: String,
         category: String,
+        r#type: String,
+        detail: String,
     ) -> Self {
         let item_ids = item_ids.into_iter().map(Id::from).collect();
-        Self(Arc::new(items::Entry { id: id.into(), name, text, item_ids, hint, short, category }))
+        let of_type = r#type;
+        let id = id.into();
+        Self(Arc::new(items::Entry { id, name, text, item_ids, hint, short, category, of_type, detail }))
     }
 
     #[getter]
@@ -75,6 +80,16 @@ impl Entry {
         &self.0.category
     }
 
+    #[getter(r#type)]
+    fn of_type(&self) -> &str {
+        &self.0.of_type
+    }
+
+    #[getter]
+    fn detail(&self) -> &str {
+        &self.0.detail
+    }
+
     #[getter]
     fn label(&self) -> String {
         self.0.label()
@@ -100,8 +115,9 @@ impl Entry {
 
     /// So that a screen can be copied, and kept in an app's own cache.
     fn __getnewargs__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
-        let items::Entry { id, name, text, hint, short, category, .. } = &*self.0;
-        (&**id, name, text, self.item_ids(py)?, hint, short, category).into_pyobject(py)
+        let items::Entry { id, name, text, hint, short, category, of_type, detail, .. } = &*self.0;
+        let ids = self.item_ids(py)?;
+        (&**id, name, text, ids, hint, short, category, of_type, detail).into_pyobject(py)
     }
 }
 

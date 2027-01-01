@@ -61,5 +61,6 @@ pub async fn retrained(
         multiple_homes: before.multiple_homes,
         ways: Arc::new(ways),
         learned: moves.into_iter().map(|one| (one.entry, one.to)).collect(),
+        type_field: before.type_field.clone(),
     })
 }

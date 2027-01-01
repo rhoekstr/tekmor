@@ -227,10 +227,11 @@ impl Engine {
         })
     }
 
-    #[pyo3(signature = (layers, layout, also, liked))]
+    #[pyo3(signature = (layers, typing, layout, also, liked))]
     fn screen(
         &self,
         layers: Layers,
+        typing: bool,
         layout: (usize, usize, Option<usize>, usize, usize, f64),
         also: Option<Vec<String>>,
         liked: LikesParts,
@@ -240,10 +241,12 @@ impl Engine {
         let layout = Layout { results, fewest, more, menus, above, close };
         let also = also.map(|ids| ids.into_iter().map(Id::from).collect());
         let work = move |desk: Desk| async move {
-            engine.screen(&desk, layers, &layout.checked()?, also, likes(liked)).await
+            engine.screen(&desk, layers, typing, &layout.checked()?, also, likes(liked)).await
         };
         Job::new(1, work, |py, made| {
-            let made = (entries(made.results), entries(made.more), categories(made.menus), made.matched);
+            let guesses = texts(py, &made.guesses)?;
+            let (results, more) = (entries(made.results), entries(made.more));
+            let made = (results, more, categories(made.menus), made.matched, guesses);
             Ok(made.into_pyobject(py)?.into_any().unbind())
         })
     }
@@ -269,9 +272,10 @@ impl Engine {
         })
     }
 
-    fn search(&self, text: String, limit: usize, liked: LikesParts) -> Job {
+    fn search(&self, text: String, typing: bool, limit: usize, liked: LikesParts) -> Job {
         let engine = self.0.clone();
-        let work = move |desk: Desk| async move { engine.search(&desk, &text, limit, likes(liked)).await };
+        let work =
+            move |desk: Desk| async move { engine.search(&desk, &text, typing, limit, likes(liked)).await };
         Job::new(1, work, |py, found| Ok(entries(found).into_pyobject(py)?.into_any().unbind()))
     }
 
@@ -282,7 +286,10 @@ impl Engine {
             let counts = (health.items, health.categories, health.levels, health.added, health.repeated);
             let lists = [&health.weak, &health.crowded, &health.thin, &health.unclear, &health.moved];
             let lists = lists.iter().map(|ids| texts(py, ids)).collect::<PyResult<Vec<_>>>()?;
-            Ok((counts, lists, health.retrain()).into_pyobject(py)?.into_any().unbind())
+            Ok((counts, lists, health.retrain(), texts(py, &health.same)?)
+                .into_pyobject(py)?
+                .into_any()
+                .unbind())
         })
     }
 }
@@ -316,7 +323,7 @@ fn tools(embedder: &Embedder, language: &Language, has_model: bool, has_search: 
 impl Menu {
     /// Builds a menu. The job gives it.
     #[staticmethod]
-    #[pyo3(signature = (items, embedder, language, has_model, has_search, effort, tuning, multiple_homes, workers))]
+    #[pyo3(signature = (items, embedder, language, has_model, has_search, effort, tuning, multiple_homes, type_field, workers))]
     #[allow(clippy::too_many_arguments)]
     fn fit(
         items: Vec<ItemParts>,
@@ -327,6 +334,7 @@ impl Menu {
         effort: Option<&EffortModel>,
         tuning: Option<Tuning>,
         multiple_homes: bool,
+        type_field: Option<String>,
         workers: usize,
     ) -> Job {
         let tools = tools(embedder, language, has_model, has_search);
@@ -334,6 +342,7 @@ impl Menu {
             effort: effort.map_or_else(Default::default, |effort| effort.0),
             tuning: tuning.map_or_else(Default::default, |tuning| tuning.0),
             multiple_homes,
+            type_field,
         };
         let items = items.into_iter().map(item).collect();
         Job::new(
@@ -344,7 +353,8 @@ impl Menu {
     }
 
     #[staticmethod]
-    #[pyo3(signature = (saved, embedder, language, has_model, has_search, tuning))]
+    #[pyo3(signature = (saved, embedder, language, has_model, has_search, tuning, type_field))]
+    #[allow(clippy::too_many_arguments)]
     fn open(
         py: Python<'_>,
         saved: &Saved,
@@ -353,9 +363,10 @@ impl Menu {
         has_model: bool,
         has_search: bool,
         tuning: Option<Tuning>,
+        type_field: Option<String>,
     ) -> PyResult<Self> {
         let tools = tools(embedder, language, has_model, has_search);
-        let made = api::Menu::open(saved.0.clone(), tools, tuning.map(|tuning| tuning.0));
+        let made = api::Menu::open(saved.0.clone(), tools, tuning.map(|tuning| tuning.0), type_field);
         made.map(|menu| Self(Arc::new(menu))).map_err(|error| raised(py, error))
     }
 
@@ -428,7 +439,7 @@ struct Draft(draft::Draft);
 #[pymethods]
 impl Draft {
     fn top(&self) -> Category {
-        Category(self.0.after.top.clone())
+        Category(self.0.top())
     }
 
     fn diff<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {

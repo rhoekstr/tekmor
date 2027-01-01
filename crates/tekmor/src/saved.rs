@@ -20,7 +20,9 @@ use crate::ways::{Way, FIELD, LEVEL};
 
 /// Every change to what is written needs a new number, a new setting too. A version that does not know
 /// a setting calls the file damaged, and one that does not know a key drops it.
-const FORMAT: u64 = 1;
+const FORMAT: u64 = 2;
+/// A menu that uses nothing new is written the old way, so that an older version can open it too.
+const FIRST: u64 = 1;
 /// More retrains than anyone does, and still a whole number in every language.
 const MOST_RETRAINS: u64 = 1 << 53;
 /// Letters on one line of a saved menu. What fits is not broken up.
@@ -38,6 +40,9 @@ struct Body {
     generation: u64,
     multiple_homes: bool,
     learned: IndexMap<Id, Vec<Id>>,
+    /// Since format 2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    type_field: Option<String>,
     ways: Arc<Vec<Way>>,
     items: Vec<Arc<Item>>,
     described: Option<Arc<Described>>,
@@ -76,7 +81,7 @@ pub fn save(state: &State, embedder: &str, language: &str, visits: &[Arc<Visit>]
     let mut learned = state.learned.clone();
     learned.sort_keys();
     let body = Body {
-        format: FORMAT,
+        format: if state.type_field.is_some() { FORMAT } else { FIRST },
         embedder: embedder.to_owned(),
         language: language.to_owned(),
         effort: state.effort,
@@ -84,6 +89,7 @@ pub fn save(state: &State, embedder: &str, language: &str, visits: &[Arc<Visit>]
         generation: state.generation,
         multiple_homes: state.multiple_homes,
         learned,
+        type_field: state.type_field.clone(),
         ways: state.ways.clone(),
         items: state.items.to_vec(),
         described: state.described.clone(),
@@ -108,11 +114,11 @@ pub fn load(text: &str, from: &str) -> Result<Loaded> {
     let Some(format) = body.get("format") else {
         return Err(Error::saved(format!("{from} is not a saved menu.")));
     };
-    if *format != FORMAT {
+    if !format.as_u64().is_some_and(|format| (FIRST..=FORMAT).contains(&format)) {
         let newer = format.as_u64().is_some_and(|format| format > FORMAT);
         let hint = if newer { " It was saved by a newer one, so update Tekmor to open it." } else { "" };
         return Err(Error::saved(format!(
-            "{from} has format {format}, and this version of Tekmor reads {FORMAT}.{hint}"
+            "{from} has format {format}, and this version of Tekmor reads {FIRST} to {FORMAT}.{hint}"
         )));
     }
     let damaged = |problem: String| Error::saved(format!("{from} is damaged: {problem}"));
@@ -137,6 +143,7 @@ fn read(body: Body) -> Result<Loaded> {
         multiple_homes: body.multiple_homes,
         ways: body.ways,
         learned: body.learned,
+        type_field: body.type_field,
     };
     if let Some(problem) = problem(&state, &entries) {
         return Err(Error::other(problem));
@@ -298,11 +305,14 @@ mod tests {
         let mut before = state(&[("a", &["1", "2", "3"]), ("b", &["4", "5", "6"])]);
         before.weak.insert("4".into());
         before.tuning.visits = 4.0;
+        before.type_field = Some("kind".into());
         let visit = Arc::new(Visit::new(vec!["menu:a".into()], Some("1".into()), Some("één".into())));
         let text = save(&before, "own", "English", std::slice::from_ref(&visit)).unwrap();
         let after = load(&text, "it").unwrap();
         assert_eq!((&after.state.top, &after.state.items), (&before.top, &before.items));
         assert_eq!((&after.state.weak, &after.state.tuning), (&before.weak, &before.tuning));
+        assert_eq!(after.state.type_field, before.type_field);
+        assert!(text.contains("\"format\": 2"));
         assert_eq!((after.embedder.as_str(), after.visits), ("own", vec![visit]));
         assert!(text.lines().all(|line| line.chars().count() <= WIDTH + 1) && text.contains("één"));
     }

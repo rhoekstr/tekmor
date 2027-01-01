@@ -4,6 +4,8 @@
 //! question as JSON from memory and leaves the answer there as JSON. What JavaScript holds on to, such
 //! as a menu, stays on a shelf here and goes by its number. `js/src/core.js` is the other side.
 
+#[cfg(feature = "building")]
+mod building;
 mod calls;
 mod parts;
 mod shelf;

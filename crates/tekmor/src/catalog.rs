@@ -49,6 +49,16 @@ pub fn check_variants<'a>(items: impl IntoIterator<Item = &'a Arc<Item>>) -> Res
     Ok(())
 }
 
+/// An app that names a field for the type of its things should hear when none has it.
+pub fn check_type(field: Option<&str>, items: &[Arc<Item>]) -> Result<()> {
+    match field {
+        Some(field) if !items.iter().any(|item| item.fields.contains_key(field)) => Err(Error::catalog(
+            format!("No item has the field {}, which should say what type of thing it is.", quoted(field)),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// The entries these items make, with variants together.
 pub fn grouped(items: &[Arc<Item>]) -> Result<Vec<Arc<Entry>>> {
     Ok(group(items.iter().map(|item| &**item))?.into_iter().map(Arc::new).collect())

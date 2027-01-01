@@ -20,7 +20,7 @@
 
 The run for a tag fails when this is forgotten.
 
-**1.0.0 went to npm first,** on December 31, 2026, so skip step 6 for that version. A change to the JavaScript package after that needs a new number.
+**1.0.0 went to npm alone,** on December 31, 2026. PyPI starts with a later number.
 
 ## Each release
 
@@ -30,19 +30,19 @@ The run for a tag fails when this is forgotten.
 4. Push a tag with the same number, and wait for the GitHub release:
 
 ```bash
-git tag -a v1.0.0 -m "Tekmor 1.0.0" && git push origin v1.0.0
+git tag -a v1.1.0 -m "Tekmor 1.1.0" && git push origin v1.1.0
 ```
 
 5. Publish that tag to PyPI:
 
 ```bash
-gh workflow run release.yml --ref v1.0.0
+gh workflow run release.yml --ref v1.1.0
 ```
 
 6. Publish the same file that is attached to the GitHub release to npm:
 
 ```bash
-gh release download v1.0.0 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.0.0.tgz
+gh release download v1.1.0 --pattern 'tekmor-*.tgz' && npm publish ./tekmor-1.1.0.tgz
 ```
 
 If the upload to PyPI breaks off halfway, open that run on GitHub and choose "Re-run failed jobs". A new run would build the packages again, and PyPI refuses a second file with the same name.

@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.0.0 - on npm December 31, 2026, unreleased on PyPI
+## 1.1.0 - unreleased
+
+- **Results say what type of thing they are.** Name a field with `type_field`, and every entry has a `type`, which people can also search for. Two things with the same name and type get a `detail` that tells them apart, and `health` lists those that nothing does.
+- **Long lists come in groups.** With `Layout(group_from=…)` a screen has its results under a heading for each type. `by_type` does that for any list.
+- **Search while someone types.** With `typing=True`, half a word is enough: "oh" finds Ohio. In our four catalogs, half-typed searches put the right thing on the screen more often, in one from 40% to 65%.
+- **A small version for websites.** `tekmor/search` opens and searches menus that were built elsewhere. A page downloads about 350 KB, where 1.0.0 took about 850.
+- **The whole JavaScript package is smaller too,** about 650 KB to download.
+- **A screen names its guesses,** the results that share nothing with what was typed.
+
+Searches without these options rank as in 1.0.0, and saved menus of 1.0.0 open as they are.
+
+## 1.0.0 - December 31, 2026, on npm
 
 The first full version.
 

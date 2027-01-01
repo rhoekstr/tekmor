@@ -26,6 +26,8 @@ class Entry:
         hint: str = "",
         short: str = "",
         category: str = "",
+        type: str = "",
+        detail: str = "",
     ) -> Entry: ...
     @property
     def id(self) -> str: ...
@@ -43,6 +45,13 @@ class Entry:
     @property
     def category(self) -> str:
         """Where the owner of the catalog keeps it. Only used when the name alone is unclear."""
+    @property
+    def type(self) -> str:
+        """What type of thing it is, when the menu was given a ``type_field``. If not, it is empty."""
+    @property
+    def detail(self) -> str:
+        """What sets it apart from others in the menu with its name and type: another of its fields,
+        or the heading it stands under. Empty when no other has both. Show it beside the name."""
     @property
     def label(self) -> str:
         """What a menu shows."""
@@ -161,13 +170,14 @@ class Engine:
     def screen(
         self,
         layers: Layers,
+        typing: bool,
         layout: tuple[int, int, int | None, int, int, float],
         also: list[str] | None,
         liked: Liked,
     ) -> Job: ...
     def open(self, category: str, layers: Layers, limit: int | None, liked: Liked) -> Job: ...
     def beside(self, item: str, limit: int) -> Job: ...
-    def search(self, text: str, limit: int, liked: Liked) -> Job: ...
+    def search(self, text: str, typing: bool, limit: int, liked: Liked) -> Job: ...
     def health(self) -> Job: ...
 
 class Saved:
@@ -186,6 +196,7 @@ class Menu:
         effort: EffortModel | None,
         tuning: Tuning | None,
         multiple_homes: bool,
+        type_field: str | None,
         workers: int,
     ) -> Job: ...
     @staticmethod
@@ -196,6 +207,7 @@ class Menu:
         has_model: bool,
         has_search: bool,
         tuning: Tuning | None,
+        type_field: str | None,
     ) -> Menu: ...
     def save(self) -> str: ...
     def now(self) -> Engine: ...

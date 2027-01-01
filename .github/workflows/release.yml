@@ -23,6 +23,7 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all --all-targets -- -D warnings
+      - run: cargo clippy --locked -p tekmor-js --no-default-features -- -D warnings
       - run: cargo test --locked -p tekmor
 
   python:
@@ -75,7 +76,9 @@ jobs:
             import { fit } from "tekmor";
             const menu = await fit([{ id: "a", text: "claw hammer" }, { id: "b", text: "tulip bulbs" }]);
             const [first] = await menu.search("hammer");
-            if (first.id !== "a") throw new Error("The wrong thing came first.");'
+            if (first.id !== "a") throw new Error("The wrong thing came first.");
+            const small = await (await import("tekmor/search")).load(menu.save());
+            if ((await small.search("hammer"))[0].id !== "a") throw new Error("The small one differs.");'
       - uses: actions/upload-artifact@v7
         with:
           name: javascript

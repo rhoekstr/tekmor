@@ -28,13 +28,16 @@ pub struct Health {
     /// Entries whose closest lookalikes have changed a good deal since they were described. When there
     /// are many, a retrain that refreshes lookalikes describes those again.
     pub moved: Vec<Id>,
+    /// Entries that share a name and a type with another, with nothing to tell people which is which.
+    /// Give them another name, or a field that differs.
+    pub same: Vec<Id>,
 }
 
 impl Health {
     /// More weak fits than this, out of all items, and a retrain is worth looking at.
     const WEAK_SHARE: f64 = 0.05;
 
-    pub fn of(state: &State, unclear: Vec<Id>, moved: Vec<Id>) -> Self {
+    pub fn of(state: &State, unclear: Vec<Id>, moved: Vec<Id>, same: Vec<Id>) -> Self {
         let categories = state.top.categories();
         let sizer = MenuSizer::new(state.effort);
         // Whether a list grew so long that dividing it would save effort, and not only a little.
@@ -61,6 +64,7 @@ impl Health {
             thin: ids(&|c| c.id != state.top.id && c.options.len() < MIN_CATEGORY_SIZE),
             unclear,
             moved,
+            same,
         }
     }
 

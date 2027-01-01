@@ -5,7 +5,6 @@
  */
 
 import { LONGEST, idList, packed, scored, whole } from "./checks.js";
-import { ask, askWith } from "./core.js";
 import { ModelError, kindOf } from "./errors.js";
 
 /** Questions at work at once for people who wait for a screen. Past that, the core goes without. */
@@ -13,10 +12,12 @@ const WAITING = 8;
 
 /** What an app brought along for its menu. */
 export class Host {
+  #core;
   #free = WAITING;
   #line = [];
 
-  constructor({ embedder, llm, planner, search, words, warn } = {}) {
+  constructor(core, { embedder, llm, planner, search, words, warn } = {}) {
+    this.#core = core;
     Object.assign(this, { embedder, llm, planner, search, words });
     this.warn = warn ?? ((message, error) => console.warn(message, error));
   }
@@ -27,10 +28,10 @@ export class Host {
     const failed = new Map();
     let over = false;
     let broken;
-    const answer = (kind, ticket, ...given) => over || ask(`job.${kind}`, job, ticket, ...given);
+    const answer = (kind, ticket, ...given) => over || this.#core.ask(`job.${kind}`, job, ticket, ...given);
     try {
       for (;;) {
-        const step = ask("job.step", job);
+        const step = this.#core.ask("job.step", job);
         if (!step.needs) return step.done;
         for (const [ticket, kind, ...need] of step.needs) {
           const work = this.#meet({ job, ticket, kind, need, likes, seconds, failed, answer, isOver: () => over });
@@ -48,7 +49,7 @@ export class Host {
       throw (error instanceof ModelError && failed.get(error.message)) || error;
     } finally {
       over = true;
-      ask("drop", job);
+      this.#core.ask("drop", job);
     }
   }
 
@@ -64,7 +65,7 @@ export class Host {
       }
     } else if (kind === "vectors") {
       const [width, numbers] = packed(await this.embedder.vectors(need[0]), need[0].length);
-      if (!isOver()) askWith(numbers, "job.vectors", job, ticket, width);
+      if (!isOver()) this.#core.askWith(numbers, "job.vectors", job, ticket, width);
     } else if (kind === "words") {
       answer("words", ticket, need[0].map((text) => Array.from(this.words(text))));
     } else if (kind === "quick") {
@@ -83,7 +84,7 @@ export class Host {
   }
 
   async #spot(job, [texts, path, items]) {
-    const opened = path.length ? await this.run(ask("job.trail", job, path.at(-1))) : [];
+    const opened = path.length ? await this.run(this.#core.ask("job.trail", job, path.at(-1))) : [];
     return { texts, path: opened, items };
   }
 

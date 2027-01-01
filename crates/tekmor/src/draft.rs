@@ -4,8 +4,11 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 
+use crate::apart::shown;
 use crate::branches::{homes, paths};
 use crate::items::Id;
+use crate::language::Language;
+use crate::menu::Category;
 use crate::state::State;
 
 /// What a retrain would change.
@@ -30,9 +33,15 @@ pub struct Diff {
 pub struct Draft {
     pub before: Arc<State>,
     pub after: Arc<State>,
+    pub language: Arc<Language>,
 }
 
 impl Draft {
+    /// The main menu as it would be.
+    pub fn top(&self) -> Arc<Category> {
+        shown(&self.after, &self.language).top
+    }
+
     pub fn diff(&self) -> Diff {
         fn titles(state: &State) -> IndexMap<&Id, &String> {
             state.top.categories().into_iter().map(|category| (&category.id, &category.title)).collect()

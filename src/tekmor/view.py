@@ -10,7 +10,7 @@ from tekmor.host import Host, id_list
 from tekmor.items import Entry
 from tekmor.likes import Likes, Spot, scored
 from tekmor.menu import Category
-from tekmor.screens import Layout, Opened, Screen, Start
+from tekmor.screens import Layout, Opened, Screen, Start, by_type
 from tekmor.words import typed
 
 if TYPE_CHECKING:
@@ -63,6 +63,7 @@ class Readable:
         context: Context,
         layout: Layout | None = None,
         *,
+        typing: bool = False,
         also: Iterable[str] | None = None,
         likes: Likes | None = None,
     ) -> Screen:
@@ -71,6 +72,9 @@ class Readable:
         ``context`` is what someone typed. Before they type, it can be what the app knows about them,
         such as their agency or the page they are on, so that the screen is never blank. Several facts
         go in as named layers, the most important first.
+
+        Turn ``typing`` on while someone is still typing, and off when they are done. The last word
+        may then be half a word, so "oh" finds Ohio.
 
         The app's own ``search``, when the menu was given one, fills a second part with what
         Tekmor's search did not show. An app that has already searched can pass those IDs as
@@ -84,10 +88,21 @@ class Readable:
         shown = layout or Layout()
         lines = (shown.results, shown.fewest, shown.more, shown.menus, shown.above, shown.close)
         found = None if also is None else id_list(also)
-        results, more, menus, matched = self._liked(
-            self._engine, likes, lambda e, liked: e.screen(layers_of(context), lines, found, liked)
+        results, more, menus, matched, guesses = self._liked(
+            self._engine,
+            likes,
+            lambda e, liked: e.screen(layers_of(context), typing, lines, found, liked),
         )
-        return Screen(tuple(results), tuple(more), tuple(menus), matched)
+        picks = (*results, *more)
+        groups = shown.group_from is not None and len(picks) >= shown.group_from
+        return Screen(
+            tuple(results),
+            tuple(more),
+            tuple(menus),
+            matched,
+            guesses,
+            by_type(picks) if groups else (),
+        )
 
     def open(
         self,
@@ -116,15 +131,20 @@ class Readable:
         return tuple(self._host.run(self._engine.beside(item_id, _checked_limit(limit))))
 
     def search(
-        self, text: str | None, limit: int = 20, *, likes: Likes | None = None
+        self,
+        text: str | None,
+        limit: int = 20,
+        *,
+        typing: bool = False,
+        likes: Likes | None = None,
     ) -> tuple[Entry, ...]:
         """The entries closest to these words, in meaning and in wording. Never asks the model.
 
-        ``likes`` works as in ``screen``.
+        ``typing`` and ``likes`` work as in ``screen``.
         """
         words, limit = typed(text), _checked_limit(limit)
         return tuple(
-            self._liked(self._engine, likes, lambda e, liked: e.search(words, limit, liked))
+            self._liked(self._engine, likes, lambda e, liked: e.search(words, typing, limit, liked))
         )
 
     def path(self, item_id: str) -> tuple[str, ...]:

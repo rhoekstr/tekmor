@@ -1,4 +1,4 @@
-//! Every question JavaScript can ask, by name.
+//! Every question JavaScript can ask, by name. Those that make or change a menu are in `building.rs`.
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -7,41 +7,38 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
-use tekmor::api::{Menu, Plan};
+use tekmor::api::Menu;
 use tekmor::desk::{Answer, Desk, Job, Need, Step, Ticket};
 use tekmor::embed::Embedder;
 use tekmor::engine::{Confidence, Engine, Layers};
 use tekmor::error::{Error, Result};
-use tekmor::items::{Id, Item};
-use tekmor::retrain::Wishes;
+use tekmor::items::Id;
 use tekmor::state::Tools;
 use tekmor::vectors::Matrix;
 
+#[cfg(feature = "building")]
+use crate::building;
 use crate::error_named;
-use crate::parts::{self, entries, heading, headings, opened, texts, Liked, Lines, Path, Spoken, Thing};
+use crate::parts::{self, entries, heading, headings, opened, texts, Liked, Lines, Path, Spoken};
 use crate::shelf::{self, Asked, Kept, Made};
 
 /// The arguments of a question, taken one after the other.
-struct Given(std::vec::IntoIter<Value>);
+pub struct Given(std::vec::IntoIter<Value>);
 
 impl Given {
-    fn next<T: DeserializeOwned>(&mut self) -> Result<T> {
+    pub fn next<T: DeserializeOwned>(&mut self) -> Result<T> {
         serde_json::from_value(self.0.next().unwrap_or_default()).map_err(parts::wrong)
-    }
-
-    fn items(&mut self) -> Result<Vec<Item>> {
-        Ok(self.next::<Vec<Thing>>()?.into_iter().map(Item::from).collect())
     }
 
     fn engine(&mut self) -> Result<Arc<Engine>> {
         shelf::engine(self.next()?)
     }
 
-    fn menu(&mut self) -> Result<Arc<Menu>> {
+    pub fn menu(&mut self) -> Result<Arc<Menu>> {
         shelf::menu(self.next()?)
     }
 
-    fn tools(&mut self) -> Result<Tools> {
+    pub fn tools(&mut self) -> Result<Tools> {
         Ok(Tools {
             embedder: shelf::embedder(self.next()?)?,
             language: self.next::<Option<Spoken>>()?.unwrap_or_default().checked()?,
@@ -66,15 +63,19 @@ pub fn answer(question: &[u8], extra: &[u8]) -> Result<Value> {
         _ => match name.split_once('.') {
             Some(("job", name)) => on_job(name, &mut given, extra),
             Some(("menu", name)) => on_menu(name, &mut given),
-            Some(("draft", name)) => on_draft(name, &mut given),
+            #[cfg(feature = "building")]
+            Some(("draft", name)) => building::on_draft(name, &mut given),
             Some(("ask", name)) => asked(name, &mut given),
             _ => Err(unknown(&name)),
         },
     }
 }
 
-fn unknown(name: &str) -> Error {
-    Error::other(format!("There is no question called {name}."))
+pub fn unknown(name: &str) -> Error {
+    if cfg!(feature = "building") {
+        return Error::other(format!("There is no question called {name}."));
+    }
+    Error::other("This part of Tekmor only opens and searches menus. Import from \"tekmor\" to make one.")
 }
 
 fn kept(kept: Kept) -> Value {
@@ -97,7 +98,7 @@ fn embedder(name: &str, given: &mut Given, extra: &[u8]) -> Result<Value> {
 
 // Jobs
 
-fn begin<F>(workers: usize, engine: Option<Arc<Engine>>, work: impl FnOnce(Desk) -> F) -> Result<Value>
+pub fn begin<F>(workers: usize, engine: Option<Arc<Engine>>, work: impl FnOnce(Desk) -> F) -> Result<Value>
 where
     F: Future<Output = Result<Made>> + Send + 'static,
 {
@@ -114,6 +115,7 @@ fn on_job(name: &str, given: &mut Given, extra: &[u8]) -> Result<Value> {
                 shelf::drop_it(number);
                 Ok(match made? {
                     Made::Shown(shown) => json!({ "done": shown }),
+                    #[cfg(feature = "building")]
                     Made::Kept(thing) => json!({ "done": kept(thing) }),
                 })
             }
@@ -167,27 +169,14 @@ fn need((ticket, need): (Ticket, Need)) -> Value {
     }
 }
 
-fn ids(ids: Vec<String>) -> Vec<Id> {
+pub fn ids(ids: Vec<String>) -> Vec<Id> {
     ids.into_iter().map(Id::from).collect()
 }
 
-// Changes to a menu
+// Opening a menu, and what it holds
 
 fn on_menu(name: &str, given: &mut Given) -> Result<Value> {
     match name {
-        "fit" => {
-            let (items, tools, workers) = (given.items()?, given.tools()?, given.next()?);
-            let effort: Option<parts::Costs> = given.next()?;
-            let tuning: Option<Map<String, Value>> = given.next()?;
-            let plan = Plan {
-                effort: effort.map(Into::into).unwrap_or_default(),
-                tuning: tuning.as_ref().map(parts::tuning).transpose()?.unwrap_or_default(),
-                multiple_homes: given.next()?,
-            };
-            return begin(workers, None, |desk| async move {
-                Ok(Made::Kept(Kept::Menu(Arc::new(Menu::fit(desk, tools, items, plan).await?))))
-            });
-        }
         // What is in a saved file, and the name of the embedder it was made with.
         "read" => {
             let (text, place): (String, String) = (given.next()?, given.next()?);
@@ -200,14 +189,20 @@ fn on_menu(name: &str, given: &mut Given) -> Result<Value> {
             let tools = given.tools()?;
             let tuning: Option<Map<String, Value>> = given.next()?;
             let tuning = tuning.as_ref().map(parts::tuning).transpose()?;
-            return Ok(kept(Kept::Menu(Arc::new(Menu::open((*saved).clone(), tools, tuning)?))));
+            return Ok(kept(Kept::Menu(Arc::new(Menu::open(
+                (*saved).clone(),
+                tools,
+                tuning,
+                given.next()?,
+            )?))));
         }
         "isFresh" => return Ok(shelf::is_fresh(given.next()?)?.into()),
+        #[cfg(feature = "building")]
+        "fit" => return building::fit(given),
         _ => {}
     }
     let menu = given.menu()?;
     match name {
-        "save" => Ok(menu.save()?.into()),
         "visits" => Ok(menu.visits().iter().map(|visit| parts::path(visit)).collect()),
         "tuning" => Ok(Value::Object(menu.now().state.tuning.settings(false))),
         "itemIds" => Ok(menu.now().state.items.iter().map(|item| &*item.id).collect()),
@@ -216,10 +211,6 @@ fn on_menu(name: &str, given: &mut Given) -> Result<Value> {
             let whole = menu.now();
             let mine = whole.seen_by(|id| seen.contains(&**id))?;
             Ok(kept(Kept::View { menu, whole, mine }))
-        }
-        "remove" => {
-            menu.remove(&ids(given.next()?).into_iter().collect())?;
-            Ok(Value::Null)
         }
         // On top of the settings it has, so that one can be changed alone.
         "tune" => {
@@ -232,60 +223,9 @@ fn on_menu(name: &str, given: &mut Given) -> Result<Value> {
             menu.record(given.next::<Path>()?.into());
             Ok(Value::Null)
         }
-        "undo" => {
-            menu.undo()?;
-            Ok(Value::Null)
-        }
-        "add" => {
-            let (items, workers) = (given.items()?, given.next()?);
-            begin(workers, None, |desk| async move {
-                let filed = menu.add(&desk, items).await?;
-                let shown = filed.iter().map(|one| {
-                    let fit = if one.weak { "weak" } else { "strong" };
-                    json!({ "itemId": &*one.item, "path": one.path, "fit": fit })
-                });
-                Ok(Made::Shown(shown.collect()))
-            })
-        }
-        "update" => {
-            let (items, workers) = (given.items()?, given.next()?);
-            begin(workers, None, |desk| async move {
-                Ok(Made::Shown(json!(texts(&menu.update(&desk, items).await?))))
-            })
-        }
-        "retrain" => {
-            let wishes = Wishes { refresh_lookalikes: given.next()?, show_searches: given.next()? };
-            begin(given.next()?, None, |desk| async move {
-                Ok(Made::Kept(Kept::Draft(Arc::new(menu.retrain(&desk, wishes).await?))))
-            })
-        }
-        _ => Err(unknown(name)),
-    }
-}
-
-fn on_draft(name: &str, given: &mut Given) -> Result<Value> {
-    let draft = shelf::draft(given.next()?)?;
-    match name {
-        "top" => Ok(opened(&draft.after.top, true)),
-        "accept" => {
-            given.menu()?.accept(&draft)?;
-            Ok(Value::Null)
-        }
-        "diff" => {
-            let diff = draft.diff();
-            let renamed = diff.renamed.iter().map(|(old, new)| json!({ "from": old, "to": new }));
-            let moved =
-                diff.moved.iter().map(|(id, old, new)| json!({ "itemId": &**id, "from": old, "to": new }));
-            let learned = diff.learned.iter().map(|(id, path)| json!({ "itemId": &**id, "path": path }));
-            Ok(json!({
-                "added": diff.added,
-                "removed": diff.removed,
-                "renamed": renamed.collect::<Vec<_>>(),
-                "moved": moved.collect::<Vec<_>>(),
-                "described": texts(&diff.described),
-                "learned": learned.collect::<Vec<_>>(),
-            }))
-        }
+        #[cfg(feature = "building")]
+        _ => building::on_menu(name, menu, given),
+        #[cfg(not(feature = "building"))]
         _ => Err(unknown(name)),
     }
 }
@@ -320,16 +260,18 @@ fn asked(name: &str, given: &mut Given) -> Result<Value> {
             })
         }
         "screen" => {
-            let (layers, layout): (Layers, Lines) = (given.next()?, given.next()?);
+            let (layers, typing, layout): (Layers, bool, Lines) =
+                (given.next()?, given.next()?, given.next()?);
             let layout = layout.checked()?;
             let (also, liked): (Option<Vec<String>>, Liked) = (given.next()?, given.next()?);
             begin(1, asked, move |desk| async move {
-                let made = engine.screen(&desk, layers, &layout, also.map(ids), liked.into()).await?;
+                let made = engine.screen(&desk, layers, typing, &layout, also.map(ids), liked.into()).await?;
                 Ok(Made::Shown(json!({
                     "results": entries(&made.results),
                     "more": entries(&made.more),
                     "menus": headings(&made.menus),
                     "matched": made.matched,
+                    "guesses": texts(&made.guesses),
                 })))
             })
         }
@@ -354,27 +296,14 @@ fn asked(name: &str, given: &mut Given) -> Result<Value> {
             })
         }
         "search" => {
-            let (text, limit, liked): (String, usize, Liked) = (given.next()?, given.next()?, given.next()?);
+            let (text, typing): (String, bool) = (given.next()?, given.next()?);
+            let (limit, liked): (usize, Liked) = (given.next()?, given.next()?);
             begin(1, asked, move |desk| async move {
-                Ok(Made::Shown(entries(&engine.search(&desk, &text, limit, liked.into()).await?)))
+                Ok(Made::Shown(entries(&engine.search(&desk, &text, typing, limit, liked.into()).await?)))
             })
         }
-        "health" => begin(1, asked, |desk| async move {
-            let health = engine.health(&desk).await?;
-            Ok(Made::Shown(json!({
-                "items": health.items,
-                "categories": health.categories,
-                "levels": health.levels,
-                "added": health.added,
-                "repeated": health.repeated,
-                "weak": texts(&health.weak),
-                "crowded": texts(&health.crowded),
-                "thin": texts(&health.thin),
-                "unclear": texts(&health.unclear),
-                "moved": texts(&health.moved),
-                "retrain": health.retrain(),
-            })))
-        }),
+        #[cfg(feature = "building")]
+        "health" => building::health(engine),
         _ => Err(unknown(name)),
     }
 }

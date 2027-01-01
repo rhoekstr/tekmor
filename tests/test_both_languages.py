@@ -47,6 +47,17 @@ def as_javascript(item):
     return row | ({"variantOf": lead} if lead else {})
 
 
+def while_typing(menu, items):
+    """What half a word finds, with its type and what sets it apart."""
+    layout, answers = tekmor.Layout(results=8, close=0, group_from=5), []
+    for text in [item.text[: 2 + n % 9] for n, item in enumerate(items[::5])]:
+        screen = menu.screen(text, layout, typing=True)
+        groups = [[group.title, [entry.id for entry in group.entries]] for group in screen.groups]
+        found = [[e.id, e.type, e.detail] for e in menu.search(text, limit=6, typing=True)]
+        answers.append([text, found, groups, list(screen.guesses), screen.matched])
+    return answers
+
+
 def made(folder):
     items = odds_and_ends(60, seed=7)
     first, late = items[:55], items[55:]
@@ -71,6 +82,9 @@ def made(folder):
     look("fit")
     menu.save(folder / "menu.json")
     saved = (folder / "menu.json").read_text(encoding="utf-8")
+    found["typing"] = while_typing(
+        tekmor.Menu.load(folder / "menu.json", type_field="maker"), items
+    )
     category = menu.top.categories()[2]
     for n in range(30):
         menu.record(tekmor.Visit((category.id,), first[1 + n % 4].id, first[1 + n % 4].text))

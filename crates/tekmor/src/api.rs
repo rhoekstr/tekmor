@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::build::Builder;
-use crate::catalog::{check_variants, checked, grouped};
+use crate::catalog::{check_type, check_variants, checked, grouped};
 use crate::changes::{removed, Changes, Filed};
 use crate::desk::Desk;
 use crate::draft::Draft;
@@ -26,11 +26,18 @@ pub struct Plan {
     pub tuning: Tuning,
     /// Whether an item that many people would look for in other places is in all of them.
     pub multiple_homes: bool,
+    /// The field that says what type of thing each item is.
+    pub type_field: Option<String>,
 }
 
 impl Default for Plan {
     fn default() -> Self {
-        Self { effort: EffortModel::default(), tuning: Tuning::default(), multiple_homes: true }
+        Self {
+            effort: EffortModel::default(),
+            tuning: Tuning::default(),
+            multiple_homes: true,
+            type_field: None,
+        }
     }
 }
 
@@ -57,13 +64,14 @@ struct Inside {
 impl Menu {
     /// Builds a menu.
     pub async fn fit(desk: Desk, tools: Tools, items: Vec<Item>, plan: Plan) -> Result<Self> {
-        let Plan { effort, tuning, multiple_homes } = plan;
+        let Plan { effort, tuning, multiple_homes, type_field } = plan;
         let effort = effort.checked()?;
         let items = checked(items)?;
         if items.is_empty() {
             return Err(Error::catalog("There are no items to make a menu from."));
         }
         check_variants(&items)?;
+        check_type(type_field.as_deref(), &items)?;
         let builder = Builder::new(desk, tools.clone(), tuning.clone());
         let entries = grouped(&items)?;
         let described = builder.describe(&entries).await?.map(Arc::new);
@@ -81,6 +89,7 @@ impl Menu {
             multiple_homes,
             ways: Arc::new(ways),
             learned: Default::default(),
+            type_field,
         };
         let made_with = tools.embedder.name.clone();
         Ok(Self::new(tools, made_with, state, Vec::new()))
@@ -95,8 +104,13 @@ impl Menu {
     }
 
     /// Opens a menu that was read with `saved::load`. `tuning` takes the place of the settings it was
-    /// saved with.
-    pub fn open(mut loaded: Loaded, tools: Tools, tuning: Option<Tuning>) -> Result<Self> {
+    /// saved with, and so does `type_field`.
+    pub fn open(
+        mut loaded: Loaded,
+        tools: Tools,
+        tuning: Option<Tuning>,
+        type_field: Option<String>,
+    ) -> Result<Self> {
         let (name, spoken) = (&tools.embedder.name, &tools.language.name);
         // Going by words alone works for any menu, so that one can open where no model fits.
         if loaded.embedder != *name && tools.embedder.knows_meaning() {
@@ -110,6 +124,10 @@ impl Menu {
         }
         if let Some(tuning) = tuning {
             loaded.state.tuning = tuning;
+        }
+        if type_field.is_some() {
+            check_type(type_field.as_deref(), &loaded.state.items)?;
+            loaded.state.type_field = type_field;
         }
         Ok(Self::new(tools, loaded.embedder, loaded.state, loaded.visits))
     }
@@ -194,7 +212,7 @@ impl Menu {
         }
         let (before, visits) = (self.now().state.clone(), self.visits());
         let after = retrained(&before, &self.builder(desk, &before), &visits, wishes).await?;
-        Ok(Draft { before, after: Arc::new(after) })
+        Ok(Draft { before, after: Arc::new(after), language: self.tools.language.clone() })
     }
 
     pub fn accept(&self, draft: &Draft) -> Result<()> {

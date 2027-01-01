@@ -13,6 +13,11 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+default = ["building"]
+# What makes and changes menus. Without it, the core only opens and searches them, and is smaller.
+building = []
+
 [dependencies]
 indexmap = "2"
 serde = { version = "1", features = ["derive"] }

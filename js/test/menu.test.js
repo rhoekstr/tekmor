@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { ask } from "../src/core.js";
+import { core } from "../src/full.js";
 import * as tekmor from "../src/index.js";
 
 const { items: ODDS } = JSON.parse(readFileSync(new URL("both.json", import.meta.url)));
@@ -179,7 +179,7 @@ test("what is no item is named", async () => {
 test("the package and its core have one version", async () => {
   const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
   await tekmor.ready();
-  assert.equal(ask("about").version, version);
+  assert.equal(core.ask("about").version, version);
 });
 
 test("an option with a wrong name is refused, and so is a forgotten await", async () => {

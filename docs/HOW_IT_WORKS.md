@@ -53,11 +53,25 @@ The headings and the stretches of the alphabet are fixed when the menu is made. 
 
 - **`search`** gives the best items as a list.
 - **`screen`** (`layout.rs`) gives 3 to 5 results and up to 3 headings. The first three results always show, the others only when they are close behind the first. A heading is chosen for likely items that the results do not show, and counts for less the more there is under it. All ways of looking follow this one rule. When the words typed name an author, that author's heading gets more weight. Before anyone types, it takes what the app knows about them instead, such as their agency or the page they are on, so the screen is never blank. `screen.matched` is false when nothing shares a word with what was typed and no earlier visit helps.
+- **While someone types** (`starts.rs`), `screen` and `search` also find the words and names that begin with what is there. A word that is only half there is left out of the meaning, because "oh" means nothing like Ohio. A word that is whole counts as in any search. Names that begin with everything typed get a lift of at most the weight of `words`, the more of the name is there. Without `typing`, nothing of this applies.
+- **Guesses.** `screen.guesses` names the results that only fill the screen: no word in common, no earlier visit, and less than `close` as likely as the first. When nothing fits, that is all of them.
 - **`place`** opens a start screen for someone who may not have typed anything. It takes a description of the person and the moment, and mixes items and branches until another line would not save effort: at most 20 lines, the last being the whole menu. Only `place(context, seconds=…)` asks the model, to read contexts that take some thought (`reader.rs`).
 
 When nothing in the catalog shares a word with what was typed, the results are doubtful, so the main branches get more weight.
 
 `start.related` adds things that serve the same need but were not asked for (`discover.rs`). `beside(item)` gives what to show next to one item: similar ones, others that share its author, maker or purpose, under that author's name, and one each by similar authors, under the heading of that way. Similar means close in meaning. With an embedder that goes by words alone, it means sharing words, the rare ones counting most.
+
+## Telling things apart: `type` and `detail`
+
+An app can name the field that holds the type of each thing. Then `entry.type` has it on every screen, in every list and in the menu, and its words can be searched for.
+
+Things that still share a name and a type get a `detail` (`apart.rs`), made in this order:
+
+1. A value that other things have too, from `category` or another field, or the heading a thing stands under. People know those.
+2. Two or three of them together, when one is not enough.
+3. A value that only this thing has, such as a serial number.
+
+What nothing tells apart is in `health().same_name`. All of this is worked out when a menu is opened, and again for each view, so a detail never speaks of something that is hidden. It changes no heading and no place in the menu.
 
 ## Putting what someone likes first: `likes` and `open`
 
@@ -123,6 +137,7 @@ They are shown as in Python. JavaScript has the same ones, written like `multipl
 | `multiple_homes` | on | Gives items more homes where visitors played by the model look first, or where the model thinks enough people would. Saved with the menu: only a new `fit` changes it. Visits can add homes either way |
 | `effort` | `EffortModel()` | What opening, reading and stepping back cost. Decides how big menus get |
 | `search` | none | Your own search, shown beside ours |
+| `type_field` | none | The field that says what type of thing each item is. Saved with the menu, and `Menu.load` can set it too |
 | `tuning` | `Tuning()` | How the menu ranks things, opens and learns. See below |
 | `language` | English | The words, limits and labels of the catalog's language. Saved with the menu by name, so pass it again to `load` |
 | `workers` | 16 | Questions the models get at once, together. Use 1 or 2 for a model on your own computer. 32 makes a large build about twice as fast, if your account allows that many |
@@ -189,6 +204,7 @@ What the models are told is written in English, whatever the language.
 | `above` | 1 | How far up to look for headings. 2 also offers the one above, for deep menus |
 | `close` | 0.1 | When results past `fewest` show: at least this much as likely as the first |
 | `more` | 2 with a search of your own | Lines for what yours found and ours did not |
+| `group_from` | none | From this many things to pick on, they are in `screen.groups` too, by type |
 
 ### Other calls
 
@@ -196,6 +212,8 @@ What the models are told is written in English, whatever the language.
 | --- | --- | --- | --- |
 | `Menu.load(path)` | `llm`, `planner`, `embedder`, `search`, `language` | none | Models and searches are not saved, so pass them again. In Python the built-in embedders come back by themselves |
 | `place(context)` | `seconds` | 0 | How long to wait for the model. 0 does not ask it, `None` waits as long as it takes |
+| `Menu.load(path)` | `tuning`, `type_field` | as saved | Take the place of what the menu was saved with |
+| `screen`, `search` | `typing` | off | The last word may be half a word. Turn it on while someone types |
 | `screen(context)` | `also` | none | IDs you already found, instead of calling your search |
 | `screen`, `search`, `place`, `open` | `likes` | none | A recommender's scores, IDs in order, or a function that gives them for one `Spot` |
 | `open(category_id)` | `context` | none | What was typed before it was opened |

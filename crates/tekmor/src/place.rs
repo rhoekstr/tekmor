@@ -13,7 +13,9 @@ use crate::items::{Entry, Id};
 use crate::likes::strengths;
 use crate::memory::Memory;
 use crate::menu::{Category, Choice, ROOT};
+use crate::starts::{without_last_word, Starts};
 use crate::state::Tools;
+use crate::text::is_blank;
 use crate::tuning::Tuning;
 use crate::vectors::{largest, ranked, Matrix};
 use crate::wordsearch::WordIndex;
@@ -22,6 +24,42 @@ use crate::wordsearch::WordIndex;
 const SURE: f64 = 0.5;
 /// After this many moves, a person has given up.
 const MOVES: usize = 15;
+
+/// What someone typed, or what is known about them, the most important first.
+#[derive(Clone, Copy)]
+pub struct Asked<'a> {
+    pub texts: &'a [String],
+    /// Given while the first text is still being typed, so that its last word may be half a word.
+    pub starts: Option<&'a Starts>,
+}
+
+impl<'a> Asked<'a> {
+    pub fn of(texts: &'a [String]) -> Self {
+        Self { texts, starts: None }
+    }
+}
+
+/// How likely each entry is to be the one wanted.
+#[derive(Default)]
+pub struct Weighed {
+    pub chances: Vec<f64>,
+    /// Whether each shares a word with what was typed, or others opened it after typing the like.
+    found: Vec<bool>,
+}
+
+impl Weighed {
+    pub fn finds_any(&self) -> bool {
+        self.found.contains(&true)
+    }
+}
+
+/// How strongly some texts point to each entry.
+struct Pull {
+    pull: Vec<f64>,
+    /// Whether they really match any.
+    sure: bool,
+    found: Vec<bool>,
+}
 
 /// Fills a start screen one line at a time, each with the option that saves the most effort.
 pub struct Placer {
@@ -100,17 +138,17 @@ impl Placer {
     ///
     /// `likes` are a recommender's scores. With no text they decide alone, and with neither, all are
     /// equally likely.
-    pub async fn chances(&self, desk: &Desk, texts: &[String], likes: &Scored) -> Result<Vec<f64>> {
+    pub async fn weighed(&self, desk: &Desk, asked: Asked<'_>, likes: &Scored) -> Result<Weighed> {
         if self.entries.is_empty() {
-            return Ok(Vec::new());
+            return Ok(Weighed::default());
         }
         let mut liked = strengths(likes, &self.row_of_item, self.size());
         liked.iter_mut().for_each(|liked| *liked *= self.tuning.likes);
         let anyway = shared_out(&liked);
-        if texts.is_empty() {
-            return Ok(anyway);
+        if asked.texts.is_empty() {
+            return Ok(Weighed { chances: anyway, found: vec![false; self.size()] });
         }
-        let (mut pull, sure) = self.pull(desk, texts).await?;
+        let Pull { mut pull, sure, found } = self.pull(desk, asked).await?;
         pull.iter_mut().zip(&liked).for_each(|(pull, liked)| *pull += liked);
         let mut chances = shared_out(&pull);
         if !sure {
@@ -120,7 +158,12 @@ impl Placer {
                 *chance = (1.0 - doubt) * *chance + doubt * anyway;
             }
         }
-        Ok(chances)
+        Ok(Weighed { chances, found })
+    }
+
+    /// The same for texts that are complete, and only the chances.
+    pub async fn chances(&self, desk: &Desk, texts: &[String], likes: &Scored) -> Result<Vec<f64>> {
+        Ok(self.weighed(desk, Asked::of(texts), likes).await?.chances)
     }
 
     /// These entries, the likeliest first. They stay as they are when nothing tells them apart.
@@ -140,7 +183,7 @@ impl Placer {
         let mut pull = strengths(likes, &place, entries.len());
         pull.iter_mut().for_each(|pull| *pull *= self.tuning.likes);
         if !texts.is_empty() {
-            let (all, _) = self.pull(desk, texts).await?;
+            let all = self.pull(desk, Asked::of(texts)).await?.pull;
             for (pull, entry) in pull.iter_mut().zip(&entries) {
                 *pull += all[self.row_of_item[&entry.id]];
             }
@@ -148,34 +191,57 @@ impl Placer {
         Ok(ranked(&pull).into_iter().map(|n| entries[n].clone()).collect())
     }
 
-    /// How strongly these texts point to each entry, and whether they really match any.
-    async fn pull(&self, desk: &Desk, texts: &[String]) -> Result<(Vec<f64>, bool)> {
+    async fn pull(&self, desk: &Desk, asked: Asked<'_>) -> Result<Pull> {
         let Tools { embedder, language, .. } = &self.tools;
         self.memory.catch_up(desk, embedder).await?;
-        let vectors = embedder.vectors(desk, texts).await?;
-        let counted = language.counted(desk, texts).await?;
+        let counted = language.counted(desk, asked.texts).await?;
+        let begun = asked.starts.zip(asked.texts.first()).map(|(starts, text)| starts.begun(text));
+        // Half a word has no meaning yet, so what goes before it has to do.
+        let mut meant = asked.texts.to_vec();
+        let mut silent = false;
+        let mut is_half = false;
+        if let Some(half) = begun.as_ref().and_then(|begun| begun.half.clone()) {
+            // Another form of a word here is complete too, such as "drops" for "drop".
+            is_half = !language.counted(desk, &[half]).await?.iter().any(|half| self.words.knows(half));
+        }
+        if is_half {
+            meant[0] = without_last_word(&meant[0]).to_owned();
+            silent = is_blank(&meant[0]);
+        }
+        let vectors = embedder.vectors(desk, &meant[usize::from(silent)..]).await?;
+        let mut vectors = vectors.rows();
         // An embedder that goes by words alone adds nothing to the search by words.
         let meaning = if embedder.knows_meaning() { self.tuning.meaning } else { 0.0 };
-        let weights: Vec<f64> = (0..texts.len()).map(|n| self.tuning.fade.powi(n as i32)).collect();
+        let weights: Vec<f64> = (0..meant.len()).map(|n| self.tuning.fade.powi(n as i32)).collect();
         let total: f64 = weights.iter().sum();
         let (mut pull, mut learned) = (vec![0.0; self.size()], vec![0.0; self.size()]);
-        let mut matched = false;
-        for ((vector, counted), weight) in vectors.rows().zip(&counted).zip(weights) {
+        let (mut found, mut matched) = (vec![false; self.size()], false);
+        for (n, (counted, weight)) in counted.iter().zip(weights).enumerate() {
             let share = weight / total;
-            let shared = self.words.scores(counted);
-            let best = shared.iter().copied().fold(0.0, f64::max);
-            matched |= best > 0.0 && share > 0.0;
-            let scale = if best > 0.0 { best } else { 1.0 };
-            let close = self.vectors.times(vector);
-            let opened = self.memory.shares(vector, &self.row_of_item, self.size(), &self.tuning);
+            let mut shared = scaled(self.words.scores(counted));
+            if let Some(begun) = begun.as_ref().filter(|_| n == 0) {
+                // A whole word is found as in any search, and adding to that would only blur it.
+                if is_half {
+                    shared.iter_mut().zip(&begun.words).for_each(|(shared, begun)| *shared += begun);
+                    shared = scaled(shared);
+                }
+                shared.iter_mut().zip(&begun.names).for_each(|(shared, begun)| *shared += begun);
+            }
+            matched |= share > 0.0 && shared.iter().any(|&shared| shared > 0.0);
+            let vector = if silent && n == 0 { None } else { vectors.next() };
+            let close = vector.map(|vector| self.vectors.times(vector));
+            let opened = vector.map(|v| self.memory.shares(v, &self.row_of_item, self.size(), &self.tuning));
             for row in 0..self.size() {
-                learned[row] += share * opened[row];
-                pull[row] +=
-                    share * (meaning * f64::from(close[row]) + self.tuning.words * (shared[row] / scale));
+                let (close, opened) =
+                    (close.as_ref().map_or(0.0, |c| c[row]), opened.as_ref().map_or(0.0, |o| o[row]));
+                found[row] |= shared[row] > 0.0 || opened >= SURE;
+                learned[row] += share * opened;
+                pull[row] += share * (meaning * f64::from(close) + self.tuning.words * shared[row]);
             }
         }
         pull.iter_mut().zip(&learned).for_each(|(pull, learned)| *pull += self.tuning.visits * learned);
-        Ok((pull, matched || learned.iter().any(|&learned| learned >= SURE)))
+        let sure = matched || learned.iter().any(|&learned| learned >= SURE);
+        Ok(Pull { pull, sure, found })
     }
 
     /// Whether a recommender had something to say about anything here.
@@ -185,16 +251,7 @@ impl Placer {
 
     /// Whether anything here shares a word with one of these texts, or others found something with it.
     pub async fn knows(&self, desk: &Desk, texts: &[String]) -> Result<bool> {
-        for text in self.tools.language.counted(desk, texts).await? {
-            if self.words.scores(&text).iter().any(|&score| score > 0.0) {
-                return Ok(true);
-            }
-        }
-        self.memory.catch_up(desk, &self.tools.embedder).await?;
-        let vectors = self.tools.embedder.vectors(desk, texts).await?;
-        let opened = |vector| self.memory.shares(vector, &self.row_of_item, self.size(), &self.tuning);
-        let known = vectors.rows().any(|vector| opened(vector).iter().any(|&share| share >= SURE));
-        Ok(known)
+        Ok(!self.entries.is_empty() && self.pull(desk, Asked::of(texts)).await?.found.contains(&true))
     }
 
     /// Whether each entry sits below any of these branches.
@@ -206,6 +263,11 @@ impl Placer {
             }
         }
         found
+    }
+
+    /// Whether this was found by a word or by earlier visits, and not only because it is close.
+    pub fn is_found(&self, entry: &Id, weighed: &Weighed) -> bool {
+        self.row_of_item.get(entry).is_some_and(|&row| weighed.found[row])
     }
 
     /// The likeliest entries with their chances, best first.
@@ -293,6 +355,15 @@ impl Inside {
     fn rows(&self, branch: usize) -> &[usize] {
         &self.rows[self.ends[branch]..self.ends[branch + 1]]
     }
+}
+
+/// The same scores, where the best is one.
+fn scaled(mut scores: Vec<f64>) -> Vec<f64> {
+    let best = scores.iter().copied().fold(0.0, f64::max);
+    if best > 0.0 {
+        scores.iter_mut().for_each(|score| *score /= best);
+    }
+    scores
 }
 
 /// Chances that add up to one. An entry pulled one further is 2.7 times as likely.

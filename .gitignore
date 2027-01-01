@@ -40,7 +40,9 @@ src/tekmor/_core.pyd
 
 # Made by js/build.js
 js/src/wasm.js
+js/src/search-wasm.js
 js/tekmor.wasm
+js/tekmor-search.wasm
 js/LICENSE
 js/THIRD-PARTY-NOTICES
 js/*.tgz

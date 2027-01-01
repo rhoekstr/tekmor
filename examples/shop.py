@@ -29,15 +29,18 @@ products = {
 }
 
 menu = tekmor.fit(
-    {"id": sku, "name": name, "text": text, "fields": {"department": department}}
-    for sku, (name, text, department, _) in products.items()
+    (
+        {"id": sku, "name": name, "text": text, "fields": {"department": department}}
+        for sku, (name, text, department, _) in products.items()
+    ),
+    type_field="department",  # so that each result says which one it is from
 )
 
 
 def show(option: tekmor.Entry | tekmor.Category) -> str:
     if isinstance(option, tekmor.Category):
         return f"› {option.label} ({len(option.distinct())})"
-    return f"{option.label}, ${products[option.id][3]:.2f}"
+    return f"{option.label} ({option.type}), ${products[option.id][3]:.2f}"
 
 
 print("The departments")
@@ -49,6 +52,10 @@ print('\nSomeone types "hang a picture"')
 screen = menu.screen("hang a picture")
 for option in screen.options:  # products to pick, then headings to open
     print("  ", show(option))
+
+print('\nSomeone is still typing "pai"')
+for entry in menu.screen("pai", typing=True).results:
+    print("  ", show(entry))
 
 print("\nThey open a heading")
 for option in menu.open(screen.menus[0].id, "hang a picture").options:

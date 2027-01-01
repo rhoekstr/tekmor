@@ -11,7 +11,7 @@ const cwd = fileURLToPath(new URL("..", import.meta.url));
 const run = async (...given) => (await promisify(execFile)(process.execPath, given, { cwd })).stdout;
 
 const PROMISED = {
-  shop: /hang a picture"\n +Spirit level, \$15\n[^]*Painting: Paint roller, Masking tape/,
+  shop: /hang a picture"\n +Spirit level \(Hand tools\), \$15\n[^]*Painting: Paint roller, Masking tape/,
   "changing-catalog": /1 gone, 1 changed, 1 new\n[^]*4 items/,
   "check-a-menu": /40 of 40 items[^]*3 of 3 searches/,
 };

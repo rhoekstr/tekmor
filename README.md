@@ -138,6 +138,9 @@ Every catalog is different, so [score your own](https://github.com/rhoekstr/tekm
 | **Your own search** | Plug in Elasticsearch, a database or a web API, and show what it finds beside the rest |
 | **A recommender's ranking** | Pass its scores, and what this person likes comes first |
 | **Grouping into menus** | Categories with headings of one or two words, and other ways to look, such as by author |
+| **Telling things apart** | Each result says what type of thing it is, so two things with one name are never mixed up. Long lists can come in groups |
+| **Search while someone types** | "oh" finds Ohio |
+| **Small pages** | A search-only version for websites is half the size, and opens menus that were built elsewhere |
 | **Swapping the models** | Claude, a local model or none, and any embedder |
 | **A way to test it** | [Sample catalogs, scores for your own menu, and simulated people](https://github.com/rhoekstr/tekmor#try-it-and-score-it) |
 

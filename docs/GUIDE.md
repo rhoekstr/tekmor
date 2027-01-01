@@ -2,7 +2,7 @@
 
 How to do each thing with Tekmor, in Python. JavaScript has the same calls, with names like `seenBy` for `seen_by`, and [its own page](../js/README.md) shows what differs. [HOW_IT_WORKS](HOW_IT_WORKS.md) explains what happens inside and lists every setting.
 
-- **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
+- **Build and open:** [Build a menu](#build-a-menu) · [Search with menus beside it](#search-with-menus-beside-it) · [Say what type of thing it is](#say-what-type-of-thing-it-is) · [While someone types](#while-someone-types) · [Before anyone types](#before-anyone-types) · [Open the menu for someone](#open-the-menu-for-someone) · [Browse and open](#browse-and-open)
 - **Fit it to your app:** [Your own search](#your-own-search) · [A recommender's ranking](#a-recommenders-ranking) · [Only what someone may see](#only-what-someone-may-see) · [Use a language model](#use-a-language-model) · [Use another embedder](#use-another-embedder) · [Other languages](#other-languages) · [Tune it](#tune-it)
 - **Keep it going:** [Save and load](#save-and-load) · [Add, update and remove](#add-update-and-remove) · [Learn from visits](#learn-from-visits) · [Retrain](#retrain) · [Errors](#errors)
 - **Check it:** [Try it and score it](#try-it-and-score-it)
@@ -99,6 +99,8 @@ menu.screen("put up a shelf", tekmor.Layout(results=5, fewest=3, menus=2))
 
 `fewest` results always show, and the others only when they are close behind the first. `close` says how close. `above=2` also offers the headings one level further up, for deep menus.
 
+`screen.guesses` has the IDs of results that are only there because a screen always has a few: they share no word with what was typed, and are far behind the first. Leave them out, or show them apart.
+
 For a plain list without menus, use `search`:
 
 ```python
@@ -106,6 +108,48 @@ menu.search("put up a shelf", limit=10)
 ```
 
 **Searching never asks a language model.** `search`, `screen`, `open`, `beside` and `place` use the small embedding model on your machine, which takes a few milliseconds. The one exception is [`place` with `seconds`](#open-the-menu-for-someone).
+
+## Say what type of thing it is
+
+Two things can share a name: Ohio, where someone lives, and Ohio, where they work. Name the field that holds the type, and every entry says what it is, wherever it shows:
+
+```python
+states = [
+    {"id": f"{kind}-{name}", "name": name, "text": f"{name}, as your {kind.lower()}", "fields": {"kind": kind}}
+    for kind in ("Home state", "Work state")
+    for name in ("Ohio", "Texas", "Maine")
+]
+places = tekmor.fit(states, type_field="kind")
+
+for entry in places.search("ohio", limit=2):
+    print(entry.label, "·", entry.type)            # Ohio · Home state, then Ohio · Work state
+places.search("work state ohio")[0].type           # people can also type it
+```
+
+**When name and type are both the same,** `entry.detail` has what sets a thing apart from its twins: a value of another field, or the heading it stands under. It is empty for everything else, so show it whenever it is there. This works without a `type_field` too. When nothing tells two things apart, `menu.health().same_name` lists them, and another name or field settles it.
+
+**Long lists read better in groups.** With `group_from`, a screen with at least that many things to pick has them in `screen.groups` too, with one heading for each type. The best result still comes first:
+
+```python
+screen = places.screen("ohio", tekmor.Layout(results=8, close=0, group_from=4))
+for group in screen.groups:
+    print(group.title, [entry.label for entry in group.entries])
+```
+
+`tekmor.by_type(entries)` does the same for what `search` and `open` give.
+
+A menu that was made without types can get them when you load it: `Menu.load(path, type_field="kind")`.
+
+## While someone types
+
+Turn `typing` on while someone is still typing, and off when they press Enter. The last word may then be half a word:
+
+```python
+places.screen("oh", typing=True).results[0].label      # Ohio
+places.search("work state te", typing=True)[0].label   # Texas
+```
+
+Names that begin with what was typed come first. Half a word says nothing about meaning yet, so until it is whole, the words before it decide that.
 
 ## Before anyone types
 
@@ -401,6 +445,7 @@ health.weak         # entries that do not suit their place well
 health.crowded      # categories that have grown too long
 health.thin         # categories with fewer than three options left
 health.moved        # entries whose closest lookalikes have changed
+health.same_name    # entries that share a name and a type, with nothing to tell them apart
 ```
 
 ## Learn from visits

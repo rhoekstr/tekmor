@@ -80,6 +80,11 @@ impl WordIndex {
     /// How much long texts are held back. BM25's b.
     const LENGTH: f64 = 0.75;
 
+    /// Whether any text has one of these words.
+    pub fn knows(&self, words: &Counted) -> bool {
+        words.keys().any(|word| self.texts.contains_key(word))
+    }
+
     pub fn new(texts: &[Arc<Counted>]) -> Self {
         let sizes: Vec<f64> = texts.iter().map(|text| text.values().sum::<u32>().into()).collect();
         let total: f64 = sizes.iter().sum();

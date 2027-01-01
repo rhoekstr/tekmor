@@ -210,6 +210,8 @@ pub fn entry(entry: &Entry) -> Value {
         "name": entry.name,
         "text": entry.text,
         "itemIds": texts(&entry.item_ids),
+        "type": entry.of_type,
+        "detail": entry.detail,
     })
 }
 

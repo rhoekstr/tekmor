@@ -132,15 +132,29 @@ export function checkedCount(count, name, least = 0) {
   return Math.min(count, MOST);
 }
 
-/** A layout with every count checked. */
+/** The name of a field, or nothing. */
+export function checkedField(name) {
+  if (name === undefined || name === null) return null;
+  if (typeof name !== "string") throw new TypeError(`typeField must be the name of a field, not ${shown(name)}.`);
+  return name;
+}
+
+/** Yes or no. Anything else is a mistake, such as a whole set of options. */
+export function checkedSwitch(value, name) {
+  if (typeof value !== "boolean") throw new TypeError(`${name} must be true or false, not ${shown(value)}.`);
+  return value;
+}
+
+/** A layout with every count checked, and apart from it, from how many things on a screen has groups. */
 export function checkedLayout(layout) {
-  const lines = { ...checkedNumbers(layout, "a layout") };
+  const { groupFrom, ...lines } = checkedNumbers(layout, "a layout") ?? {};
   for (const [name, least] of Object.entries({ results: 0, fewest: 0, more: 0, menus: 0, above: 1 })) {
     if (lines[name] !== undefined && lines[name] !== null) {
       lines[name] = checkedCount(lines[name], `In a layout, ${name}`, least);
     }
   }
-  return lines;
+  const unset = groupFrom === undefined || groupFrom === null;
+  return [lines, unset ? Infinity : checkedCount(groupFrom, "In a layout, groupFrom", 1)];
 }
 
 /** Settings by name. JSON would turn a number that is none into nothing, and nobody would notice. */

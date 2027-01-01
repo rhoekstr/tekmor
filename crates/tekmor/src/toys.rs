@@ -23,6 +23,8 @@ pub fn entry(id: &str, text: &str) -> Arc<Entry> {
         hint: String::new(),
         short: String::new(),
         category: String::new(),
+        of_type: String::new(),
+        detail: String::new(),
     })
 }
 
@@ -58,6 +60,7 @@ pub fn state(lists: &[(&str, &[&str])]) -> State {
         multiple_homes: false,
         ways: Default::default(),
         learned: Default::default(),
+        type_field: None,
     }
 }
 

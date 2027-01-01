@@ -142,6 +142,8 @@ fn stand_in(value: &str, entries: &[Arc<Entry>]) -> Arc<Entry> {
         text: size.clone(),
         item_ids: vec![value.into()],
         hint: size,
+        of_type: String::new(),
+        detail: String::new(),
         short: String::new(),
         category: String::new(),
     })

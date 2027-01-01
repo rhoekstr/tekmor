@@ -1,5 +1,6 @@
 //! Turns a list of described items into a layered menu that people can find things in.
 
+pub mod apart;
 pub mod api;
 pub mod asking;
 pub mod branches;
@@ -43,6 +44,7 @@ pub mod saved;
 pub mod settle;
 pub mod signposts;
 pub mod split;
+pub mod starts;
 pub mod state;
 pub mod stem;
 pub mod text;

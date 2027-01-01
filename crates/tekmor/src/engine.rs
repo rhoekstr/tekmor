@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use indexmap::IndexMap;
 
+use crate::apart::{shown, Shown};
 use crate::asking::Model;
 use crate::branches::{homes, tidied};
 use crate::catalog::grouped;
@@ -19,8 +20,9 @@ use crate::likes::Likes;
 use crate::lookalikes::Neighborhood;
 use crate::memory::Memory;
 use crate::menu::{Category, Choice};
-use crate::place::Placer;
+use crate::place::{Asked, Placer};
 use crate::reader::{read, Reading};
+use crate::starts::Starts;
 use crate::state::{State, Tools};
 use crate::text::{is_blank, quoted};
 use crate::vectors::{dot, largest, unit, Matrix};
@@ -86,11 +88,13 @@ pub struct Engine {
     known: Mutex<HashMap<Id, Arc<Shelf>>>,
 
     item_ids: OnceLock<Arc<Vec<Id>>>,
+    shown: OnceLock<Shown>,
     entry_of: OnceLock<IndexMap<Id, Arc<Entry>>>,
     ways: OnceLock<Arc<Ways>>,
     top: OnceLock<Arc<Category>>,
     trails: OnceLock<HashMap<Id, Vec<Arc<Category>>>>,
     placer: OnceLock<Arc<Placer>>,
+    starts: OnceLock<Arc<Starts>>,
     arranger: OnceLock<Arc<Arranger>>,
     discoverer: OnceLock<Arc<Discoverer>>,
 }
@@ -118,11 +122,13 @@ impl Engine {
             partial: false,
             known: Mutex::new(known),
             item_ids: OnceLock::new(),
+            shown: OnceLock::new(),
             entry_of: OnceLock::new(),
             ways: OnceLock::new(),
             top: OnceLock::new(),
             trails: OnceLock::new(),
             placer: OnceLock::new(),
+            starts: OnceLock::new(),
             arranger: OnceLock::new(),
             discoverer: OnceLock::new(),
         }
@@ -146,7 +152,7 @@ impl Engine {
     pub async fn top(&self, desk: &Desk) -> Result<Arc<Category>> {
         let Some(top) = self.top.get() else {
             let ways = self.ways(desk).await?;
-            let main = &self.state.top;
+            let main = &self.shown().top;
             let made = self.state.ways.iter().filter_map(|way| branch(way, &ways[&way.title], main));
             // With one line left a way sorts nothing, and what it holds is in the main menu too.
             let thin = |way: Category| Some(tidied(&way)).filter(|way| way.options.len() > 1);
@@ -211,18 +217,22 @@ impl Engine {
     /// Search results with the menus around them, each part as long as `layout` says.
     ///
     /// `layers` hold what someone typed, or what the app knows about them before they type. `also` are
-    /// the IDs that a search of the app's own has found already.
+    /// the IDs that a search of the app's own has found already. While they are still `typing`, the last
+    /// word of the first layer may be half a word.
     pub async fn screen(
         &self,
         desk: &Desk,
         layers: Layers,
+        typing: bool,
         layout: &Layout,
         also: Option<Vec<Id>>,
         likes: Likes,
     ) -> Result<Screen> {
         let texts = texts_of(&useful(layers));
         let liked = likes.at(desk, &texts, Vec::new(), self.item_ids()).await?;
-        self.arranger(desk).await?.arrange(desk, &texts, layout, also, &liked).await
+        let starts = if typing { Some(self.starts(desk).await?) } else { None };
+        let asked = Asked { texts: &texts, starts: starts.as_deref() };
+        self.arranger(desk).await?.arrange(desk, asked, layout, also, &liked).await
     }
 
     /// What is in one category, the likeliest things first and at most `limit` of them.
@@ -259,11 +269,13 @@ impl Engine {
         Ok(self.discoverer(desk).await?.beside(&entry, &ways, limit))
     }
 
-    /// The entries closest to these words, in meaning and in wording.
+    /// The entries closest to these words, in meaning and in wording. While someone is still `typing`,
+    /// the last may be half a word.
     pub async fn search(
         &self,
         desk: &Desk,
         text: &str,
+        typing: bool,
         limit: usize,
         likes: Likes,
     ) -> Result<Vec<Arc<Entry>>> {
@@ -273,7 +285,9 @@ impl Engine {
         let texts = [text.to_owned()];
         let liked = likes.at(desk, &texts, Vec::new(), self.item_ids()).await?;
         let placer = self.placer(desk).await?;
-        let chances = placer.chances(desk, &texts, &liked).await?;
+        let starts = if typing { Some(self.starts(desk).await?) } else { None };
+        let asked = Asked { texts: &texts, starts: starts.as_deref() };
+        let chances = placer.weighed(desk, asked, &liked).await?.chances;
         Ok(placer.closest(&chances, limit).into_iter().map(|(entry, _)| entry).collect())
     }
 
@@ -316,7 +330,7 @@ impl Engine {
             let near = Neighborhood::new(desk, &self.tools.embedder, &state.top.distinct()).await?;
             moved = near.moved(described);
         }
-        Ok(Health::of(state, unclear, moved))
+        Ok(Health::of(state, unclear, moved, self.shown().same.clone()))
     }
 
     /// Every item in the menu.
@@ -328,10 +342,14 @@ impl Engine {
     /// The entry that an item is shown as, which is another one for a variant.
     pub fn entry(&self, item: &str) -> Result<&Arc<Entry>> {
         let unknown = || Error::catalog(format!("There is no item {}.", quoted(item)));
-        self.entry_of.get_or_init(|| self.state.top.by_item()).get(item).ok_or_else(unknown)
+        self.entry_of.get_or_init(|| self.shown().top.by_item()).get(item).ok_or_else(unknown)
     }
 
     // What the answers take
+
+    fn shown(&self) -> &Shown {
+        self.shown.get_or_init(|| shown(&self.state, &self.tools.language))
+    }
 
     async fn ways(&self, desk: &Desk) -> Result<Arc<Ways>> {
         let Tools { embedder, language, .. } = &self.tools;
@@ -348,17 +366,38 @@ impl Engine {
 
     async fn placer(&self, desk: &Desk) -> Result<Arc<Placer>> {
         once!(self.placer, {
-            // Words that find an entry besides its own text: needs it serves, and its value in each way.
-            let mut nearby = self.nearby();
-            for values in self.ways(desk).await?.values() {
-                for (id, value) in values {
-                    nearby.entry(id.clone()).or_default().push(value.clone());
-                }
-            }
+            let nearby = self.words_for(desk).await?;
             let (top, state) = (self.top(desk).await?, &self.state);
             let (tools, memory, tuning) = (self.tools.clone(), self.memory.clone(), state.tuning.clone());
             Placer::new(desk, tools, top, state.effort, &nearby, memory, tuning).await?
         })
+    }
+
+    async fn starts(&self, desk: &Desk) -> Result<Arc<Starts>> {
+        once!(self.starts, {
+            let (entries, nearby) = (self.top(desk).await?.distinct(), self.words_for(desk).await?);
+            let more = |entry: &Entry| nearby.get(&entry.id).map_or_else(String::new, |more| more.join("; "));
+            let texts = entries.iter().map(|entry| (&**entry, format!("{}. {}", entry.text, more(entry))));
+            Starts::new(desk, &self.tools.language, texts.collect()).await?
+        })
+    }
+
+    /// Words that find an entry besides its own text: needs it serves, its value in each way, and its
+    /// type.
+    async fn words_for(&self, desk: &Desk) -> Result<IndexMap<Id, Vec<String>>> {
+        let mut words = self.nearby();
+        for values in self.ways(desk).await?.values() {
+            for (id, value) in values {
+                words.entry(id.clone()).or_default().push(value.clone());
+            }
+        }
+        for entry in self.shown().top.distinct().iter().filter(|entry| !entry.of_type.is_empty()) {
+            let words = words.entry(entry.id.clone()).or_default();
+            if !words.contains(&entry.of_type) {
+                words.push(entry.of_type.clone());
+            }
+        }
+        Ok(words)
     }
 
     async fn arranger(&self, desk: &Desk) -> Result<Arc<Arranger>> {
@@ -374,7 +413,7 @@ impl Engine {
 
     async fn discoverer(&self, desk: &Desk) -> Result<Arc<Discoverer>> {
         once!(self.discoverer, {
-            let (entries, tuning) = (self.state.top.distinct(), self.state.tuning.clone());
+            let (entries, tuning) = (self.shown().top.distinct(), self.state.tuning.clone());
             Discoverer::new(desk, self.tools.clone(), entries, &self.nearby(), tuning).await?
         })
     }

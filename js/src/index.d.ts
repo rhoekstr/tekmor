@@ -19,6 +19,13 @@ export interface Entry {
   name: string;
   text: string;
   itemIds: string[];
+  /** What type of thing it is, when the menu was given a `typeField`. If not, it is empty. */
+  type: string;
+  /**
+   * What sets it apart from others in the menu with its name and type: another of its fields, or the
+   * heading it stands under. Empty when no other has both. Show it beside the name.
+   */
+  detail: string;
 }
 
 /** A line in a menu that opens. Give its `id` to `menu.open`. */
@@ -55,8 +62,22 @@ export interface Screen {
    * are only guesses. True promises no more than one shared word: "dog food" finds a food processor.
    */
   matched: boolean;
+  /**
+   * The IDs of results that are there only because a screen always has a few: they share no word with
+   * what was typed, and are far behind the first. Leave them out, or show them apart.
+   */
+  guesses: string[];
+  /** The results and `more` under a heading for each type, when the layout asks for that. */
+  groups: Group[];
   /** All parts as one list. */
   options: (Entry | Heading)[];
+}
+
+/** Things of one type, to show under a heading of their own. */
+export interface Group {
+  /** The type. Empty for things that have none. */
+  title: string;
+  entries: Entry[];
 }
 
 /** One category as it opens: the best few things, the headings below it, and all the others. */
@@ -98,6 +119,12 @@ export interface Layout {
   above?: number;
   /** What "close behind" means: at least this much as likely as the first. Usually 0.1. */
   close?: number;
+  /**
+   * From this many things to pick on, a screen has them in `groups` too, one for each type. A short
+   * list reads best with the type beside each name, and a long one with a heading above each type.
+   * Without this there are no groups, and 1 always makes them.
+   */
+  groupFrom?: number;
 }
 
 /** What someone typed, or everything the app knows by name, the most important first. */
@@ -238,6 +265,8 @@ export interface FitOptions extends Brought {
   tuning?: Partial<Tuning>;
   /** Whether a thing may stand in more than one place. Usually true. */
   multipleHomes?: boolean;
+  /** The field that says what type of thing each item is. Every entry then has that as its `type`. */
+  typeField?: string;
   /** How many questions a model may get at once. Usually 16. */
   workers?: number;
 }
@@ -245,6 +274,8 @@ export interface FitOptions extends Brought {
 export interface LoadOptions extends Brought {
   /** Takes the place of the settings the menu was saved with. */
   tuning?: Partial<Tuning>;
+  /** Takes the place of the field it was saved with, so a menu made without types can get them here. */
+  typeField?: string;
 }
 
 /** Where `add` put an item. A weak fit is still filed, so that nobody loses it. */
@@ -272,6 +303,11 @@ export interface Health {
   unclear: string[];
   /** Entries whose closest lookalikes have changed a good deal since they were described. */
   moved: string[];
+  /**
+   * Entries that share a name and a type with another, with nothing to tell people which is which. Give
+   * them another name, or a field that differs, with `update`.
+   */
+  sameName: string[];
   /** Whether a retrain is worth looking at. */
   retrain: boolean;
 }
@@ -292,10 +328,14 @@ export interface Diff {
 export interface Readable {
   /** The whole menu. Branches for the other ways people look, such as "Authors", come last. */
   top(): Promise<Tree>;
-  /** Search results with the menus around them, each part as long as `layout` says. */
+  /**
+   * Search results with the menus around them, each part as long as `layout` says. Turn `typing` on
+   * while someone is still typing, and off when they are done. The last word may then be half a word,
+   * so "oh" finds Ohio.
+   */
   screen(
     context: Context,
-    options?: { layout?: Layout; also?: Iterable<string> | null; likes?: Likes },
+    options?: { layout?: Layout; typing?: boolean; also?: Iterable<string> | null; likes?: Likes },
   ): Promise<Screen>;
   /**
    * Where to open the menu for this person. `seconds` is how long they can wait for the language
@@ -309,34 +349,41 @@ export interface Readable {
   ): Promise<Opened>;
   /** What to show next to one item: similar ones, and its fellows in every way people look. */
   beside(itemId: string, options?: { limit?: number }): Promise<Category[]>;
-  /** The things closest to these words, in meaning and in wording. */
-  search(text: string, options?: { limit?: number; likes?: Likes }): Promise<Entry[]>;
+  /** The things closest to these words, in meaning and in wording. `typing` works as in `screen`. */
+  search(
+    text: string,
+    options?: { limit?: number; typing?: boolean; likes?: Likes },
+  ): Promise<Entry[]>;
   /** The titles above an item. */
   path(itemId: string): string[];
   /** Frees its memory now, or with the last of its views. Without this, that happens some time later. */
   close(): void;
 }
 
-/** A layered menu. Only `fit` and an accepted `retrain` create or change its categories. */
-export interface Menu extends Readable {
+/** A menu to search and open. Its categories stay as they are. */
+export interface SearchMenu extends Readable {
   readonly items: Item[];
   /** The latest recorded visits, as many as the menu remembers. */
   readonly visits: Visit[];
   readonly tuning: Tuning;
   /** The menu as one person may see it: the IDs of what they may see, or a question for each ID. */
   seenBy(canSee: Iterable<string> | ((itemId: string) => boolean)): Readable;
+  /** Rank, open and learn by these settings from now on. Those left out stay as they are. */
+  tune(settings: Partial<Tuning>): Promise<void>;
+  /** Remember one person's path. It counts from the next search on. */
+  record(visit: Visit): void;
+}
+
+/** A layered menu. Only `fit` and an accepted `retrain` create or change its categories. */
+export interface Menu extends SearchMenu {
   /** File new items into the categories that suit them best. Categories never change. */
   add(items: Iterable<Item>, options?: { workers?: number }): Promise<Filed[]>;
   /** Take in new versions of items that are here already, and say which of them changed. */
   update(items: Iterable<Item>, options?: { workers?: number }): Promise<string[]>;
   /** Take items out. A category may be left short, and `health` will say so. */
   remove(itemIds: Iterable<string>): Promise<void>;
-  /** Rank, open and learn by these settings from now on. Those left out stay as they are. */
-  tune(settings: Partial<Tuning>): Promise<void>;
   /** What is straining since the last fit. Reading it changes nothing. */
   health(): Promise<Health>;
-  /** Remember one person's path. It counts from the next search on. */
-  record(visit: Visit): void;
   /** Build the menu again from the items it holds now. Nothing changes until `accept`. */
   retrain(options?: {
     refreshLookalikes?: boolean;
@@ -356,6 +403,12 @@ export interface Draft {
   diff(): Diff;
   accept(): Promise<void>;
 }
+
+/**
+ * These items in groups of one type, each where its first item stood. So the best result is still the
+ * first. Use it for what `search` and `open` give. `screen` does it when its layout says so.
+ */
+export function byType(entries: Iterable<Entry>): Group[];
 
 /** Build a menu. */
 export function fit(items: Iterable<Item>, options?: FitOptions): Promise<Menu>;

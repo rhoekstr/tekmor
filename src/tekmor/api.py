@@ -101,8 +101,8 @@ class Menu(Readable):
             self._core.remove(gone)
 
     def health(self) -> Health:
-        counts, lists, retrain = self._host.run(self._engine.health())
-        return Health(*(*counts, *lists, retrain))
+        counts, lists, retrain, same = self._host.run(self._engine.health())
+        return Health(*(*counts, *lists, retrain, same))
 
     @property
     def tuning(self) -> Tuning:
@@ -173,8 +173,13 @@ class Menu(Readable):
         search: Search | None = None,
         language: Language = ENGLISH,
         tuning: Tuning | None = None,
+        type_field: str | None = None,
     ) -> Menu:
-        """Read a saved menu. ``tuning`` takes the place of the settings it was saved with."""
+        """Read a saved menu.
+
+        ``tuning`` takes the place of the settings it was saved with, and ``type_field`` of the field
+        it was saved with. So a menu that was made without types can get them here.
+        """
         try:
             text = Path(path).read_text(encoding="utf-8")
         except ValueError as error:
@@ -188,6 +193,7 @@ class Menu(Readable):
             llm is not None,
             search is not None,
             tuning._for_core() if tuning else None,
+            type_field,
         )
         return cls(core, Host(embedder, llm, planner, search, language.words))
 
@@ -203,6 +209,7 @@ def fit(
     search: Search | None = None,
     language: Language = ENGLISH,
     tuning: Tuning | None = None,
+    type_field: str | None = None,
     workers: int = WORKERS,
 ) -> Menu:
     """Build a menu. Each item needs an ``id`` and a ``text``, and may have a ``name``.
@@ -224,6 +231,10 @@ def fit(
 
     ``tuning`` says how the menu ranks things, opens and learns. ``Menu.tune`` changes it later.
 
+    ``type_field`` names the field that says what type of thing each item is, such as "kind" with the
+    values "Home state" and "Work state". Every entry then has that as its ``type``, so an app can
+    show it beside the name.
+
     ``workers`` is how many questions ``llm`` and ``planner`` get at once, together.
     """
     rows = item_parts(items)
@@ -238,6 +249,7 @@ def fit(
         effort,
         tuning._for_core() if tuning else None,
         multiple_homes,
+        type_field,
         _checked(workers),
     )
     return Menu(host.run(job), host)

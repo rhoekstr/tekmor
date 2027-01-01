@@ -7,6 +7,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tekmor::api::Menu;
 use tekmor::desk::Job;
+#[cfg(feature = "building")]
 use tekmor::draft::Draft;
 use tekmor::embed::Embedder;
 use tekmor::engine::Engine;
@@ -16,6 +17,7 @@ use tekmor::saved::Loaded;
 /// What a job made. A menu or a draft goes on the shelf, and anything else is ready as JSON.
 pub enum Made {
     Shown(Value),
+    #[cfg(feature = "building")]
     Kept(Kept),
 }
 
@@ -30,6 +32,7 @@ pub enum Kept {
     Embedder(Arc<Embedder>),
     Saved(Arc<Loaded>),
     Menu(Arc<Menu>),
+    #[cfg(feature = "building")]
     Draft(Arc<Draft>),
     /// What is left of a menu for one person, and the whole menu that it was made from.
     View {
@@ -108,6 +111,7 @@ pub fn menu(number: u32) -> Result<Arc<Menu>> {
     }
 }
 
+#[cfg(feature = "building")]
 pub fn draft(number: u32) -> Result<Arc<Draft>> {
     if let Kept::Draft(found) = kept(number)? {
         Ok(found)

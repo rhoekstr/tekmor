@@ -68,14 +68,14 @@ await writeFile("public/menu.json", menu.save());
 ```
 
 ```js
-import { load } from "tekmor";
+import { load } from "tekmor/search"; // the small version
 const menu = await load(await (await fetch("/menu.json")).text());
 ```
 
 A menu needs the embedder it was made with. Python makes its menus with the small model unless told otherwise, so open those like this:
 
 ```js
-import { load, smallEmbedder } from "tekmor";
+import { load, smallEmbedder } from "tekmor/search";
 const menu = await load(saved, { embedder: await smallEmbedder() });
 ```
 
@@ -112,41 +112,86 @@ const again = await load(menu.save(), { embedder });
 
 A browser keeps the files after the first visit. To serve them from your own site, pass `{ source: "/model/" }`.
 
+## A small version for pages that only search
+
+A page that opens a saved menu has no use for the code that builds one. Import from `tekmor/search` instead, and it downloads about half as much:
+
+```js
+import { load } from "tekmor/search";
+
+const menu = await load(await (await fetch("/menu.json")).text());
+await menu.screen("garden", { typing: true });
+```
+
+| | Downloads | What it does |
+| --- | --- | --- |
+| `tekmor/search` | About 350 KB | Opens a saved menu. Everything that searches, browses and ranks, with `seenBy`, `record` and `tune` |
+| `tekmor` | About 650 KB | All of that, and builds, changes and saves menus |
+
+Both give the same answers. Build the menu with `tekmor` in Node or Python, whenever your catalog changes.
+
+## Say what type of thing each result is
+
+Two things can share a name: Ohio, where someone lives, and Ohio, where they work. Name the field that holds the type, and every result has it:
+
+```js
+const menu = await fit(items, { typeField: "kind" }); // or load(saved, { typeField: "kind" })
+const [first] = await menu.search("ohio");
+console.log(first.label, first.type, first.detail); // "Ohio", "Home state", ""
+```
+
+`detail` is filled in only when name and type are both the same as another's, with what sets them apart. For long lists, `layout: { groupFrom: 6 }` also gives `screen.groups`, with a heading for each type, and `byType(items)` does that for any list.
+
 ## In React
 
 ```jsx
 import { useEffect, useState } from "react";
-import { load } from "tekmor";
+import { load } from "tekmor/search";
 
 const loading = fetch("/menu.json").then((reply) => reply.text()).then((text) => load(text));
 
 export function Finder({ onPick }) {
   const [typed, setTyped] = useState("");
-  const [options, setOptions] = useState([]);
+  const [found, setFound] = useState({ items: [], headings: [] });
 
   useEffect(() => {
     let isCurrent = true;
     loading
-      .then((menu) => menu.screen(typed))
-      .then((screen) => isCurrent && setOptions(screen.options));
+      .then((menu) => menu.screen(typed, { typing: true }))
+      .then(({ results, menus }) => isCurrent && setFound({ items: results, headings: menus }));
     return () => {
       isCurrent = false;
     };
   }, [typed]);
 
-  const open = async (heading) => setOptions((await (await loading).open(heading.id)).options);
+  const open = async (heading) => setFound(await (await loading).open(heading.id));
   return (
     <>
-      <input value={typed} onChange={(event) => setTyped(event.target.value)} />
-      {options.map((option) => (
-        <button key={option.id} onClick={() => (option.kind === "item" ? onPick(option) : open(option))}>
-          {option.label}
-        </button>
-      ))}
+      <input type="search" aria-label="Search" value={typed} onChange={(event) => setTyped(event.target.value)} />
+      <ul aria-label="Results">
+        {found.items.map((item) => (
+          <li key={item.id}>
+            <button onClick={() => onPick(item)}>
+              {item.label} <small>{[item.type, item.detail].filter(Boolean).join(", ")}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <ul aria-label="Categories">
+        {found.headings.map((heading) => (
+          <li key={heading.id}>
+            <button onClick={() => open(heading)}>
+              {heading.label} ({heading.size}) ›
+            </button>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
 ```
+
+Make a heading look different from a thing, as the arrow does here, so that people know which one opens a list. The two lists have names for people who use a screen reader.
 
 ## Better headings with a language model
 
@@ -181,11 +226,12 @@ What your search finds is shown beside the rest, in `screen.more`. The menu stil
 | --- | --- |
 | `fit(items, options)` | Builds a menu |
 | `load(text, options)`, `menu.save()` | Opens and saves one, as text |
-| `menu.screen(context, { layout, also, likes })` | Results with the menus around them |
-| `menu.search(text, { limit, likes })` | The closest items, as a plain list |
+| `menu.screen(context, { layout, typing, also, likes })` | Results with the menus around them |
+| `menu.search(text, { limit, typing, likes })` | The closest items, as a plain list |
 | `menu.place(context, { seconds, likes })` | A longer start screen for this person and moment |
 | `menu.open(id, { context, limit, likes })` | What is in one category, the likeliest things first |
 | `menu.beside(itemId, { limit })` | What to show next to one item |
+| `byType(items)` | A list in groups, one for each type |
 | `menu.top()`, `menu.path(itemId)` | The whole menu, and the headings above an item |
 | `menu.seenBy(canSee)` | The same menu with only what one person may see |
 | `menu.add(items)`, `update(items)`, `remove(ids)` | Keep up with the catalog, without changing categories |
@@ -199,7 +245,8 @@ A context is what someone typed, or an object with everything the app knows, the
 
 ## Good to know
 
-- The core is about 800 KB, compressed. It loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site.
+- The core loads at the first `fit` or `load`. Call `ready()` to load it sooner, or `ready({ wasm: "/tekmor.wasm" })` to load `tekmor/tekmor.wasm` from your own site. The file for `tekmor/search` is `tekmor/tekmor-search.wasm`.
+- It runs in browsers from spring 2023 on. An older one needs the file, as above.
 - In Vue, keep a menu in a `shallowRef`.
 - A page with a content security policy needs `'wasm-unsafe-eval'` in its `script-src`.
 - It is quick. On a Mac, a menu of 4,700 things is built in under a second without a language model, opens in under 50 ms, and answers a search in about 4 ms.

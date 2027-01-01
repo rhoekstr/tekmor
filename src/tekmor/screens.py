@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -26,12 +27,39 @@ class Layout:
     """How far up to look from each place a result stands in: 1 is only the heading it is under."""
     close: float = 0.1
     """What "close behind" means: at least this much as likely as the first result. 0 shows them all."""
+    group_from: int | None = None
+    """From this many things to pick on, a screen has them in ``groups`` too, one for each type. A
+    short list reads best with the type beside each name, and a long one with a heading above each
+    type. None never makes groups, and 1 always does."""
 
     def __post_init__(self) -> None:
         if min(self.results, self.fewest, self.more or 0, self.menus) < 0 or self.above < 1:
             raise ValueError("A layout needs counts of zero or more, and above of one or more.")
         if not 0 <= self.close <= 1:
             raise ValueError("In a layout, close must be from 0 to 1.")
+        if self.group_from is not None and self.group_from < 1:
+            raise ValueError("In a layout, group_from must be one or more, or None.")
+
+
+@dataclass(frozen=True)
+class Group:
+    """Things of one type, to show under a heading of their own."""
+
+    title: str
+    """The type. Empty for things that have none."""
+    entries: tuple[Entry, ...]
+
+
+def by_type(entries: Iterable[Entry]) -> tuple[Group, ...]:
+    """These entries in groups of one type, each where its first entry stood.
+
+    So the best result is still the first. Nothing is left out, and nothing is there twice. Use it
+    for what ``search`` and ``open`` give. ``screen`` does it when its layout says so.
+    """
+    found: dict[str, list[Entry]] = {}
+    for entry in entries:
+        found.setdefault(entry.type, []).append(entry)
+    return tuple(Group(title, tuple(inside)) for title, inside in found.items())
 
 
 @dataclass(frozen=True)
@@ -45,6 +73,11 @@ class Screen:
     """False when nothing here shares a word with what was typed and no earlier visit helps, so the
     results are only guesses. True promises no more than one shared word: in a shop without dog food,
     "dog food" still finds a food processor."""
+    guesses: tuple[str, ...] = ()
+    """The IDs of results that are there only because a screen always has a few: they share no word
+    with what was typed, and are far behind the first. Leave them out, or show them apart."""
+    groups: tuple[Group, ...] = ()
+    """The results and ``more`` under a heading for each type, when the layout asks for that."""
 
     @property
     def options(self) -> tuple[Option, ...]:

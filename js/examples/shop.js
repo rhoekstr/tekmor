@@ -20,12 +20,13 @@ const products = new Map([
 
 const menu = await fit(
   Array.from(products, ([id, { name, text, department }]) => ({ id, name, text, fields: { department } })),
+  { typeField: "department" }, // so that each result says which one it is from
 );
 
 const show = (option) =>
   option.kind === "heading"
     ? `› ${option.label} (${option.size})`
-    : `${option.label}, $${products.get(option.id).price}`;
+    : `${option.label} (${option.type}), $${products.get(option.id).price}`;
 
 console.log("The departments");
 const departments = (await menu.top()).options.at(-1);
@@ -34,6 +35,9 @@ for (const heading of departments.options) console.log("  ", show(heading));
 console.log('\nSomeone types "hang a picture"');
 const screen = await menu.screen("hang a picture");
 for (const option of screen.options) console.log("  ", show(option)); // products to pick, then headings
+
+console.log('\nSomeone is still typing "pai"');
+for (const entry of (await menu.screen("pai", { typing: true })).results) console.log("  ", show(entry));
 
 console.log("\nThey open a heading");
 const opened = await menu.open(screen.menus[0].id, { context: "hang a picture" });

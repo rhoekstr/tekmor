@@ -1,7 +1,6 @@
 /** The models that turn text into vectors. Anything with a name and `vectors(texts)` works. */
 
 import { chosen } from "./checks.js";
-import { ask, askWith, held, ready } from "./core.js";
 import { SavedMenuError, TekmorError } from "./errors.js";
 
 const SMALL = "potion-base-8M";
@@ -19,36 +18,36 @@ const FILES = {
 /** An embedder in Tekmor's core. */
 class BuiltIn {
   #make;
-  #number;
 
   constructor(name, make) {
     this.name = name;
     this.#make = make;
   }
 
-  static numberOf(embedder) {
-    embedder.#number ??= held(embedder, embedder.#make()[0]);
-    return embedder.#number;
+  static in(core, embedder) {
+    return embedder.#make(core);
   }
 }
 
-const numbers = new WeakMap();
-
-/** The number of what the core holds of an embedder, with the vectors it remembers. */
-export function numberOf(embedder) {
-  if (embedder instanceof BuiltIn) return BuiltIn.numberOf(embedder);
-  if (typeof embedder?.name !== "string" || typeof embedder.vectors !== "function") {
+/** The number of what this core holds of an embedder, with the vectors it remembers. */
+export function numberOf(core, embedder) {
+  const isOurs = embedder instanceof BuiltIn;
+  if (!isOurs && (typeof embedder?.name !== "string" || typeof embedder.vectors !== "function")) {
     throw new TypeError("An embedder needs a name and a function called vectors.");
   }
-  if (!numbers.has(embedder)) numbers.set(embedder, held(embedder, ask("embedder", embedder.name)[0]));
-  return numbers.get(embedder);
+  const known = core.embedders;
+  if (!known.has(embedder)) {
+    const number = isOurs ? BuiltIn.in(core, embedder) : core.ask("embedder", embedder.name)[0];
+    known.set(embedder, core.held(embedder, number));
+  }
+  return known.get(embedder);
 }
 
 let words;
 
 /** Goes by shared words alone. Needs no model, and nothing is downloaded. */
 export function wordsEmbedder() {
-  words ??= new BuiltIn(WORDS, () => ask("embedder.words"));
+  words ??= new BuiltIn(WORDS, (core) => core.ask("embedder.words")[0]);
   return words;
 }
 
@@ -56,9 +55,9 @@ export function wordsEmbedder() {
  * Small and fast, and knows what words mean. Its two files are 30 MB, and are kept after the first
  * time. `source` is where they are, for an app that serves them itself.
  */
-export async function smallEmbedder(options) {
+export async function smallEmbedderIn(core, options) {
   const { source = SOURCE } = chosen(options, ["source"]);
-  await ready();
+  await core.ready();
   const folder = String(source).endsWith("/") ? source : `${source}/`;
   const [tokenizer, weights] = await Promise.all(
     Object.entries(FILES).map(([name, sum]) => file(`${folder}${name}`, name, sum)),
@@ -66,8 +65,11 @@ export async function smallEmbedder(options) {
   const both = new Uint8Array(tokenizer.length + weights.length);
   both.set(tokenizer);
   both.set(weights, tokenizer.length);
-  const [number] = askWith(both, "embedder.small", tokenizer.length);
-  return new BuiltIn(SMALL, () => [number]);
+  const [number] = core.askWith(both, "embedder.small", tokenizer.length);
+  return new BuiltIn(SMALL, (asking) => {
+    if (asking === core) return number;
+    throw new TypeError("Import smallEmbedder from the same place as the function you pass it to.");
+  });
 }
 
 /** The embedder a saved menu was made with, when it is one that needs nothing. */

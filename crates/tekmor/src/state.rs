@@ -32,6 +32,8 @@ pub struct State {
     pub ways: Arc<Vec<Way>>,
     /// Entries that stand in some categories because many people looked for them there.
     pub learned: IndexMap<Id, Vec<Id>>,
+    /// The field that says what type of thing each item is, if the app named one.
+    pub type_field: Option<String>,
 }
 
 /// What an app brought along for its menu. None of it is saved, apart from its names.
